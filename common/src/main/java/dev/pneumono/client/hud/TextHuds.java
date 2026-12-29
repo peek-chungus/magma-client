@@ -3,26 +3,34 @@ package dev.pneumono.client.hud;
 import dev.pneumono.client.Clicks;
 import dev.pneumono.client.Frames;
 import dev.pneumono.core.HudPosition.Anchor;
+import dev.pneumono.core.PingEstimate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.world.entity.Entity;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.UUID;
 
 public final class TextHuds {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 	private static final String[] DIRECTIONS = {"South +Z", "West -X", "North -Z", "East +X"};
 
-	/** A server says 0 at first. It measures the delay after 15 seconds and tells everyone twice a minute. Below 0 is unknown too. */
-	private static final long MEASURED = 60_000_000_000L;
-	private static long joined;
+	public static final PingEstimate PING = new PingEstimate();
 
 	private TextHuds() {}
 
-	public static void joinedServer() {
-		joined = System.nanoTime();
+	/** The server told everyone the delay of this player. */
+	public static void delayTold(UUID player, int delay) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && player.equals(mc.player.getUUID())) PING.told(delay, listed(mc), System.nanoTime());
+	}
+
+	/** What the list of servers measured before the player joined, or 0. */
+	private static long listed(Minecraft mc) {
+		ServerData server = mc.getCurrentServer();
+		return server == null ? 0 : server.ping;
 	}
 
 	public static List<HudItem> create() {
@@ -51,10 +59,9 @@ public final class TextHuds {
 				},
 				new TextHud("ping", "Ping", "Your delay to the server", false, Anchor.START, Anchor.START, 4, 38, List.of("30 ms"), mc -> {
 					if (mc.player == null || mc.hasSingleplayerServer()) return List.of();
-					PlayerInfo info = mc.player.connection.getPlayerInfo(mc.player.getUUID());
-					if (info == null) return List.of();
-					boolean known = info.getLatency() > 0 || info.getLatency() == 0 && System.nanoTime() - joined > MEASURED;
-					return List.of((known ? info.getLatency() : "?") + " ms");
+					if (mc.player.connection.getPlayerInfo(mc.player.getUUID()) == null) return List.of();
+					int delay = PING.get(listed(mc), System.nanoTime());
+					return List.of((delay < 0 ? "?" : delay) + " ms");
 				}) {
 					@Override
 					public boolean possible() {

@@ -4,6 +4,7 @@ name: review
 # Safety, because this repository is public:
 # - It uses pull_request, never pull_request_target. GitHub gives no secrets to pull requests from forks, and the job skips them.
 # - The bot can read files and write comments. It has no shell, runs no code from the pull request, and can't push or merge.
+# - The actions are named by commit, so they only change when someone changes them here.
 on:
   pull_request:
     types: [opened, reopened, ready_for_review, labeled]
@@ -36,7 +37,7 @@ jobs:
           else
             echo '::warning::Not reviewed: the CLAUDE_CODE_OAUTH_TOKEN secret is missing.'
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         if: steps.key.outputs.ready
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -46,7 +47,7 @@ jobs:
         run: git diff "origin/$BASE...HEAD" > pull-request.diff
       - id: claude
         if: steps.key.outputs.ready
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}

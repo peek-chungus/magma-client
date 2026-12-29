@@ -82,6 +82,9 @@ public final class MenuScreen extends ClientScreen {
 	private final List<Button> tileButtons = new ArrayList<>();
 	private final List<Button> tabs = new ArrayList<>();
 	private final List<Button> footer = new ArrayList<>();
+	/** For the keyboard: the switch of the feature whose settings are open, and one for each row of settings on screen. */
+	private KeyStop powerStop;
+	private final List<KeyStop> rowStops = new ArrayList<>();
 	private EditBox search;
 	/** Rows of tiles on screen, and the height they take. */
 	private int rows;
@@ -253,10 +256,30 @@ public final class MenuScreen extends ClientScreen {
 	private void initSettings(Module m) {
 		if (search != null) Game.typing(search, false);
 		addRenderableWidget(Button.builder(Component.literal("< Back"), b -> onClose()).bounds(left() + PAD, top() + 7, 44, 17).build());
+		powerStop = addRenderableWidget(new KeyStop(switchLeft(), top() + 10, 22, 11, () -> m.name + (m.on() ? ": On" : ": Off"), event -> {
+			if (!event.isSelection() && !(m.enabled.get() ? event.isLeft() : event.isRight())) return false;
+			toggle(m);
+			return true;
+		}));
+		rowStops.clear();
+		for (int i = 0; i < settingRows(); i++) {
+			int row = i;
+			// Which setting this is changes while the player scrolls, and some settings only show while others are on.
+			rowStops.add(addRenderableWidget(KeyStop.of(left() + PAD, bodyTop() + i * SETTING_ROW, panelWidth() - 2 * PAD, SETTING_ROW,
+					() -> m.shownSettings().get(firstRow + row), event -> KeyStop.change(m.shownSettings().get(firstRow + row), event))));
+		}
+		placeRows();
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
 		footer(PneumonoClient.BASELINE ? List.of() : actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
+	}
+
+	/** Tab only stops at rows that have a setting. */
+	private void placeRows() {
+		int settings = open.shownSettings().size();
+		firstRow = Math.clamp(firstRow, 0, extraRows(settings, 1, settingRows()));
+		for (int i = 0; i < rowStops.size(); i++) rowStops.get(i).active = firstRow + i < settings;
 	}
 
 	/** The words are for the search, next to the label. */
@@ -311,6 +334,10 @@ public final class MenuScreen extends ClientScreen {
 			tiles.add(new Tile(m, button, dots));
 		}
 		tileFooter();
+	}
+
+	private int lastRow() {
+		return open == null ? extraRows(shown.size(), COLUMNS, rows) : extraRows(open.shownSettings().size(), 1, settingRows());
 	}
 
 	private static int extraRows(int items, int perRow, int rows) {
@@ -466,20 +493,22 @@ public final class MenuScreen extends ClientScreen {
 
 	private void drawSettings(Draw draw, Theme theme, Module m, int mouseX, int mouseY) {
 		draw.plainText(m.name, left() + PAD + 54, top() + 12, theme.text);
+		if (powerStop.chosen()) draw.outline(switchLeft() - 2, top() + 8, 26, 15, theme.text);
 		drawSwitch(draw, theme, m.on(), switchLeft(), top() + 10);
 		if (m == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
 		List<Setting<?>> settings = m.shownSettings();
 		String hint = description(m);
-		firstRow = Math.clamp(firstRow, 0, extraRows(settings.size(), 1, settingRows()));
+		placeRows();
+		boolean byKeyboard = rowStops.stream().anyMatch(KeyStop::chosen);
 		for (int i = 0; i < Math.min(settingRows(), settings.size() - firstRow); i++) {
 			int y = bodyTop() + i * SETTING_ROW;
-			boolean hover = mouseX >= left() + PAD && mouseX < right() - PAD && mouseY >= y && mouseY < y + SETTING_ROW;
+			boolean hover = byKeyboard ? rowStops.get(i).chosen() : mouseX >= left() + PAD && mouseX < right() - PAD && mouseY >= y && mouseY < y + SETTING_ROW;
 			Setting<?> s = settings.get(firstRow + i);
 			drawSetting(draw, theme, s, y, hover);
 			if (!hover) continue;
 			if (font.width(s.name) > nameWidth(s)) hint = s.name;
 			if (s instanceof Setting.Choice<?> c && c.get() instanceof Theme) {
-				for (Theme t : Theme.values()) if (overSwatch(t, mouseX)) hint = t.name().charAt(0) + t.name().substring(1).toLowerCase(Locale.ROOT);
+				for (Theme t : Theme.values()) if (byKeyboard ? t == c.get() : overSwatch(t, mouseX)) hint = t.name().charAt(0) + t.name().substring(1).toLowerCase(Locale.ROOT);
 			}
 		}
 		scrollBar(draw, theme, settings.size(), settingRows());
@@ -671,8 +700,7 @@ public final class MenuScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		int last = open == null ? extraRows(shown.size(), COLUMNS, rows) : extraRows(open.shownSettings().size(), 1, settingRows());
-		int next = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, last);
+		int next = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, lastRow());
 		if (next == firstRow) return true;
 		firstRow = next;
 		if (open == null) placeTiles();
@@ -709,7 +737,54 @@ public final class MenuScreen extends ClientScreen {
 			onClose();
 			return true;
 		}
-		return super.keyPressed(event);
+		if (scrolledByKey(event)) return true;
+		boolean outside = !inList(getFocused());
+		boolean done = super.keyPressed(event);
+		if (event.isCycleFocus() && outside && inList(getFocused())) enterList(!event.hasShiftDown());
+		return done;
+	}
+
+	/** Whether this is one of the tiles or settings, and not a button around them. */
+	private boolean inList(GuiEventListener focused) {
+		return open == null ? tileButtons.contains(focused) : rowStops.contains(focused);
+	}
+
+	/** Tab comes in at the start of the whole list and Shift with Tab at its end, wherever it was scrolled to. */
+	private void enterList(boolean atStart) {
+		int row = atStart ? 0 : lastRow();
+		if (firstRow == row) return;
+		firstRow = row;
+		if (open == null) {
+			placeTiles();
+			setFocused(atStart ? tileButtons.getFirst() : tileButtons.getLast());
+		}
+		triggerImmediateNarration(true);
+	}
+
+	/** Tab and the arrow keys only know what is on screen. At the first and the last row of it, this scrolls on to the next one. */
+	private boolean scrolledByKey(KeyEvent event) {
+		boolean tab = event.isCycleFocus();
+		int way = event.isDown() || tab && !event.hasShiftDown() ? 1 : event.isUp() || tab ? -1 : 0;
+		if (way == 0 || firstRow + way < 0 || firstRow + way > lastRow()) return false;
+		if (open != null) {
+			if (getFocused() != rowStops.get(way > 0 ? settingRows() - 1 : 0)) return false;
+			// The stop stays where it is, and the next setting comes to it.
+			firstRow += way;
+			triggerImmediateNarration(true);
+			return true;
+		}
+		int at = -1;
+		for (int i = 0; i < tiles.size(); i++) if (getFocused() == tiles.get(i).button || tiles.get(i).dots != null && getFocused() == tiles.get(i).dots) at = i;
+		if (at < 0) return false;
+		boolean leaves = tab ? getFocused() == (way > 0 ? tileButtons.getLast() : tileButtons.getFirst()) : way > 0 ? at >= (rows - 1) * COLUMNS : at < COLUMNS;
+		if (!leaves) return false;
+		int next = Math.min(firstRow * COLUMNS + at + (tab ? way : way * COLUMNS), shown.size() - 1);
+		firstRow += way;
+		placeTiles();
+		Tile tile = tiles.get(next - firstRow * COLUMNS);
+		setFocused(tab && way < 0 && tile.dots != null ? tile.dots : tile.button);
+		triggerImmediateNarration(true);
+		return true;
 	}
 
 	/** The menu key can be set to a letter, digit or sign. On the tiles it types then, and Escape closes the menu. Their names are one character long, unlike the numbers of keys, which differ by version. */

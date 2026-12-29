@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Fog settings in a side panel, with the world in clear view so that every change shows right away. */
@@ -26,6 +27,7 @@ public final class FogEditorScreen extends ClientScreen {
 
 	private final Fog fog = Modules.FOG;
 	private final List<Setting<?>> settings = fog.settings();
+	private final List<KeyStop> stops = new ArrayList<>();
 	private Setting.Num dragging;
 	private Button onOff;
 	private Button reset;
@@ -43,6 +45,16 @@ public final class FogEditorScreen extends ClientScreen {
 
 	@Override
 	protected void build() {
+		stops.clear();
+		for (int i = 0; i < settings.size(); i++) {
+			Setting<?> s = settings.get(i);
+			stops.add(addRenderableWidget(KeyStop.of(LEFT, FIRST_ROW + i * ROW, WIDTH, ROW, () -> s, event -> {
+				// The same goes for the mouse, see below.
+				if (fog.lockedBy() != null || !KeyStop.change(s, event)) return false;
+				changed(s);
+				return true;
+			})));
+		}
 		int y = rowsBottom() + 4;
 		int w = (WIDTH - 16) / 3;
 		onOff = addRenderableWidget(Button.builder(onOff(), b -> {
@@ -80,6 +92,7 @@ public final class FogEditorScreen extends ClientScreen {
 			Setting<?> s = settings.get(i);
 			int y = FIRST_ROW + i * ROW;
 			int text = locked || isColor(s) && !fog.color.get() ? theme.dim : theme.text;
+			if (stops.get(i).chosen()) draw.fill(LEFT + 2, y - 1, LEFT + WIDTH - 2, y + ROW - 1, theme.hover);
 			draw.plainText(s.name, LEFT + 6, y + 2, text);
 			draw.plainText(s.display(), LEFT + WIDTH - 6 - draw.textWidth(s.display()), y + 2, text);
 			if (s instanceof Setting.Num n) {

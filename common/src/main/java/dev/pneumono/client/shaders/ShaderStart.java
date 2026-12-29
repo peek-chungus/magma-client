@@ -15,7 +15,7 @@ public final class ShaderStart implements PreLaunchEntrypoint {
 	@Override
 	public void onPreLaunch() {
 		try {
-			new OnDemandMod(FabricLoader.getInstance().getGameDir()).loadNext(false);
+			ModSwap.loadWithoutShaders(new OnDemandMod(FabricLoader.getInstance().getGameDir()));
 		} catch (IOException e) {
 			// Not the client's own logger, because its class would load the game too early.
 			LoggerFactory.getLogger("pneumono").warn("Could not reset the shader mod for the next start", e);

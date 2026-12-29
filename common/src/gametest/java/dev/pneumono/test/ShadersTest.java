@@ -20,11 +20,14 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /** Switches a shader mod with our tile, its own key and its own screen, and checks on pictures that it really draws. */
 public final class ShadersTest implements FabricClientGameTest {
@@ -113,6 +116,7 @@ public final class ShadersTest implements FabricClientGameTest {
 			openMenu(context);
 			clickTile(context);
 			check(!Modules.SHADERS.on(), "the tile did not turn shaders off");
+			backToAnotherMod(context);
 			context.setScreen(() -> null);
 		} finally {
 			context.getInput().resizeWindow(width, height);
@@ -132,7 +136,63 @@ public final class ShadersTest implements FabricClientGameTest {
 		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "a right click has nothing to open yet");
 		clickTile(context);
 		check(!Modules.SHADERS.on() && !Files.exists(list), "the tile did not take it back");
+		inPlaceOfAnotherMod(context, list);
 		context.setScreen(TitleScreen::new);
+	}
+
+	/** In the 1.21.11 pack, Sodium and Iris take the place of VulkanMod while shaders are on. */
+	private static void inPlaceOfAnotherMod(ClientGameTestContext context, Path list) {
+		Path jar = FabricLoader.getInstance().getGameDir().resolve(OnDemandMod.OTHERWISE).resolve("renderer.jar");
+		try {
+			Files.createDirectories(jar.getParent());
+			mod(jar, "a-renderer");
+			clickTile(context);
+			check(Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.FOLDER), "the tile did not ask for shaders in place of the other mod");
+			clickTile(context);
+			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.OTHERWISE), "the other mod does not come back without shaders");
+			// Our own mod needs Fabric API, so a start without it would end in an error of Fabric Loader.
+			mod(jar, "fabric-api");
+			clickTile(context);
+			context.takeScreenshot("shaders-clash");
+			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.OTHERWISE), "the tile asks for a start that can't work");
+			Files.delete(jar);
+			Files.delete(jar.getParent());
+			Files.delete(list);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** What a start without shaders loads after one with them. A mod that the player added may need one that only comes with shaders. */
+	private static void backToAnotherMod(ClientGameTestContext context) {
+		Path game = FabricLoader.getInstance().getGameDir(), list = game.resolve(OnDemandMod.LIST);
+		Path other = game.resolve(OnDemandMod.OTHERWISE).resolve("renderer.jar"), needed = game.resolve(OnDemandMod.FOLDER).resolve("needed.jar");
+		try {
+			Files.createDirectories(other.getParent());
+			mod(other, "a-renderer");
+			context.runOnClient(mc -> Modules.SHADERS.gameStops());
+			check(Files.readString(list).equals(OnDemandMod.OTHERWISE), "the other mod does not come back after shaders");
+			// Our own mod needs Fabric API.
+			mod(needed, "fabric-api");
+			clickTile(context);
+			clickTile(context);
+			context.takeScreenshot("shaders-stays");
+			context.runOnClient(mc -> Modules.SHADERS.gameStops());
+			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.FOLDER), "the next start can't work, because it lacks a mod that another one needs");
+			Files.delete(needed);
+			Files.delete(other);
+			Files.delete(other.getParent());
+			Files.delete(list);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static void mod(Path jar, String id) throws IOException {
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(jar))) {
+			out.putNextEntry(new ZipEntry("fabric.mod.json"));
+			out.write("{\"schemaVersion\": 1, \"id\": \"%s\", \"version\": \"1.0.0\"}".formatted(id).getBytes(StandardCharsets.UTF_8));
+		}
 	}
 
 	private static void openMenu(ClientGameTestContext context) {

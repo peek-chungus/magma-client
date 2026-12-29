@@ -28,6 +28,11 @@ public final class Events {
 		send(event -> event.key().type(down ? SDLEvents.SDL_EVENT_KEY_DOWN : SDLEvents.SDL_EVENT_KEY_UP).which(OURS).scancode(key));
 	}
 
+	/** Presses a key at once, together with Shift. The test library does not tell the game about Shift. */
+	static void withShift(Minecraft minecraft, int key) {
+		for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) minecraft.keyboardHandler.keyPress(minecraft.getWindow().handle(), action, new KeyEvent(key, key == InputConstants.KEY_TAB ? '\t' : 0, 1, false));
+	}
+
 	static void button(Minecraft minecraft, boolean down) {
 		send(event -> event.button().type(down ? SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN : SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP).which(OURS).button((byte) InputConstants.MOUSE_BUTTON_LEFT));
 	}

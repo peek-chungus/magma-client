@@ -2,15 +2,11 @@ package dev.pneumono.client.early;
 
 import dev.pneumono.client.Modules;
 import dev.pneumono.core.AreaQueue;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
@@ -62,13 +58,6 @@ public final class Planting {
 	}
 
 	private static boolean several(ChunkGenerator generator) {
-		return Modules.FAST_WORLD_LOAD.on() && generator.getClass() == NoiseBasedChunkGenerator.class && OnlyTheGame.PLANTS;
-	}
-
-	/** What other mods add to the land may count on having a thread to itself. And some mods bring a way of their own to make several chunks at a time. */
-	private static final class OnlyTheGame {
-		static final boolean PLANTS = List.of("c2me", "moonrise").stream().noneMatch(FabricLoader.getInstance()::isModLoaded)
-				&& BuiltInRegistries.REGISTRY.entrySet().stream().filter(entry -> entry.getKey().identifier().getPath().startsWith("worldgen/"))
-				.allMatch(entry -> entry.getValue().keySet().stream().allMatch(key -> key.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)));
+		return Modules.FAST_WORLD_LOAD.on() && generator.getClass() == NoiseBasedChunkGenerator.class && OnlyTheGame.MAKES_LAND;
 	}
 }
