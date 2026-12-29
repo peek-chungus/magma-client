@@ -163,6 +163,12 @@ public final class EarlyServer extends EarlyServerBase {
 		}
 	}
 
+	/** The game leaves chunks alone while its server is late. This one may be late all the time, and chunks are all it has to do. */
+	@Override
+	protected boolean shouldRunAllTasks() {
+		return !taken || super.shouldRunAllTasks();
+	}
+
 	@Override
 	public boolean saveEverything(boolean silent, boolean flush, boolean force) {
 		return !taken || super.saveEverything(silent, flush, force);

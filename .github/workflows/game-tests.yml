@@ -77,7 +77,10 @@ jobs:
           args=()
           if [ -n "$RENDERER" ]; then args+=("-PextraMods=$RUNNER_TEMP/mods"); fi
           if [ -n "$ROBOT" ]; then args+=("-Probot=$ROBOT" "-ProbotSteps=$STEPS"); fi
-          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' ./gradlew ":$PROJECT:runClientGameTest" "${args[@]}"
+          play() { xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' ./gradlew ":$PROJECT:runClientGameTest" "${args[@]}" "$@"; }
+          play
+          # Players nearly always start with what the last start kept for them, so that has to work too.
+          if [ -z "$ROBOT" ]; then play -PstartTest=again; fi
       - name: Check that the test really ran, with the right renderer
         run: |
           run="$PROJECT/build/run/clientGameTest"

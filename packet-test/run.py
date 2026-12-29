@@ -304,8 +304,7 @@ rawMouseInput:true
                                say("tp Tester 0.5 -10 0.5 0 10"), x("key", "4"), time.sleep(.6), tap("space"), time.sleep(.6), click(3), time.sleep(1.5),
                                say("item replace entity Tester armor.chest with air")),
             # Another world has its own loading screen, which our client closes sooner
-            "the_end": lambda: (say("execute in the_end run fill 96 60 0 104 60 8 obsidian"), say("execute in the_end run tp Tester 100.5 61 1.5 0 0"), time.sleep(3), hold("w", t=.7),
-                            say("tp Tester 0.5 -60 0.5 0 0"), time.sleep(3), hold("w", t=.7)),
+            "the_end": lambda: (say("execute in the_end run fill 96 60 0 104 60 8 obsidian"), away_and_back("execute in the_end run tp Tester 100.5 61 1.5 0 0"), away_and_back("tp Tester 0.5 -60 0.5 0 0")),
             # The two ways in which a big server moves players between its lobby and its games
             "switch_server": lambda: away_and_back("debugconfig config Tester", f"debugconfig unconfig {offline_id}"),
             "transfer": lambda: away_and_back(f"transfer 127.0.0.1 {front} Tester"),
@@ -349,7 +348,7 @@ rawMouseInput:true
                                 say("effect give Tester slow_falling 9"), hold("w", t=1.5), say("effect clear Tester"), time.sleep(.5)),
             "riptide": lambda: (say("tp Tester 20.5 -62 2.5 0 -20"), give(5, "trident[enchantments={riptide:3}]"), x("mousedown", 3), time.sleep(1), x("mouseup", 3), time.sleep(2)),
             "pearl": lambda: (say("tp Tester 0.5 -60 0.5 0 -20"), give(5, "ender_pearl"), click(3), time.sleep(2)),
-            "crossbow": lambda: (say("give Tester arrow 4"), give(5, "crossbow"), x("mousedown", 3), time.sleep(1.6), x("mouseup", 3), time.sleep(.3), click(3)),
+            "crossbow": lambda: (give(5, "crossbow"), say("give Tester arrow 4"), time.sleep(.3), x("mousedown", 3), time.sleep(1.6), x("mouseup", 3), time.sleep(.3), click(3)),
             "spear": lambda: (say("tp Tester -7.5 -60 -10.5 0 15"), give(5, "iron_spear"), click(1), time.sleep(1), click(1), time.sleep(1), x("mousedown", 3), time.sleep(.5), hold("w", t=.4), x("mouseup", 3)),
             "sign": lambda: (say("tp Tester 4.5 -60 -4.5 0 60"), give(5, "oak_sign"), click(3), time.sleep(.5), x("type", "--delay", 30, "hello"), x("key", "Escape"), time.sleep(.3)),
             "bed": lambda: (say("time set midnight"), say("tp Tester 32.5 -60 -5.5 -90 35"), time.sleep(.5), click(3), time.sleep(1.5), x("key", "Escape"), time.sleep(.5), say("time set noon")),

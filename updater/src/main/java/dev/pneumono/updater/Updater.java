@@ -1,0 +1,73 @@
+package dev.pneumono.updater;
+
+import java.io.IOException;
+import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Prism runs this before every start of the game, in the game's folder. packwiz-installer, which downloads the mods of a pack
+ * and keeps them up to date, takes two seconds to find out that there is nothing to do, so this only starts it if there is.
+ */
+public final class Updater {
+	/** packwiz-installer writes down what it has installed. */
+	private static final String INSTALLED = "packwiz.json";
+	/** The client writes it, see PackNote there. */
+	private static final String NOTE = ".pneumono/newest-pack.txt";
+	private static final Pattern PACK = Pattern.compile("\"packFileHash\":\\{\"type\":\"sha256\",\"value\":\"([0-9a-f]{64})\"}");
+	private static final Pattern FILE = Pattern.compile("\"cachedLocation\":\"((?:[^\"\\\\]|\\\\.)*)\"");
+	private static final Pattern ESCAPED = Pattern.compile("\\\\(?:u([0-9a-f]{4})|(.))");
+
+	private Updater() {}
+
+	/** The first argument is the pack.toml that describes the newest version. The others start packwiz-installer. */
+	public static void main(String[] args) throws IOException, InterruptedException {
+		if (nothingToDo(Path.of(""), args[0])) return;
+		String[] command = args.clone();
+		command[0] = ProcessHandle.current().info().command().orElse("java");
+		System.exit(new ProcessBuilder(command).inheritIO().start().waitFor());
+	}
+
+	static boolean nothingToDo(Path game, String pack) {
+		try {
+			String installed = Files.readString(game.resolve(INSTALLED));
+			Matcher version = PACK.matcher(installed);
+			if (!version.find() || !version.group(1).equals(newest(game, pack))) return false;
+			for (Matcher file = FILE.matcher(installed); file.find(); ) if (!Files.exists(game.resolve(plain(file.group(1))))) return false;
+			return true;
+		} catch (IOException | RuntimeException e) {
+			// packwiz-installer knows what to do about it, or tells the player.
+			return false;
+		}
+	}
+
+	/**
+	 * The checksum of the newest pack.toml. If that is on a website, no start waits for it: the client looks there while the
+	 * player plays, and leaves a note for the next start.
+	 */
+	private static String newest(Path game, String pack) throws IOException {
+		if (!pack.startsWith("http")) return checksum(Files.readAllBytes(game.resolve(pack)));
+		Path note = game.resolve(NOTE);
+		String newest = Files.readString(note);
+		// It is good for one start. If the client never gets to leave another one, perhaps an update can repair it.
+		Files.delete(note);
+		return newest;
+	}
+
+	/** Names in JSON have some characters written in another way. */
+	private static String plain(String json) {
+		return ESCAPED.matcher(json).replaceAll(found -> Matcher.quoteReplacement(found.group(1) == null ? found.group(2) : "" + (char) Integer.parseInt(found.group(1), 16)));
+	}
+
+	static String checksum(byte[] bytes) {
+		try {
+			return String.format("%064x", new BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)));
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+}

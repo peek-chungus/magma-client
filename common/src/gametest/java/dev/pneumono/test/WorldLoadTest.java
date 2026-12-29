@@ -19,8 +19,16 @@ public final class WorldLoadTest implements FabricClientGameTest {
 	/** "on" or "off": times only the first world after launch, after five seconds on the Create World screen. */
 	private static final String FIRST = System.getProperty("pneumono.firstWorld");
 
+	/** "new" or "again": runs only the tests of the start. */
+	public static final String START = System.getProperty("pneumono.startTest");
+
 	/** Whether only one of the special tests should run, so that the normal ones stay out of the way. */
 	static boolean requested() {
+		return special() || START != null;
+	}
+
+	/** The same for the tests of the start. */
+	public static boolean special() {
 		return SEEDS != null || RobotTest.requested();
 	}
 

@@ -1,6 +1,6 @@
 # Install files
 
-`build_pack.py` makes what people install. It needs Python 3 and nothing else.
+`build_pack.py` makes what people install. It needs Python 3 and what `./gradlew build` made.
 
 | File | What it is |
 |---|---|
@@ -53,14 +53,19 @@ you click Launch, and it does not update itself.
 1. Raise `version` in `gradle.properties` and get it onto `main`.
 2. On GitHub: **Actions**, **release**, **Run workflow**.
 
-That makes a GitHub release and updates the `pack` branch, which installed copies check each time they start.
+That makes a GitHub release and updates the `pack` branch, which installed copies look at while the game runs. They update at their next start.
 A version can only be published once.
 
 ## How updating works
 
-The Prism file has no mods in it. It has [packwiz-installer](https://github.com/packwiz/packwiz-installer) (MIT), which Prism
-runs before the game. It reads `pack.toml` from the `pack` branch, downloads what changed and checks each file's fingerprint.
+The Prism file has no mods in it. It has [packwiz-installer](https://github.com/packwiz/packwiz-installer) (MIT), which
+reads `pack.toml` from the `pack` branch, downloads what changed and checks each file's fingerprint.
 Its version is pinned in `build_pack.py`, and it is told not to update itself.
+
+It takes about two seconds even if nothing changed, so Prism does not run it before every start. It runs the small program in
+[`../updater`](../updater), which only starts packwiz-installer if there is something to do. And so that no start has to wait
+for the internet either, the client looks at `pack.toml` while the game runs and leaves a note for the next start in
+`.pneumono/newest-pack.txt`. Without that note, for example because the client crashed, packwiz-installer runs.
 
 The Java options in the Prism files are set when someone imports them. The updater cannot change them later.
 A `.mrpack` cannot carry Java options at all.
