@@ -53,7 +53,7 @@ public class TextHud extends HudItem {
 	}
 
 	static int width(String line) {
-		return Minecraft.getInstance().font.width(line) + 6;
+		return Draw.width(Minecraft.getInstance().font, line) + 6;
 	}
 
 	@Override
