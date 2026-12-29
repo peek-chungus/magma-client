@@ -53,7 +53,7 @@ public final class ClientTest implements FabricClientGameTest {
 		}
 		check(context.computeOnClient(mc -> Game.cameraEntity() == null), "the camera holds on to the old world");
 
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer(); var connection = server.connect()) {
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 			Chunks.waitFor(connection);
 			check(backgroundFps(context) == 30, "background FPS below 30 on a server");
 			check(server.computeOnServer(s -> s.getPlayerList().getPlayers().size()) == 1, "not connected to the server");

@@ -4,15 +4,20 @@ import com.mojang.authlib.GameProfile;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.TickCache;
+import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,6 +32,7 @@ import java.util.UUID;
 public final class CrowdTest implements FabricClientGameTest {
 	private static final int TICKS = 40;
 	private static final int PLAYERS = 4, SIGNS = 3;
+	private static final Item[] ICONS = {Items.DIAMOND_SWORD, Items.NETHERITE_PICKAXE, Items.BOW, Items.GOLDEN_APPLE, Items.DIAMOND_CHESTPLATE, Items.ENCHANTED_BOOK, Items.NETHER_STAR, Items.CLOCK, Items.COMPASS};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -65,11 +71,8 @@ public final class CrowdTest implements FabricClientGameTest {
 			});
 			Counts off = work(context, false), on = work(context, true);
 			context.getInput().releaseKey(options -> options.keyPlayerList);
-			// Between two redraws the icons must stay on screen.
-			context.runOnClient(mc -> TickCache.iconNanos = Long.MAX_VALUE);
-			BufferedImage kept = shot(context, true, "crowd-icons-kept");
-			context.runOnClient(mc -> mc.player.getInventory().clearContent());
-			if (Pictures.differences(kept, shot(context, true, "crowd-icons-gone")) < 500) throw new AssertionError("enchanted icons disappeared");
+			icons(context, false);
+			icons(context, true);
 			PneumonoClient.LOGGER.info("In {} ticks, normally: {}. With the feature: {}", TICKS, off, on);
 			// Too few frames per tick leave nothing to save, so a very slow machine cannot check this.
 			if (off.tooFew() || on.tooFew()) {
@@ -88,6 +91,32 @@ public final class CrowdTest implements FabricClientGameTest {
 			TickCache.iconNanos = TickCache.ICON_NANOS;
 			for (Module m : Modules.ALL) m.enabled.reset();
 		}
+	}
+
+	/**
+	 * At thousands of frames per second, nearly every frame shows icons that were drawn a while ago. This never draws them again, and
+	 * none may be missing, in the hotbar and in a chest.
+	 */
+	private static void icons(ClientGameTestContext context, boolean chest) {
+		String name = "crowd-icons-" + (chest ? "chest" : "hotbar");
+		context.getInput().setCursorPos(1, 1);
+		context.runOnClient(mc -> {
+			TickCache.iconNanos = Long.MAX_VALUE;
+			Inventory items = mc.player.getInventory();
+			items.clearContent();
+			if (chest) Game.setScreen(new ContainerScreen(ChestMenu.threeRows(0, items), items, Component.literal("Chest")));
+		});
+		BufferedImage empty = shot(context, true, name + "-empty");
+		context.runOnClient(CrowdTest::fillHotbar);
+		BufferedImage full = shot(context, true, name);
+		int[] window = context.computeOnClient(mc -> new int[]{mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), (int) mc.getWindow().getGuiScale()});
+		int scale = window[2], size = 16 * scale;
+		for (int i = 0; i < ICONS.length; i++) {
+			int x = window[0] / 2 + (chest ? -80 + 18 * i : -88 + 20 * i), y = chest ? (window[1] - 168) / 2 + 144 : window[1] - 19;
+			int different = Pictures.differences(empty.getSubimage(x * scale, y * scale, size, size), full.getSubimage(x * scale, y * scale, size, size));
+			if (different < size * size / 8) throw new AssertionError("the icon of " + ICONS[i] + " is missing in the " + (chest ? "chest" : "hotbar"));
+		}
+		context.runOnClient(mc -> Game.setScreen(null));
 	}
 
 	/** Players with a rank and their health, and signs in the air like in the lobby of a server. */
@@ -185,15 +214,11 @@ public final class CrowdTest implements FabricClientGameTest {
 		}
 	}
 
-	/**
-	 * Four kinds, because ImmediatelyFast draws the icons in its own way from three on. The first slot stays empty, so that nothing in
-	 * the player's hand can pass for an icon.
-	 */
+	/** The first seven get a glint. ImmediatelyFast draws icons with a glint in its own way from three kinds on. */
 	private static void fillHotbar(Minecraft mc) {
-		Item[] kinds = {Items.DIAMOND_SWORD, Items.DIAMOND_CHESTPLATE, Items.BOW, Items.GOLDEN_APPLE};
-		for (int i = 1; i < 9; i++) {
-			ItemStack stack = new ItemStack(kinds[i % 4]);
-			stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+		for (int i = 0; i < ICONS.length; i++) {
+			ItemStack stack = new ItemStack(ICONS[i]);
+			if (i < 7) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 			mc.player.getInventory().setItem(i, stack);
 		}
 	}
