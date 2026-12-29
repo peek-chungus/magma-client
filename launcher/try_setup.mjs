@@ -74,6 +74,10 @@ let page = await open();
 await until("it says that Prism is missing", () => page(says("Get Prism Launcher")));
 await pause(1);
 picture("no-prism");
+await click(page, "Maximize", ".window");
+await pause(1);
+picture("big");
+await click(page, "Maximize", ".window");
 
 mkdirSync(PRISM, { recursive: true });
 copyFileSync(standIn, join(PRISM, "prismlauncher.exe"));

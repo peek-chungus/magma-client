@@ -88,7 +88,9 @@ impl Prism {
 			}
 		}
 		crate::log::write(&format!("Prism starts {id}"));
-		Command::new(&self.program).args(["--launch", &id]).spawn().doing("Could not start Prism Launcher").map(drop)
+		// Windows doesn't let anybody delete the folder that a program was started in, so that is not ours.
+		let folder = self.program.parent().unwrap_or(&self.data);
+		Command::new(&self.program).args(["--launch", &id]).current_dir(folder).spawn().doing("Could not start Prism Launcher").map(drop)
 	}
 
 	/// Puts everything together under another name first, because Prism only looks once when a new folder appears.

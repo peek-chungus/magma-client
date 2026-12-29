@@ -70,6 +70,9 @@ jobs:
         shell: pwsh
         run: |
           Start-Process -Wait launcher\target\Pneumono-Setup.exe /S
+          $defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $defender -SignatureUpdate | Select -Last 3
+          foreach ($file in "$pwd\launcher\target\Pneumono-Setup.exe", "$env:LOCALAPPDATA\Programs\Pneumono\Pneumono.exe") { & $defender -Scan -ScanType 3 -File $file -DisableRemediation; "SCAN $file $LASTEXITCODE" }
           foreach ($round in 1..2) {
             Clear-DnsClientCache
             $clock = [Diagnostics.Stopwatch]::StartNew()

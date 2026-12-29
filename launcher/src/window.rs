@@ -56,7 +56,7 @@ pub fn open(app: Arc<App>) -> Result<()> {
 		})
 		.with_hotkeys_zoom(false)
 		.with_devtools(cfg!(debug_assertions));
-	let _view = attach(view, &window).map_err(|error| {
+	let view = attach(view, &window).map_err(|error| {
 		crate::log::write(&format!("Could not open the web view: {error}"));
 		Problem(NO_WEB_VIEW.to_owned())
 	})?;
@@ -65,6 +65,12 @@ pub fn open(app: Arc<App>) -> Result<()> {
 		*flow = ControlFlow::Wait;
 		match event {
 			Event::UserEvent(action) if action == "close" => *flow = ControlFlow::Exit,
+			Event::UserEvent(action) if action == "show" => {
+				window.set_visible(true);
+				window.set_focus();
+				// So that the keys work right away, without a click before that.
+				let _ = view.focus();
+			}
 			Event::UserEvent(action) => act_on(&window, &action),
 			Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
 			_ => {}
@@ -84,10 +90,6 @@ fn respond(app: &Arc<App>, request: &Request<Vec<u8>>) -> Response<Cow<'static, 
 fn act_on(window: &Window, action: &str) {
 	let resize = |direction| drop(window.drag_resize_window(direction));
 	match action {
-		"show" => {
-			window.set_visible(true);
-			window.set_focus();
-		}
 		"minimize" => window.set_minimized(true),
 		"maximize" => window.set_maximized(!window.is_maximized()),
 		"drag" => drop(window.drag_window()),
