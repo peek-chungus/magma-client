@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.mojang.authlib.GameProfile;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
@@ -11,17 +12,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.PlayerSkinRenderCache;
 import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.component.ResolvableProfile;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /** Checks places where our changes to the game meet its own rules, or another mod that changes the same number. */
@@ -33,7 +37,7 @@ public final class MixinTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
-			fade(context);
+			headInText(context, () -> fade(context));
 			OtherMod.closeDelay = 50;
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				check(OtherMod.usedDelay == 50, "another mod asked for a loading screen delay of 50 ms, but the game used " + OtherMod.usedDelay);
@@ -60,6 +64,15 @@ public final class MixinTest implements FabricClientGameTest {
 			}
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** Text can have a player's head in it. After everything is loaded again, drawing the old picture of the skin crashes the game. */
+	private void headInText(ClientGameTestContext context, Runnable reload) {
+		PlayerSkinRenderCache.RenderInfo head = context.computeOnClient(mc ->
+				mc.playerSkinRenderCache().getOrDefault(ResolvableProfile.createResolved(new GameProfile(new UUID(1, 2), "Somebody"))));
+		check(!context.computeOnClient(mc -> head.textureView().isClosed()), "the head of a player has no picture");
+		reload.run();
+		check(!context.computeOnClient(mc -> head.textureView().isClosed()), "after a reload, text still draws a player's head with the old picture, which is gone");
 	}
 
 	/** The screen with the logo normally takes 2 s to fade. */

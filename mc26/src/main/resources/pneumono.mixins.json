@@ -65,6 +65,7 @@
 		"StrongholdChunkMixin",
 		"StrongholdsMixin",
 		"StructureFoldersMixin",
+		"TextHeadMixin",
 		"TextOrderMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
