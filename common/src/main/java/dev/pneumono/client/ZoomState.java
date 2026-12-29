@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import dev.pneumono.core.Smooth;
 import dev.pneumono.client.platform.Game;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 
 public final class ZoomState {
 	private static final Smooth SMOOTH = new Smooth(1);
@@ -19,6 +20,16 @@ public final class ZoomState {
 	/** Whether the player is zooming with the key that this other action is on as well. */
 	public static boolean uses(KeyMapping other) {
 		return held() && PneumonoClient.ZOOM_KEY.same(other);
+	}
+
+	/**
+	 * A number pressed while zooming picks that slot and nothing else. A creative player who wanted to save the hotbar has to
+	 * hear that, because loading one that was never saved empties the hotbar.
+	 */
+	public static void slotPicked(Minecraft minecraft) {
+		boolean saves = uses(minecraft.options.keySaveHotbarActivator);
+		if (!minecraft.player.hasInfiniteMaterials() || !saves && !uses(minecraft.options.keyLoadHotbarActivator)) return;
+		Game.showStatus("Hotbar not " + (saves ? "saved" : "loaded") + ": " + PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString() + " also zooms. You can change that in Controls");
 	}
 
 	/** Called once per frame by the camera. */

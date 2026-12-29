@@ -34,7 +34,7 @@ class BadFileTest {
 		Box box = new Box("fps");
 		new Config(file).load(List.of(box));
 		assertTrue(box.size.get() >= 0 && box.size.get() <= 10 && box.scale.get() >= 0.5 && box.scale.get() <= 3);
-		int x = box.position.x(1000, 50);
+		int x = box.position.x(1000, 50, 50);
 		assertTrue(x >= 0 && x <= 950);
 		assertEquals(HudPreset.of(List.of(box)), HudPreset.parse(HudPreset.of(List.of(box)).code()));
 		PresetStore presets = new PresetStore(file);

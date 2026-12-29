@@ -44,6 +44,7 @@ public final class ClientTitleScreen extends TitleBase {
 	private int wordScale;
 	private int laidOut;
 	private int swatchLeft;
+	private final long opened = System.nanoTime();
 
 	/** Swaps in this screen for the game's own title screen, and back when the feature is off. Leaves other screens alone. */
 	public static Screen swap(Screen screen) {
@@ -75,6 +76,8 @@ public final class ClientTitleScreen extends TitleBase {
 		if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.empty().append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
 		Game.addWidget(screen, settings.build());
 		last.setY(last.getBottom() + 4);
+		// The Tab key would still get there before the new one.
+		last.setTabOrderGroup(1);
 	}
 
 	private static Button.Builder settingsButton(Screen parent) {
@@ -128,6 +131,8 @@ public final class ClientTitleScreen extends TitleBase {
 			button.setX(left + i % 2 * (column + 3));
 			button.setY(top + i / 2 * row);
 			button.setSize(alone ? column * 2 + 3 : column, row - 3);
+			// The Tab key goes the same way, and to the icons and the copyright line after that.
+			button.setTabOrderGroup(i - grid.size());
 		}
 		swatchLeft = left + font.width(PneumonoClient.MINECRAFT) + 10;
 	}
@@ -161,7 +166,11 @@ public final class ClientTitleScreen extends TitleBase {
 			draw.fill(x, footer, x + SWATCH, footer + SWATCH, t.panel);
 			draw.fill(x, footer, x + SWATCH, footer + SWATCH / 2, t.accent);
 		}
-		if (hovered != null) draw.text(NAMES[hovered.ordinal()], swatchLeft, footer - 14, 0xFFFFFFFF);
+		if (hovered == null) return;
+		// White is hard to see on the hills of the light theme.
+		String name = NAMES[hovered.ordinal()];
+		draw.fill(swatchLeft - 4, footer - 18, swatchLeft + draw.textWidth(name) + 4, footer - 4, 0xC0000000);
+		draw.plainText(name, swatchLeft, footer - 15, 0xFFFFFFFF);
 	}
 
 	private static final String[] NAMES = names();
@@ -193,6 +202,8 @@ public final class ClientTitleScreen extends TitleBase {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		// "Quit Game" comes up right under the mouse after "Save and Quit to Title", so a double click there would end the game.
+		if (System.nanoTime() - opened < MenuScreen.DOUBLE_CLICK) return true;
 		Theme picked = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? swatchAt(event.x(), event.y()) : null;
 		if (picked == null) return super.mouseClicked(event, doubleClick);
 		Modules.LOOK.theme.set(picked);

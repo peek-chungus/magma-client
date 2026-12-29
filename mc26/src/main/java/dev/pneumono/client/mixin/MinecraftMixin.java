@@ -47,6 +47,11 @@ abstract class MinecraftMixin {
 		return isDown.call(key) && !ZoomState.uses(key);
 	}
 
+	@Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;setSelectedSlot(I)V"))
+	private void pneumono$slotPicked(CallbackInfo info) {
+		ZoomState.slotPicked((Minecraft) (Object) this);
+	}
+
 	/**
 	 * The game makes the camera forget the world first, but then draws one more frame while leaving, and the camera takes hold of
 	 * it again. The whole old world stayed in memory until the next one had opened.

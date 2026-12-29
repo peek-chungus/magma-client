@@ -5,6 +5,7 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudPosition.Anchor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -13,11 +14,16 @@ import java.util.List;
 
 public final class ArmorHud extends HudItem {
 	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+	/** So many of the slots are armor. The rest are the hands. */
+	private static final int ARMOR = 4;
 	private static final int WIDTH = 50;
 	private static final int TEXT_X = 20;
 	private final List<ItemStack> items = new ArrayList<>();
 	private final Label[] labels = new Label[SLOTS.length];
 	private int width;
+	private int worn;
+	/** Hands get empty all the time, and that must not move the armor. So they go where the box grows. */
+	private boolean handsFirst;
 	/** True when the editor has nothing to show but the box's name. */
 	private boolean nameOnly;
 
@@ -44,17 +50,20 @@ public final class ArmorHud extends HudItem {
 	@Override
 	public void prepare(boolean editing) {
 		items.clear();
-		nameOnly = false;
+		worn = 0;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			for (EquipmentSlot slot : SLOTS) {
-				ItemStack stack = mc.player.getItemBySlot(slot);
-				if (!stack.isEmpty()) items.add(stack);
+			for (int i = 0; i < SLOTS.length; i++) {
+				ItemStack stack = mc.player.getItemBySlot(SLOTS[i]);
+				if (stack.isEmpty()) continue;
+				items.add(stack);
+				if (i < ARMOR) worn++;
 			}
 		}
-		if (editing && items.isEmpty()) {
-			if (Game.itemsReady()) items.add(new ItemStack(Items.DIAMOND_CHESTPLATE));
-			else nameOnly = true;
+		nameOnly = editing && items.isEmpty() && !Game.itemsReady();
+		if (editing && items.isEmpty() && !nameOnly) {
+			for (Item item : List.of(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS, Items.DIAMOND_SWORD, Items.SHIELD)) items.add(new ItemStack(item));
+			worn = ARMOR;
 		}
 		width = items.isEmpty() && !nameOnly ? 0 : WIDTH;
 		for (int i = 0; i < items.size(); i++) {
@@ -85,11 +94,16 @@ public final class ArmorHud extends HudItem {
 	}
 
 	@Override
+	public void placed(int room, boolean growsUp) {
+		handsFirst = growsUp;
+	}
+
+	@Override
 	public void draw(Draw draw) {
 		if (nameOnly) draw.text(name, 4, 5, TEXT);
 		for (int i = 0; i < items.size(); i++) {
 			ItemStack stack = items.get(i);
-			int y = 1 + i * 17;
+			int y = 1 + 17 * (handsFirst ? (i + items.size() - worn) % items.size() : i);
 			draw.item(stack, 1, y);
 			if (labels[i].text.isEmpty()) continue;
 			draw.text(labels[i].text, TEXT_X, y + 4, stack.isDamageableItem() ? 0xFF000000 | stack.getBarColor() : TEXT);

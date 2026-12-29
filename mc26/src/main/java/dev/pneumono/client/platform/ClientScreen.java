@@ -106,9 +106,10 @@ public abstract class ClientScreen extends Screen {
 		Game.setScreen(parent);
 	}
 
+	/** Opened from the Esc menu, it keeps the world paused as it was there. */
 	@Override
 	public boolean isPauseScreen() {
-		return false;
+		return parent != null && parent.isPauseScreen();
 	}
 
 	/** Like the game's own settings. Otherwise the menu would shut itself at once while the player stands in a nether portal. */
