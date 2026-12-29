@@ -11,15 +11,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Proxy;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 
 /** Checks that a frame that shows the last HUD again looks like one with a new HUD, and that everything that makes the last one wrong brings a new one. */
@@ -166,17 +162,9 @@ public final class KeptHudTest implements FabricClientGameTest {
 	}
 
 	private static CompletableFuture<BufferedImage> picture(Minecraft mc, String name) {
-		CompletableFuture<BufferedImage> picture = new CompletableFuture<>();
-		Path file = FabricLoader.getInstance().getGameDir().resolve("screenshots").resolve(name + ".png");
-		Frames.picture(mc, image -> {
-			try (image) {
-				Files.createDirectories(file.getParent());
-				image.writeToFile(file);
-				picture.complete(ImageIO.read(file.toFile()));
-			} catch (Throwable e) {
-				picture.completeExceptionally(e);
-			}
+		return Pictures.drawn(mc).thenApply(picture -> {
+			Pictures.save(picture, name);
+			return picture;
 		});
-		return picture;
 	}
 }

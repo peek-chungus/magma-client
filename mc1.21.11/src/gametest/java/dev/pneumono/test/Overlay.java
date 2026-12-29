@@ -13,6 +13,11 @@ final class Overlay {
 		return minecraft.options.hideGui;
 	}
 
+	/** Hides everything, or shows it again, like F1. */
+	static void hide(Minecraft minecraft, boolean hide) {
+		minecraft.options.hideGui = hide;
+	}
+
 	/** The last line above the hotbar, or an empty text. */
 	static String status(Minecraft minecraft) {
 		Component text = ((StatusProbe) minecraft.gui).getOverlayMessageString();
