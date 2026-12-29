@@ -57,6 +57,18 @@ class UpdaterTest {
 		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
 	}
 
+	/** In Prism, every mod has a switch. */
+	@Test void modThatIsSwitchedOffStaysOff() throws IOException {
+		Path one = game.resolve("mods/one-1.0+mc1.21.11.jar"), two = game.resolve("mods/It's & two.jar"), off = game.resolve("mods/It's & two.jar.disabled");
+		Files.move(two, off);
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"));
+		// A new version of the pack is there, and packwiz-installer brings back what it misses.
+		Files.writeString(two, "");
+		Updater.keepOff(game);
+		assertTrue(Files.exists(one) && Files.exists(off));
+		assertFalse(Files.exists(two));
+	}
+
 	@Test void trouble() throws IOException {
 		assertFalse(Updater.nothingToDo(game, "../feed/nothing.toml"));
 		Files.writeString(game.resolve("packwiz.json"), "{");

@@ -13,6 +13,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,6 +29,8 @@ public final class Updater {
 	private static final String NOTE = ".pneumono/newest-pack.txt";
 	/** Java's class archive and the files next to it, see ClassArchive in the client. */
 	private static final String ARCHIVE = ".pneumono/classes.jsa", IN_USE = ".pneumono/classes.in-use", FAILED = ".pneumono/classes.failed";
+	/** Prism adds this to the name of a mod that the player switches off. */
+	private static final String OFF = ".disabled";
 	private static final int TIMEOUT_MILLIS = 10_000;
 	private static final Pattern PACK = Pattern.compile("\"packFileHash\":\\{\"type\":\"sha256\",\"value\":\"([0-9a-f]{64})\"}");
 	private static final Pattern FILE = Pattern.compile("\"cachedLocation\":\"((?:[^\"\\\\]|\\\\.)*)\"");
@@ -37,10 +40,14 @@ public final class Updater {
 
 	/** The first argument is the pack.toml that describes the newest version. The others start packwiz-installer. */
 	public static void main(String[] args) throws IOException, InterruptedException {
-		int result = nothingToDo(Path.of(""), args[0]) ? 0 : install(args.clone());
-		// Otherwise Prism doesn't start the game.
-		if (result == 0) markArchive(Path.of(""));
-		System.exit(result);
+		Path game = Path.of("");
+		if (!nothingToDo(game, args[0])) {
+			int result = install(args.clone());
+			// Then Prism doesn't start the game.
+			if (result != 0) System.exit(result);
+			keepOff(game);
+		}
+		markArchive(game);
 	}
 
 	private static int install(String[] command) throws IOException, InterruptedException {
@@ -82,7 +89,7 @@ public final class Updater {
 			String installed = Files.readString(game.resolve(INSTALLED));
 			Matcher version = PACK.matcher(installed);
 			if (!version.find() || !version.group(1).equals(newest(game, pack, version.group(1)))) return false;
-			for (Matcher file = FILE.matcher(installed); file.find(); ) if (!Files.exists(game.resolve(plain(file.group(1))))) return false;
+			for (String file : files(installed)) if (!Files.exists(game.resolve(file)) && !Files.exists(game.resolve(file + OFF))) return false;
 			return true;
 		} catch (IOException | RuntimeException e) {
 			// packwiz-installer knows what to do about it, or tells the player.
@@ -112,6 +119,19 @@ public final class Updater {
 			System.out.println("Could not look for an update: " + e);
 			return installed;
 		}
+	}
+
+	/** To packwiz-installer, a mod that the player switched off is missing, so it downloads it again. Only a new version of the mod is on again. */
+	static void keepOff(Path game) {
+		try {
+			for (String file : files(Files.readString(game.resolve(INSTALLED)))) if (Files.exists(game.resolve(file + OFF))) Files.deleteIfExists(game.resolve(file));
+		} catch (IOException | RuntimeException e) {
+			System.out.println("Could not keep all mods off that were switched off: " + e);
+		}
+	}
+
+	private static List<String> files(String installed) {
+		return FILE.matcher(installed).results().map(file -> plain(file.group(1))).toList();
 	}
 
 	/** Names in JSON have some characters written in another way. */

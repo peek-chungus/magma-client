@@ -76,6 +76,9 @@ for the internet either, the client looks at `pack.toml` while the game runs and
 `.pneumono/newest-pack.txt`. Without that note, for example because the client crashed, the program looks there itself. If that
 fails, the game starts with what is installed, because packwiz-installer would end with an error and Prism would not start it.
 
+A mod of the pack that a player deletes comes back at the next start. One that they switch off in Prism stays off until there is a
+new version of that mod.
+
 That program also looks after Java's class archive, which makes every start but the first one faster. The Java options name the
 archive, so Java opens it before the client can check anything. If the last game that used it ended badly, the program deletes
 it before the next start. `ClassArchive.java` says more. Without the archive, Java also does without the small one that it comes
