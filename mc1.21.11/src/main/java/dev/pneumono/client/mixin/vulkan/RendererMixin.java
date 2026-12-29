@@ -11,6 +11,7 @@ import org.lwjgl.vulkan.VkPresentInfoKHR;
 import org.lwjgl.vulkan.VkQueue;
 import org.lwjgl.vulkan.VkSubmitInfo;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -19,6 +20,9 @@ import java.nio.IntBuffer;
 
 @Mixin(value = Renderer.class, remap = false)
 abstract class RendererMixin {
+	/** What tells that the newest picture is done. */
+	@Unique private long pneumono$newest;
+
 	@Inject(method = "beginFrame", at = @At("RETURN"))
 	private void pneumono$newFrame(CallbackInfo info) {
 		VulkanPipelines.newFrame();
@@ -39,7 +43,9 @@ abstract class RendererMixin {
 	private int pneumono$waitForCard(VkDevice device, long fence, boolean all, long timeout, Operation<Integer> wait) {
 		long start = System.nanoTime();
 		int result = wait.call(device, fence, all, timeout);
-		InputDelay.waited(start);
+		// VulkanMod has a setting for how many pictures the card may get, and with only one this is the newest
+		if (fence == pneumono$newest) InputDelay.waited(start);
+		else InputDelay.waitedInLine(start);
 		return result;
 	}
 
@@ -61,6 +67,7 @@ abstract class RendererMixin {
 	private int pneumono$sent(VkQueue queue, VkSubmitInfo work, long fence, Operation<Integer> submit) {
 		InputDelay.sent(Renderer.getCurrentImage());
 		int result = submit.call(queue, work, fence);
+		pneumono$newest = fence;
 		if (result == 0) VulkanScreen.sent(queue.getDevice(), fence);
 		return result;
 	}

@@ -38,10 +38,13 @@ public final class InputDelay {
 	/** Number of the picture that the game works on. */
 	private static long picture = 1;
 	private static boolean heldBack;
-	/** How long the game has waited since it read the mouse, how much of that was before this frame, and when it ended. */
+	/** How long the game has waited since it read the mouse, and how much of that was before this frame. */
 	private static long waited;
 	private static long waitedBefore;
+	/** How much of it was in line, and when that ended. */
+	private static long inLine;
 	private static long ready;
+	private static long readings;
 
 	private InputDelay() {}
 
@@ -90,8 +93,22 @@ public final class InputDelay {
 
 	/** The game has waited for the screen or the graphics card since this time, and that is over now. */
 	public static void waited(long since) {
+		waited += System.nanoTime() - since;
+	}
+
+	/**
+	 * The same, but for a picture that the graphics card worked on while it already had the next one. Only such a wait gets shorter when the
+	 * next frame reads the mouse later. Some drivers also wait until the newest picture is done, and that takes just as long after a pause.
+	 */
+	public static void waitedInLine(long since) {
 		ready = System.nanoTime();
+		inLine += ready - since;
 		waited += ready - since;
+	}
+
+	/** How many times the game has read the mouse. The graphics card gets the work for a picture after that. */
+	public static long readings() {
+		return readings;
 	}
 
 	/** The game is about to read the mouse. @param playing whether that turns the camera */
@@ -100,9 +117,10 @@ public final class InputDelay {
 			screen.look();
 			if (sleepUntil(PLAN.mouse(System.nanoTime(), waited - waitedBefore, playing))) screen.look();
 		} else if (playing && !Minecraft.getInstance().options.enableVsync().get()) {
-			sleepUntil(ready + START.next(waited, Frames.length()));
+			sleepUntil(ready + START.next(inLine, Frames.length()));
 		}
-		waited = 0;
+		waited = inLine = 0;
+		readings++;
 	}
 
 	/** Number of the picture that the game works on. */

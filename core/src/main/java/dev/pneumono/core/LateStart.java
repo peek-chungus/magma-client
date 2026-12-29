@@ -9,7 +9,7 @@ public final class LateStart {
 	private double delay;
 
 	/**
-	 * @param waited how long the game still had to wait since the last call
+	 * @param waited how long the game still had to wait since the last call, for a frame that another one already stood behind
 	 * @param frame how long the last frame took, with all waiting
 	 * @return how long after the end of that wait to read the mouse
 	 */

@@ -27,7 +27,7 @@ public final class FrameQueue {
 			if (allowed > 0) GL32C.glClientWaitSync(fence, GL32C.GL_SYNC_FLUSH_COMMANDS_BIT, TIMEOUT);
 			GL32C.glDeleteSync(fence);
 		}
-		InputDelay.waited(start);
+		InputDelay.waitedInLine(start);
 	}
 
 	public static void afterFrame() {

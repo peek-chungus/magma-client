@@ -24,14 +24,22 @@ public final class SmoothnessTest implements FabricClientGameTest {
 				.adjustSettings(s -> s.setSeed("8675309")).create()) {
 			Chunks.waitFor(world);
 			// Without a limit, so the time spent waiting for it does not count as delay.
-			context.runOnClient(mc -> mc.options.framerateLimit().set(260));
-			double off = 0, on = 0;
+			context.runOnClient(mc -> {
+				mc.options.framerateLimit().set(260);
+				mc.options.enableVsync().set(false);
+			});
+			double off = 0, on = 0, longer = 0;
 			for (int round = 0; round < 3; round++) {
 				off += measure(context, false) / 3;
+				double frame = context.computeOnClient(mc -> MouseAge.frame());
 				on += measure(context, true) / 3;
+				longer = context.computeOnClient(mc -> MouseAge.frame()) / frame;
+				PneumonoClient.LOGGER.info(String.format("Frames take %.1f ms, and %.2f times as long with the newest mouse reading", frame, longer));
 			}
 			PneumonoClient.LOGGER.info(String.format("Mouse reading is %.2f ms old when drawing starts, normally %.2f ms", on, off));
 			if (!(on < off)) throw new AssertionError("the mouse reading is not newer: " + off + " -> " + on);
+			// The test machines have a graphics card made of software, whose driver lets the game wait for every picture
+			if (longer > 1.25) throw new AssertionError("the game waits before it reads the mouse, and frames take " + longer + " times as long");
 
 			turn(context, false); // The game ignores the first movement after it grabs the mouse.
 			float normal = turn(context, false), smooth = turn(context, true);
