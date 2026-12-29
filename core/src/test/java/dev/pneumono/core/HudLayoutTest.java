@@ -36,6 +36,8 @@ class HudLayoutTest {
 	private final HudLayout layout = new HudLayout(KINDS.size());
 	private int width;
 	private int height;
+	private int gameWidth;
+	private int gameHeight;
 	private float unit;
 	private boolean leftHanded;
 	private boolean indicator;
@@ -48,8 +50,10 @@ class HudLayoutTest {
 		int auto = Math.max(1, Math.min(size[0] / 320, size[1] / 240));
 		int gui = guiScale == 0 ? auto : Math.min(guiScale, auto);
 		float ui = UiScale.of(gui, size[0], size[1]);
-		width = UiScale.units((size[0] + gui - 1) / gui, ui);
-		height = UiScale.units((size[1] + gui - 1) / gui, ui);
+		gameWidth = (size[0] + gui - 1) / gui;
+		gameHeight = (size[1] + gui - 1) / gui;
+		width = UiScale.units(gameWidth, ui);
+		height = UiScale.units(gameHeight, ui);
 		unit = 1 / ui;
 	}
 
@@ -155,7 +159,7 @@ class HudLayoutTest {
 				int wide = Math.round(75 * unit), high = Math.round(87 * unit);
 				for (int corner = 0; corner < 4; corner++) {
 					int left = corner % 2 == 0 ? 0 : width - wide, top = corner < 2 ? 0 : height - high;
-					layout.keepFree(left, top, left + wide, top + high);
+					layout.keepFree(HudLayout.MINIMAP, 1, left, top, left + wide, top + high);
 					for (int on : new int[] {bits("fps"), bits("fps", "clock", "effects", "sprint"), bits("fps", "cps", "ping", "coordinates", "clock")}) {
 						place(on, true);
 						assertEquals(List.of(), problems(), size[0] + "x" + size[1] + " with GUI scale " + gui + ", map in corner " + corner + ": " + where(on));
@@ -170,10 +174,73 @@ class HudLayoutTest {
 		}
 		// Without the map everything is back in its place.
 		window(new int[] {1920, 1080}, 0);
-		layout.keepFree(0, 0, 0, 0);
+		layout.keepFree(HudLayout.MINIMAP, 1, 0, 0, 0, 0);
 		place(bits("fps"), true);
 		assertEquals(4, box("fps").x());
 		assertEquals(4, box("fps").y());
+	}
+
+	/** A minimap with its line of text where it starts out, and the longest sidebar that a server can have, in the game's units. */
+	private int[][] mapAndSidebar() {
+		int[][] both = {{0, 0, 75, 87}, new int[4]};
+		new SidebarPlace(0, 0, 1).covers(both[1], gameWidth, gameHeight, 15);
+		layout.keepFree(HudLayout.MINIMAP, unit, 0, 0, 75, 87);
+		layout.keepFree(HudLayout.SIDEBAR, unit, both[1][0], both[1][1], both[1][2], both[1][3]);
+		return both;
+	}
+
+	private List<String> over(int[] other) {
+		List<String> out = new ArrayList<>();
+		for (int i = 0; i < KINDS.size(); i++) {
+			HudLayout.Box b = layout.box(i);
+			if (b.shown() && b.x() < other[2] * unit && other[0] * unit < b.x() + b.width() && b.y() < other[3] * unit && other[1] * unit < b.y() + b.height()) out.add(KINDS.get(i).name);
+		}
+		return out;
+	}
+
+	@Test void nothingCoversTheSidebarOrAMinimapWhereThereIsRoom() {
+		for (int[] size : new int[][] {{1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}}) {
+			window(size, 0);
+			int[][] others = mapAndSidebar();
+			for (int on = 0; on <= ALL; on++) {
+				place(on, true);
+				assertEquals(List.of(), problems(), size[0] + "x" + size[1] + ": " + where(on));
+				assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar at " + size[0] + "x" + size[1] + ": " + where(on));
+			}
+		}
+	}
+
+	/** In the launcher's small window there is not enough room for everything. Boxes over each other would be the worst of all. */
+	@Test void inASmallWindowTheOtherBoxesCountMoreThanTheSidebar() {
+		window(new int[] {854, 480}, 0);
+		int[][] others = mapAndSidebar();
+		for (int on = 0; on <= ALL; on++) {
+			place(on, true);
+			assertEquals(List.of(), problems(), where(on));
+		}
+		for (int on : new int[] {bits("fps", "cps", "ping", "coordinates"), bits("fps", "coordinates", "keystrokes", "clock"), bits("fps", "armor")}) {
+			place(on, true);
+			assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar: " + where(on));
+		}
+		place(bits("fps", "armor", "effects"), true);
+		assertEquals(List.of(List.of(), List.of("effects")), List.of(over(others[0]), over(others[1])), "only the box that has no room is over one of them");
+		layout.keepFree(HudLayout.MINIMAP, 1, 0, 0, 0, 0);
+		for (int on : new int[] {bits("fps", "armor", "effects"), bits("fps", "cps", "ping", "effects", "clock"), bits("fps", "armor", "food", "items", "sprint")}) {
+			place(on, true);
+			assertEquals(List.of(), over(others[1]), "over the sidebar: " + where(on));
+		}
+	}
+
+	@Test void aMinimapDoesNotMoveWhatThePlayerPutThere() {
+		window(new int[] {2560, 1440}, 0);
+		int on = bits("fps", "cps");
+		place(on, false);
+		drag("fps", 60, 60);
+		layout.drop();
+		mapAndSidebar();
+		place(on, false);
+		assertEquals(List.of(60, 60), List.of(box("fps").x(), box("fps").y()));
+		assertEquals(Math.ceil(87 * unit) + 3, box("cps").y(), "under the map, like a box under another one");
 	}
 
 	/** A longer text or one more potion moves the free edge of its own box, and nothing else. */

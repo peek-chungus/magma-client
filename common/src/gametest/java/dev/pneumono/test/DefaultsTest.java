@@ -109,21 +109,22 @@ public final class DefaultsTest implements FabricClientGameTest {
 		return new int[] {box.x(), box.y(), box.x() + box.width(), box.y() + box.height()};
 	}
 
-	/** Drags the FPS box with a real mouse to the middle of the window. It must land where the mouse let go. */
+	/** Drags the FPS box with a real mouse to a place with no other box around. It must land where the mouse let go. */
 	private static void dragFps(ClientGameTestContext context, int[] size) {
 		HudItem fps = Modules.HUD.getFirst();
+		double left = size[0] * 0.4, top = size[1] * 0.25;
 		double unit = context.computeOnClient(mc -> (double) mc.getWindow().getGuiScale() * Game.uiScale());
 		context.getInput().setCursorPos(10 * unit, 10 * unit);
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
-		context.getInput().setCursorPos(size[0] / 2.0, size[1] / 4.0);
+		context.getInput().setCursorPos(left, top);
 		context.waitTick();
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
 		context.takeScreenshot("defaults-3-dragged-" + size[0] + "x" + size[1]);
 		double x = context.computeOnClient(mc -> HudRenderer.OWN.box(fps).x()) * unit;
 		double y = context.computeOnClient(mc -> HudRenderer.OWN.box(fps).y()) * unit;
-		check(Math.abs(x - (size[0] / 2.0 - 6 * unit)) <= 5 * unit && Math.abs(y - (size[1] / 4.0 - 6 * unit)) <= 5 * unit, "the box landed at " + x + ", " + y);
+		check(Math.abs(x - (left - 6 * unit)) <= 5 * unit && Math.abs(y - (top - 6 * unit)) <= 5 * unit, "the box landed at " + x + ", " + y);
 		fps.position.reset();
 	}
 
