@@ -9,6 +9,8 @@
 		"BackFacesLevelMixin",
 		"BlockStateCacheMixin",
 		"CameraMixin",
+		"ChannelAccessMixin",
+		"ChannelHandleAccess",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
 		"ClientLevelMixin",

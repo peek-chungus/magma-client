@@ -13,6 +13,8 @@
 		"BlockStateCacheMixin",
 		"BoxShapeMixin",
 		"CameraMixin",
+		"ChannelAccessMixin",
+		"ChannelHandleAccess",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
 		"ClientLevelMixin",
