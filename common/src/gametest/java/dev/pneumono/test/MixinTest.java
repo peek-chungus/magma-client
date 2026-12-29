@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import com.mojang.authlib.GameProfile;
 import de.keksuccino.fancymenu.LogoStandIn;
 import dev.pneumono.client.Modules;
@@ -8,13 +9,18 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
+import me.decce.gnetum.GnetumConfig;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -24,15 +30,21 @@ import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.ChunkPos;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /** Checks places where our changes to the game meet its own rules, or another mod that changes the same number. */
@@ -44,7 +56,9 @@ public final class MixinTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
+			hudInParts();
 			headInText(context, () -> fade(context));
+			messages(context);
 			title(context);
 			otherTitle(context);
 			otherLogo(context);
@@ -56,6 +70,7 @@ public final class MixinTest implements FabricClientGameTest {
 				capeForOthers(context);
 				hiddenCape(context, world);
 				pauseMenu(context);
+				backAgain(context, world);
 			}
 			Modules.FAST_WORLD_LOAD.enabled.set(true);
 			// EarlyWorldTest has this part.
@@ -78,6 +93,12 @@ public final class MixinTest implements FabricClientGameTest {
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
 	}
 
+	/** Gnetum draws the HUD in parts. Next to VulkanMod that makes it flicker, so it has to stop there, and only there. */
+	private void hudInParts() {
+		boolean vulkanMod = FabricLoader.getInstance().isModLoaded("vulkanmod");
+		check(new GnetumConfig().isEnabled() != vulkanMod, vulkanMod ? "Gnetum draws the HUD in parts next to VulkanMod, and it flickers" : "Gnetum is paused although VulkanMod is not there");
+	}
+
 	/** Text can have a player's head in it. After everything is loaded again, drawing the old picture of the skin crashes the game. */
 	private void headInText(ClientGameTestContext context, Runnable reload) {
 		PlayerSkinRenderCache.RenderInfo head = context.computeOnClient(mc ->
@@ -85,6 +106,59 @@ public final class MixinTest implements FabricClientGameTest {
 		check(!context.computeOnClient(mc -> head.textureView().isClosed()), "the head of a player has no picture");
 		reload.run();
 		check(!context.computeOnClient(mc -> head.textureView().isClosed()), "after a reload, text still draws a player's head with the old picture, which is gone");
+	}
+
+	/** Into the next chunk and right back, while all of the game's threads are busy. All land in view has to stay loaded, or come back. */
+	private void backAgain(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode spectator @a");
+		moveTo(context, world, 8);
+		check(landInView(context, world), "some land around the player is never loaded");
+		int threads = Runtime.getRuntime().availableProcessors();
+		CountDownLatch busy = new CountDownLatch(threads);
+		for (int i = 0; i < threads; i++) Util.backgroundExecutor().execute(() -> {
+			Uninterruptibles.sleepUninterruptibly(Duration.ofSeconds(2));
+			busy.countDown();
+		});
+		moveTo(context, world, 24);
+		moveTo(context, world, 8);
+		check(busy.getCount() == threads, "the threads were not busy for long enough, so this tested nothing");
+		context.waitFor(mc -> busy.getCount() == 0, 400);
+		context.waitTicks(20);
+		check(landInView(context, world), "land at the edge of the view is not loaded anymore after going into the next chunk and right back");
+	}
+
+	/** Until the server knows it too. It waits for the answer of the game. */
+	private static void moveTo(ClientGameTestContext context, TestSingleplayerContext world, int place) {
+		world.getServer().runCommand("tp @a " + place + " 100 " + place);
+		for (int i = 0; i < 100 && world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getLastSectionPos().x()) != place >> 4; i++) context.waitTick();
+	}
+
+	private static boolean landInView(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (int i = 0; i < 40; i++) {
+			if (world.getServer().computeOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				List<ChunkPos> chunks = new ArrayList<>();
+				player.getChunkTrackingView().forEach(chunks::add);
+				return chunks.stream().allMatch(p -> player.level().getChunkSource().chunkMap.getChunkToSend((p.getMinBlockX() >> 4) & 0xFFFFFFFFL | (long) (p.getMinBlockZ() >> 4) << 32) != null);
+			})) return true;
+			context.waitTicks(10);
+		}
+		return false;
+	}
+
+	/** The thread that downloads resource packs takes its message away, but only the main thread may touch the list of messages. */
+	private void messages(ClientGameTestContext context) {
+		AtomicReference<Boolean> right = new AtomicReference<>();
+		ToastManager list = context.computeOnClient(mc -> new ToastManager(mc, mc.options) {
+			@Override
+			public <T extends Toast> T getToast(Class<? extends T> kind, Object which) {
+				right.set(mc.isSameThread());
+				return super.getToast(kind, which);
+			}
+		});
+		new Thread(() -> SystemToast.forceHide(list, new SystemToast.SystemToastId())).start();
+		context.waitFor(mc -> right.get() != null, 200);
+		check(right.get(), "a thread that downloads resource packs reads the list of messages while the game may be changing it");
 	}
 
 	/** The screen with the logo normally takes 2 s to fade. */

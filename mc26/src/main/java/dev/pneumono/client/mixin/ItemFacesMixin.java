@@ -6,6 +6,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.ItemFaces;
+import dev.pneumono.client.OtherMods;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -21,12 +22,13 @@ import java.util.List;
 /** Draws items with {@link ItemFaces}. */
 @Mixin(ItemFeatureRenderer.class)
 abstract class ItemFacesMixin extends RenderTypeFeatureRenderer<ItemFeatureRenderer.Submit> {
+	@Unique private static final boolean pneumono$CHANGED = OtherMods.change(ItemFeatureRenderer.class);
 	/** What the game has to draw itself. */
 	@Unique private final List<BakedQuad> pneumono$left = new ArrayList<>();
 
 	@ModifyExpressionValue(method = "prepareMainSubmit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/ItemFeatureRenderer$Submit;quads()Ljava/util/List;"), require = 0)
 	private List<BakedQuad> pneumono$write(List<BakedQuad> quads, @Local(argsOnly = true) ItemFeatureRenderer.Submit submit) {
-		if (!ItemFaces.on() || submit.foilType() == ItemStackRenderState.FoilType.SPECIAL) return quads;
+		if (pneumono$CHANGED || !ItemFaces.on() || submit.foilType() == ItemStackRenderState.FoilType.SPECIAL) return quads;
 		int size = quads.size();
 		for (int i = 0; i < size; i++) if (pneumono$face(quads.get(i)).moves()) return quads;
 		boolean start = BackFaces.start(submit.pose().pose()), glint = submit.foilType() != ItemStackRenderState.FoilType.NONE;

@@ -1,11 +1,13 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Clicks;
 import dev.pneumono.client.ZoomState;
+import dev.pneumono.client.platform.NewestMouse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -16,6 +18,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.nio.file.Path;
+import java.util.List;
 
 @Mixin(MouseHandler.class)
 abstract class MouseHandlerMixin {
@@ -35,5 +40,20 @@ abstract class MouseHandlerMixin {
 	private void pneumono$slowWhileZoomed(LocalPlayer player, double x, double y, Operation<Void> turn) {
 		double scale = ZoomState.turnScale();
 		turn.call(player, x * scale, y * scale);
+	}
+
+	@WrapMethod(method = "onButton")
+	private void pneumono$clickInTurn(long window, MouseButtonInfo button, int action, Operation<Void> click) {
+		NewestMouse.handle(() -> click.call(window, button, action));
+	}
+
+	@WrapMethod(method = "onScroll")
+	private void pneumono$scrollInTurn(long window, double x, double y, Operation<Void> scroll) {
+		NewestMouse.handle(() -> scroll.call(window, x, y));
+	}
+
+	@WrapMethod(method = "onDrop")
+	private void pneumono$filesInTurn(long window, List<Path> files, int failed, Operation<Void> drop) {
+		NewestMouse.handle(() -> drop.call(window, files, failed));
 	}
 }

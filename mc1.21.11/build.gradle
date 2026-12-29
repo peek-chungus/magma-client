@@ -20,9 +20,10 @@ repositories {
 
 dependencies {
 	mappings loom.officialMojangMappings()
-	// VulkanMod 0.6.8 and the Vulkan part of the graphics library in it. Only names from it are used, our jar contains none of it.
+	// VulkanMod 0.6.8 and the Vulkan and shader parts of the graphics library in it. Only names from it are used, our jar contains none of it.
 	modCompileOnly 'maven.modrinth:vulkanmod:hWKRTXbQ'
 	compileOnly 'org.lwjgl:lwjgl-vulkan:3.3.3'
+	compileOnly 'org.lwjgl:lwjgl-shaderc:3.3.3'
 	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }

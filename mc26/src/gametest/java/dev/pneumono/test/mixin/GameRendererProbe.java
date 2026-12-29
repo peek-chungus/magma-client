@@ -1,5 +1,6 @@
 package dev.pneumono.test.mixin;
 
+import dev.pneumono.test.Events;
 import dev.pneumono.test.LateHud;
 import dev.pneumono.test.MouseAge;
 import net.minecraft.client.Minecraft;
@@ -21,10 +22,11 @@ abstract class GameRendererProbe {
 	@Inject(method = "update", at = @At("HEAD"))
 	private void pneumono$draw(CallbackInfo info) {
 		MouseAge.onDraw();
+		Events.drawing();
 	}
 
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"))
 	private void pneumono$late(CallbackInfo info) {
-		if (LateHud.on) new GuiGraphicsExtractor(minecraft, gameRenderState.guiRenderState, 0, 0).fill(40, 40, 72, 72, LateHud.COLOR);
+		if (LateHud.place == LateHud.Place.BEFORE_DRAWING) new GuiGraphicsExtractor(minecraft, gameRenderState.guiRenderState, 0, 0).fill(40, 40, 72, 72, LateHud.COLOR);
 	}
 }
