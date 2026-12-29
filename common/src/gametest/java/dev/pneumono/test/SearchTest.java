@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * Checks that Sodium on 26.4.1 and VulkanMod search the world for what is in view much less often than without us, and that nothing in
@@ -60,10 +61,11 @@ public final class SearchTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		boolean vulkanMod = FabricLoader.getInstance().isModLoaded("vulkanmod");
-		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium") && !PneumonoClient.MINECRAFT.contains("1.21.11");
+		boolean vulkanMod = FabricLoader.getInstance().isModLoaded("vulkanmod"), sodium = FabricLoader.getInstance().isModLoaded("sodium");
 		// Next to shader mods it is off.
 		if (WorldLoadTest.requested() || !vulkanMod && !sodium || !WideView.on()) return;
+		// Sodium on 1.21.11 searches as it always did. The pictures have to be right there too.
+		boolean fewer = vulkanMod || !PneumonoClient.MINECRAFT.contains("1.21.11");
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getServer().runCommand("gamemode spectator @a");
 			context.waitTicks(20);
@@ -74,12 +76,12 @@ public final class SearchTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				Chunks.waitFor(world);
 			}
-			for (int i = 0; i < WALKS; i++) {
+			for (int i = 0; fewer && i < WALKS; i++) {
 				int walk = i;
 				context.runOnClient(mc -> walk(vulkanMod ? new VulkanMod() : new Sodium(), new Walk(walk, -16, 32)));
 				context.waitTicks(5);
 			}
-			onTheWay(context, world);
+			onTheWay(context, world, fewer);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("The mod that draws the world changed inside, so check that its search still works", e);
 		}
@@ -119,22 +121,17 @@ public final class SearchTest implements FabricClientGameTest {
 	private record Shots(CompletableFuture<BufferedImage> without, CompletableFuture<BufferedImage> with, boolean kept) {}
 
 	/** Takes pictures without stopping, and compares each with one from the same place where the mods searched for themselves and had all the time they need. */
-	private static void onTheWay(ClientGameTestContext context, TestSingleplayerContext world) {
+	private static void onTheWay(ClientGameTestContext context, TestSingleplayerContext world, boolean fewer) {
 		double fade = context.computeOnClient(mc -> {
 			double before = mc.options.chunkSectionFadeInTime().get();
 			mc.options.chunkSectionFadeInTime().set(0.0);
+			Overlay.hide(mc, true); // It counts the FPS.
 			return before;
 		});
 		int kept = 0;
 		for (int i = 0; i < PICTURES; i++) {
-			// In the middle of the walls, without ever coming closer to other land, because that would have to be drawn first.
-			Walk walk = new Walk(100 + i, 0.5, 15.5);
-			for (int j = 0; j < 200; j++) walk.on();
-			double[][] way = new double[1 + i % WAY][];
-			for (int j = 0; j < way.length; j++) {
-				walk.on();
-				way[j] = new double[] {walk.x, walk.y, walk.z, walk.yaw, walk.pitch};
-			}
+			int seed = 100 + i, length = 1 + i % WAY;
+			double[][] way = context.computeOnClient(mc -> way(new Walk(seed, 0.5, 15.5), length));
 			int wrong = 0;
 			// Land that comes into view for the first time can take longer than the test tool knows.
 			for (int tries = 0; tries < 3; tries++) {
@@ -145,7 +142,7 @@ public final class SearchTest implements FabricClientGameTest {
 					Modules.FAST_DRAWING.enabled.set(false);
 					for (int j = 0; j < 10; j++) {
 						Frames.draw(mc);
-						Thread.sleep(2); // Sodium searches in the background.
+						LockSupport.parkNanos(2_000_000); // Sodium searches in the background.
 					}
 					CompletableFuture<BufferedImage> without = Pictures.drawn(mc);
 					Modules.FAST_DRAWING.enabled.reset();
@@ -170,9 +167,23 @@ public final class SearchTest implements FabricClientGameTest {
 			}
 			if (wrong > 0) throw new AssertionError("Picture " + i + " on the way: " + wrong + " pixels are different");
 		}
-		context.runOnClient(mc -> mc.options.chunkSectionFadeInTime().set(fade));
+		context.runOnClient(mc -> {
+			mc.options.chunkSectionFadeInTime().set(fade);
+			Overlay.hide(mc, false);
+		});
 		PneumonoClient.LOGGER.info("Pictures on the way: all {} are right, {} of them without a new search", PICTURES, kept);
-		if (kept < PICTURES / 4) throw new AssertionError("Not a good test: only " + kept + " pictures were taken without a new search");
+		if (fewer && kept < PICTURES / 4) throw new AssertionError("Not a good test: only " + kept + " pictures were taken without a new search");
+	}
+
+	/** A few steps of a walk in the middle of the walls. It never comes closer to other land, because that would have to be drawn first. */
+	private static double[][] way(Walk walk, int length) {
+		for (int i = 0; i < 200; i++) walk.on();
+		double[][] way = new double[length][];
+		for (int i = 0; i < length; i++) {
+			walk.on();
+			way[i] = new double[] {walk.x, walk.y, walk.z, walk.yaw, walk.pitch};
+		}
+		return way;
 	}
 
 	private static void stand(Minecraft mc, double[] place) {

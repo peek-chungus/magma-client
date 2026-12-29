@@ -21,6 +21,11 @@ public final class TuneScreen extends ClientScreen {
 	private static final int ROW = 12;
 	/** Height of the window without the list. */
 	private static final int SMALL = 108;
+	/** The same with the buttons below each other. */
+	private static final int NARROW = 113;
+	private static final int BUTTON_ROW = 22;
+	/** The width of the three buttons beside each other. */
+	private static final int BUTTONS = 304;
 
 	private final Tuner.Pick pick;
 	private final String gpu;
@@ -61,13 +66,22 @@ public final class TuneScreen extends ClientScreen {
 		return Math.min(width - 8, width / 2 + 170);
 	}
 
+	/** "Force Unicode Font" in a small window leaves so little room that the buttons are below each other, with fewer words and no list. */
+	private boolean narrow() {
+		return right() - left() < BUTTONS;
+	}
+
+	private boolean details() {
+		return details && !narrow();
+	}
+
 	private int top() {
-		return details ? 5 : Math.max(5, (height - SMALL) / 2);
+		return details() ? 5 : Math.max(5, (height - (narrow() ? NARROW : SMALL)) / 2);
 	}
 
 	/** Where the text under the card's name starts. The other hardware sits above it while the list is open. */
 	private int textTop() {
-		return top() + (details ? 46 : 36);
+		return top() + (details() ? 46 : 36);
 	}
 
 	private int listTop() {
@@ -75,7 +89,7 @@ public final class TuneScreen extends ClientScreen {
 	}
 
 	private int buttonTop() {
-		return details ? height - 28 : top() + SMALL - 25;
+		return details() ? height - 28 : top() + (narrow() ? NARROW : SMALL) - 25;
 	}
 
 	private int bottom() {
@@ -99,11 +113,16 @@ public final class TuneScreen extends ClientScreen {
 		reasonsLine = fit(reasons);
 
 		int y = buttonTop();
-		button("Low-end mode: " + (lowEnd ? "On" : "Off"), left(), y, 108, 20, () -> AutoTune.setLowEnd(!lowEnd));
-		if (!changed && !lines.isEmpty()) button("Use these settings", left() + 112, y, 108, 20, () -> AutoTune.tune(pick.level()));
-		addRenderableWidget(Button.builder(Component.literal(changed || lines.isEmpty() ? "Done" : "Not now"), b -> onClose()).bounds(right() - 80, y, 80, 20).build());
-		button(details ? "Hide details" : "Details", right() - 72, top() + 4, 72, 16, () -> details = !details);
-		if (changed) button("Undo everything", details ? right() - 172 : right() - 96, details ? top() + 4 : textTop() + 20, 96, 16, AutoTune::undoAll);
+		boolean narrow = narrow(), list = details();
+		int full = right() - left();
+		button("Low-end mode: " + (lowEnd ? "On" : "Off"), left(), narrow ? y - BUTTON_ROW : y, narrow ? full : 108, 20, () -> AutoTune.setLowEnd(!lowEnd));
+		if (!changed && !lines.isEmpty()) {
+			button("Use these settings", narrow ? left() : left() + 112, narrow ? y - 2 * BUTTON_ROW : y, narrow ? full : 108, 20, () -> AutoTune.tune(pick.level()));
+		}
+		int close = narrow ? full : 80;
+		addRenderableWidget(Button.builder(Component.literal(changed || lines.isEmpty() ? "Done" : "Not now"), b -> onClose()).bounds(right() - close, y, close, 20).build());
+		if (!narrow) button(list ? "Hide details" : "Details", right() - 72, top() + 4, 72, 16, () -> details = !details);
+		if (changed) button("Undo everything", list ? right() - 172 : right() - 96, list || narrow ? top() + 4 : textTop() + 20, 96, 16, AutoTune::undoAll);
 	}
 
 	private void button(String label, int x, int y, int width, int height, Runnable action) {
@@ -134,6 +153,11 @@ public final class TuneScreen extends ClientScreen {
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
 		draw.plainText("Auto-tune", left(), top() + 8, theme.accent);
+		if (narrow()) {
+			draw.plainText(suggested, left(), top() + 23, theme.accent);
+			draw.plainText(heading, left(), top() + 33, theme.text);
+			return;
+		}
 		draw.plainText(gpuLine, left(), top() + 22, theme.text);
 		if (details) draw.plainText(restLine, left(), top() + 33, theme.dim);
 		draw.plainText(suggested, left(), textTop(), theme.accent);

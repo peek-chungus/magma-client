@@ -300,6 +300,9 @@ public final class RobotTest implements FabricClientGameTest {
 	private void inWorld(TestServerContext server, Runnable waitForChunks, int until) {
 		this.server = server;
 		this.waitForChunks = () -> {
+			// Minecraft loads next to nothing of a world while its player is dead, and they still are if they died right before it was closed.
+			context.waitTicks(5);
+			if (context.computeOnClient(mc -> Game.screen() instanceof DeathScreen)) respawn();
 			try {
 				waitForChunks.run();
 			} catch (AssertionError e) {
@@ -774,7 +777,8 @@ public final class RobotTest implements FabricClientGameTest {
 		check(layout == null, layout);
 	}
 
-	private static String layoutProblem() {
+	/** What is wrong with the texts and buttons in the last picture, or null. */
+	static String layoutProblem() {
 		Window window = Minecraft.getInstance().getWindow();
 		int width = window.getGuiScaledWidth(), height = window.getGuiScaledHeight();
 		Screen screen = Game.screen();
@@ -783,7 +787,8 @@ public final class RobotTest implements FabricClientGameTest {
 			String problem = screen instanceof ClientScreen ? layoutProblem(screen) : null;
 			return problem != null ? problem : textProblem(screen, Drawn.onScreen(), width, height, where);
 		}
-		if (screen != null || Minecraft.getInstance().level == null || Game.debugScreen()) return null;
+		// While F1 hides the HUD, the last one that was drawn can be from another window size.
+		if (screen != null || Minecraft.getInstance().level == null || Game.debugScreen() || Overlay.hidden(Minecraft.getInstance())) return null;
 		for (Drawn.Text t : Drawn.onHud()) if (!t.inside(0, 0, width, height)) return "\"" + t.text() + "\" runs off the screen" + where;
 		return null;
 	}
@@ -1079,10 +1084,10 @@ public final class RobotTest implements FabricClientGameTest {
 			((Logger) LogManager.getRootLogger()).addAppender(this);
 		}
 
+		/** It stays ready for use. Another thread may be about to log something, and that would fail with an exception. */
 		@Override
 		public void stop() {
 			((Logger) LogManager.getRootLogger()).removeAppender(this);
-			super.stop();
 		}
 
 		@Override
