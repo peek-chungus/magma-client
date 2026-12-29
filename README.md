@@ -49,7 +49,7 @@ You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlau
 1. Open Prism and sign in with Microsoft, if you have not already.
 2. Go to the [latest release](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/latest)
    and download `Pneumonoultramicroscopicsilicovolcanoconiosis-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
-   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, or you want Iris shaders or Xaero's Minimap, get `1.21.11-sodium` instead.
+   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, or you want Iris shaders, get `1.21.11-sodium` instead.
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
 

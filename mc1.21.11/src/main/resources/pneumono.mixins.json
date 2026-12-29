@@ -50,7 +50,6 @@
 		"FuelValuesMixin",
 		"GameRendererMixin",
 		"GizmosMixin",
-		"GnetumMixin",
 		"HudDrawAccessor",
 		"HudStateAccessor",
 		"ItemFaceMixin",
@@ -163,9 +162,13 @@
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin",
 		"vulkan.CloudRendererMixin",
+		"vulkan.CommandEncoderMixin",
 		"vulkan.ConfigMixin",
 		"vulkan.DrawBuffersMixin",
 		"vulkan.DrawParametersMixin",
+		"vulkan.FramebufferMixin",
+		"vulkan.GL11Mixin",
+		"vulkan.GpuBufferMixin",
 		"vulkan.GpuDeviceMixin",
 		"vulkan.GraphicsPipelineMixin",
 		"vulkan.PipelineManagerAccessor",
@@ -174,7 +177,14 @@
 		"vulkan.PostPassMixin",
 		"vulkan.RendererMixin",
 		"vulkan.SectionGraphMixin",
-		"vulkan.WorldRendererMixin"
+		"vulkan.VulkanImageMixin",
+		"vulkan.WorldRendererMixin",
+		"vulkan.XaeroBufferMixin",
+		"vulkan.XaeroMemoryMixin",
+		"vulkan.XaeroPicturesMixin",
+		"vulkan.XaeroRegionMixin",
+		"vulkan.XaeroSmallerMixin",
+		"vulkan.XaeroTexturesMixin"
 	],
 	"injectors": {"defaultRequire": 1}
 }
