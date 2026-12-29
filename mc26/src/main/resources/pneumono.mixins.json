@@ -41,6 +41,7 @@
 		"FrustumAccessor",
 		"GuiGraphicsExtractorMixin",
 		"HudDrawAccessor",
+		"HudPassMixin",
 		"HudStateAccessor",
 		"ItemFaceMixin",
 		"ItemFacesMixin",
@@ -119,6 +120,10 @@
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"VulkanCommandEncoderAccessor",
+		"VulkanCommandEncoderOrderMixin",
+		"VulkanGpuBufferMixin",
+		"VulkanGpuTextureMixin",
 		"WeightedVariantsAccessor",
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin"
