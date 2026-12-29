@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,9 +22,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Checks that "Smoother servers" saves work, and that the sidebar and player list still look exactly the same. */
+/** Checks that "Smoother servers" saves work, and that the sidebar, the player list and the names over players still look exactly the same. */
 public final class CrowdTest implements FabricClientGameTest {
 	private static final int TICKS = 40;
+	private static final int PLAYERS = 4, SIGNS = 3;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -60,30 +62,74 @@ public final class CrowdTest implements FabricClientGameTest {
 				fillHotbar(mc);
 				TickCache.iconNanos = 200_000_000;
 			});
-			int[] off = work(context, false), on = work(context, true);
+			Counts off = work(context, false), on = work(context, true);
 			context.getInput().releaseKey(options -> options.keyPlayerList);
 			// Between two redraws the icons must stay on screen.
 			context.runOnClient(mc -> TickCache.iconNanos = Long.MAX_VALUE);
 			BufferedImage kept = shot(context, true, "crowd-icons-kept");
 			context.runOnClient(mc -> mc.player.getInventory().clearContent());
 			if (Pictures.differences(kept, shot(context, true, "crowd-icons-gone")) < 500) throw new AssertionError("enchanted icons disappeared");
-			PneumonoClient.LOGGER.info("In {} ticks, normally: {} sidebars, {} player lists, {} icons in {} frames. With the feature: {}, {}, {} in {}",
-					TICKS, off[0], off[1], off[2], off[3], on[0], on[1], on[2], on[3]);
+			PneumonoClient.LOGGER.info("In {} ticks, normally: {}. With the feature: {}", TICKS, off, on);
 			// Too few frames per tick leave nothing to save, so a very slow machine cannot check this.
-			if (off[3] < TICKS * 1.5 || on[3] < TICKS * 1.5) {
+			if (off.tooFew() || on.tooFew()) {
 				PneumonoClient.LOGGER.warn("Too slow to check how much work is saved");
-				return;
+			} else {
+				if (on.sidebars > TICKS + 2) throw new AssertionError("the sidebar is still worked out every frame");
+				if (on.playerLists > TICKS + 2) throw new AssertionError("the player list is still sorted every frame");
+				if (on.sidebars == 0 || on.playerLists == 0) throw new AssertionError("the lists are never updated");
+				if (off.icons >= off.frames) { // Not when another mod draws the icons in its own way.
+					if (on.icons == 0) throw new AssertionError("enchanted icons stopped moving");
+					if (on.icons > off.icons / 2) throw new AssertionError("enchanted icons are still redrawn every frame");
+				}
 			}
-			if (on[0] > TICKS + 2) throw new AssertionError("the sidebar is still worked out every frame");
-			if (on[1] > TICKS + 2) throw new AssertionError("the player list is still sorted every frame");
-			if (on[0] == 0 || on[1] == 0) throw new AssertionError("the lists are never updated");
-			if (off[2] >= off[3]) { // Not when another mod draws the icons in its own way.
-				if (on[2] == 0) throw new AssertionError("enchanted icons stopped moving");
-				if (on[2] > off[2] / 2) throw new AssertionError("enchanted icons are still redrawn every frame");
-			}
+			names(context, world);
 		} finally {
 			TickCache.iconNanos = TickCache.ICON_NANOS;
 			for (Module m : Modules.ALL) m.enabled.reset();
+		}
+	}
+
+	/** Players with a rank and their health, and signs in the air like in the lobby of a server. */
+	private static void names(ClientGameTestContext context, TestSingleplayerContext world) {
+		String[] setup = {"scoreboard objectives setdisplay sidebar", "scoreboard objectives add health dummy {\"text\":\"HP\",\"color\":\"red\"}",
+				"scoreboard objectives setdisplay below_name health", "gamemode spectator @a", "fill -8 99 -8 8 99 8 stone", "fill -8 100 6 8 108 6 white_concrete",
+				// Hides the arms, because they never hold still.
+				"fill -8 100 2 8 100 2 stone", "fill -8 101 2 8 101 2 smooth_stone_slab", "tp @a 0 100 -3 0 -8"};
+		for (String c : setup) command(world, c);
+		for (int i = 0; i < PLAYERS; i++) {
+			command(world, "team join t" + i + " Walker" + i);
+			command(world, "scoreboard players set Walker" + i + " health " + (10 + i));
+		}
+		for (int i = 0; i < SIGNS; i++) command(world, "summon armor_stand " + (i * 3 - 3) + " 103 4 {Marker:1b,Invisible:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:{\"text\":\"Sign " + i + "\",\"color\":\"aqua\"}}");
+		context.runOnClient(CrowdTest::addWalkers);
+		context.waitTicks(40);
+		BufferedImage before = compare(context, "names");
+		Counts off = work(context, false), on = work(context, true);
+		PneumonoClient.LOGGER.info("Names over {} players and {} signs in {} ticks, normally: {}. With the feature: {}", PLAYERS, SIGNS, TICKS, off, on);
+		if (off.names < (PLAYERS + SIGNS) * (off.frames - 2) || off.scores < PLAYERS * (off.frames - 2)) throw new AssertionError("this does not count the names");
+		if (on.names == 0 || on.scores == 0) throw new AssertionError("the names are never updated");
+		if (!off.tooFew() && !on.tooFew()) {
+			if (on.names > (PLAYERS + SIGNS) * (TICKS + 2)) throw new AssertionError("the names are still put together every frame");
+			if (on.scores > PLAYERS * (TICKS + 2)) throw new AssertionError("the texts below the names are still put together every frame");
+		}
+		String[] changes = {"scoreboard players set Walker1 health 3", "team modify t2 prefix {\"text\":\"[VIP] \",\"color\":\"gold\"}", "data merge entity @e[type=armor_stand,limit=1] {CustomName:\"Closed\"}"};
+		for (int i = 0; i < changes.length; i++) {
+			command(world, changes[i]);
+			context.waitTicks(5);
+			BufferedImage after = compare(context, "names-changed-" + i);
+			if (Pictures.differences(before, after) == 0) throw new AssertionError("this is not shown: " + changes[i]);
+			before = after;
+		}
+	}
+
+	/** Only the client knows them, so they stand still. */
+	private static void addWalkers(Minecraft mc) {
+		for (int i = 0; i < PLAYERS; i++) {
+			RemotePlayer player = new RemotePlayer(mc.level, new GameProfile(new UUID(9, i), "Walker" + i));
+			player.setId(2_000_000 + i);
+			player.setPos(i * 3 - 4.5, 100, 3.5);
+			player.setOldPosAndRot();
+			mc.level.addEntity(player);
 		}
 	}
 
@@ -91,12 +137,19 @@ public final class CrowdTest implements FabricClientGameTest {
 		world.getServer().runCommand(command);
 	}
 
-	private static int[] work(ClientGameTestContext context, boolean on) {
+	/** What was done in a while. */
+	private record Counts(int sidebars, int playerLists, int icons, int names, int scores, int frames) {
+		boolean tooFew() {
+			return frames < TICKS * 1.5;
+		}
+	}
+
+	private static Counts work(ClientGameTestContext context, boolean on) {
 		context.runOnClient(mc -> Modules.CROWDS.enabled.set(on));
 		context.waitTicks(5);
 		context.runOnClient(mc -> Work.reset());
 		context.waitTicks(TICKS);
-		return context.computeOnClient(mc -> new int[]{Work.sidebar, Work.playerList, Work.icons, Work.frames});
+		return context.computeOnClient(mc -> new Counts(Work.sidebar, Work.playerList, Work.icons, Work.names, Work.scores, Work.frames));
 	}
 
 	private static BufferedImage shot(ClientGameTestContext context, boolean on, String name) {

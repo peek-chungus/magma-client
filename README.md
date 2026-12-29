@@ -25,8 +25,8 @@ claims here until they have been measured against normal Minecraft.
   They cost nothing until you turn them on, because the game only loads them after that
 - Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade
 - Faster new-world loading, background FPS limit, particle reducer
-- Busy servers: works out the sidebar and player list once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
-- Faster drawing: skips the sides of items that face away from you, and does less work for particles and see-through things, without changing how anything looks
+- Busy servers: works out the sidebar, the player list and the names over players once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
+- Faster drawing: skips the sides of items that face away from you, and does less work for texts, items, mobs, particles and see-through things, without changing how anything looks
 - Auto-tune: looks at your PC on first launch, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
