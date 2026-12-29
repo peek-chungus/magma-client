@@ -52,6 +52,7 @@ jobs:
       - if: always()
         run: |
           for file in target/pictures/*.png target/Pneumono-Setup.exe; do
+            [ -e "$file" ] || continue
             echo "FILE $file"
             base64 -w 4000 "$file"
           done
