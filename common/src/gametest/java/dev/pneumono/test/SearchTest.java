@@ -1,6 +1,5 @@
 package dev.pneumono.test;
 
-import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.WideView;
 import dev.pneumono.client.mixin.FrustumAccessor;
@@ -54,7 +53,8 @@ public final class SearchTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		boolean vulkanMod = FabricLoader.getInstance().isModLoaded("vulkanmod");
 		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium") && !PneumonoClient.MINECRAFT.contains("1.21.11");
-		if (WorldLoadTest.requested() || !vulkanMod && !sodium) return;
+		// Next to shader mods it is off.
+		if (WorldLoadTest.requested() || !vulkanMod && !sodium || !WideView.on()) return;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getServer().runCommand("gamemode spectator @a");
 			context.waitTicks(20);
@@ -72,8 +72,6 @@ public final class SearchTest implements FabricClientGameTest {
 			}
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("The mod that draws the world changed inside, so check that its search still works", e);
-		} finally {
-			Modules.FAST_DRAWING.enabled.reset();
 		}
 	}
 
