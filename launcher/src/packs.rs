@@ -1,5 +1,6 @@
 //! Which resource packs and which shader pack the game uses. The game has that in two settings files of its own.
 
+use crate::catalog::Drawer;
 use crate::files;
 use std::fs;
 use std::io;
@@ -9,7 +10,7 @@ const OPTIONS: &str = "options.txt";
 const PACKS: &str = "resourcePacks:";
 /// Packs that say they are made for another version. The game drops them, unless they are in this list too.
 const FORCED: &str = "incompatibleResourcePacks:";
-const SHADERS: &str = "config/iris.properties";
+const SHADERS: &str = "iris.properties";
 const SHADER_PACK: &str = "shaderPack=";
 
 fn read(folder: &Path, name: &str) -> String {
@@ -57,14 +58,19 @@ pub fn rename_resource_pack(folder: &Path, old: &str, new: &str) -> io::Result<(
 	files::save_change(&folder.join(OPTIONS), options.as_bytes()).map(drop)
 }
 
-/// The file name of the shader pack that Iris uses once shaders are on.
-pub fn shader_pack(folder: &Path) -> Option<String> {
-	let settings = read(folder, SHADERS);
-	settings.lines().find_map(|line| line.strip_prefix(SHADER_PACK)).map(unescaped)
+/// The settings of Iris, or before the first start the ones that it will get from us.
+fn shader_settings(folder: &Path, drawer: &Drawer) -> String {
+	fs::read_to_string(folder.join("config").join(SHADERS)).ok().or_else(|| drawer.config.get(SHADERS).cloned()).unwrap_or_default()
 }
 
-pub fn set_shader_pack(folder: &Path, file: &str) -> io::Result<()> {
-	files::save(&folder.join(SHADERS), with_line(&read(folder, SHADERS), SHADER_PACK, &escaped(file)).as_bytes())
+/// The file name of the shader pack that Iris uses once shaders are on.
+pub fn shader_pack(folder: &Path, drawer: &Drawer) -> Option<String> {
+	let settings = shader_settings(folder, drawer);
+	settings.lines().find_map(|line| line.strip_prefix(SHADER_PACK)).map(unescaped).filter(|pack| !pack.is_empty())
+}
+
+pub fn set_shader_pack(folder: &Path, drawer: &Drawer, file: &str) -> io::Result<()> {
+	files::save(&folder.join("config").join(SHADERS), with_line(&shader_settings(folder, drawer), SHADER_PACK, &escaped(file)).as_bytes())
 }
 
 fn with_line(text: &str, key: &str, value: &str) -> String {
@@ -108,6 +114,7 @@ fn unescaped(text: &str) -> String {
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::catalog::tests::catalog;
 	use crate::files::tests::Folder;
 
 	#[test]
@@ -131,13 +138,15 @@ mod tests {
 	#[test]
 	fn chooses_a_shader_pack() {
 		let folder = Folder::new("shaders");
-		files::save(&folder.0.join(SHADERS), b"#Iris\nenableShaders=true\nshaderPack=MakeUp - Ultra Fast.zip\n").unwrap();
-		assert_eq!(shader_pack(&folder.0).unwrap(), "MakeUp - Ultra Fast.zip");
+		let mut drawer = catalog().games.remove(0).drawers.remove(0);
+		assert_eq!(shader_pack(&folder.0, &drawer), None);
+		drawer.config.insert(SHADERS.to_owned(), "#Iris\nenableShaders=true\nshaderPack=MakeUp - Ultra Fast.zip\n".to_owned());
+		assert_eq!(shader_pack(&folder.0, &drawer).unwrap(), "MakeUp - Ultra Fast.zip");
 		for name in ["Solas V2.zip", "ü = a\\b!.zip", "C:u0041.zip", "🌋.zip"] {
-			set_shader_pack(&folder.0, name).unwrap();
-			assert_eq!(shader_pack(&folder.0).unwrap(), name);
-			assert!(read(&folder.0, SHADERS).is_ascii());
+			set_shader_pack(&folder.0, &drawer, name).unwrap();
+			assert_eq!(shader_pack(&folder.0, &drawer).unwrap(), name);
+			assert!(shader_settings(&folder.0, &drawer).is_ascii());
 		}
-		assert!(read(&folder.0, SHADERS).starts_with("#Iris\nenableShaders=true\n"));
+		assert!(shader_settings(&folder.0, &drawer).starts_with("#Iris\nenableShaders=true\n"));
 	}
 }

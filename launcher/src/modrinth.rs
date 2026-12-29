@@ -100,8 +100,8 @@ impl Kind {
 	}
 }
 
-/// What fits this version of Minecraft, and how much there is of it.
-pub fn search(net: &Net, minecraft: &str, kind: Kind, words: &str, from: u32) -> Result<(Vec<Found>, u32)> {
+/// What fits this version of Minecraft, and how much there is of it. Without words that is everything but the projects that are there.
+pub fn search(net: &Net, minecraft: &str, kind: Kind, words: &str, from: u32, there: &[&str]) -> Result<(Vec<Found>, u32)> {
 	let mut facets = vec![vec![format!("project_type:{}", kind.project_type())], vec![format!("versions:{minecraft}")]];
 	match kind {
 		Kind::Mod => {
@@ -113,6 +113,9 @@ pub fn search(net: &Net, minecraft: &str, kind: Kind, words: &str, from: u32) ->
 		}
 		Kind::ResourcePack => {}
 		Kind::Shader => facets.push(vec!["categories:iris".to_owned()]),
+	}
+	if words.is_empty() {
+		facets.extend(there.iter().map(|id| vec![format!("project_id!={id}")]));
 	}
 	let url = format!("{API}/search?query={}&offset={from}&limit={PAGE}&facets={}", encoded(words), encoded(&json!(facets).to_string()));
 	let answer: Search = net.get(&url)?;

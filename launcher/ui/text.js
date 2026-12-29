@@ -38,8 +38,8 @@ function image(node) {
 	const address = web(node.getAttribute("src"));
 	if (!address?.startsWith("https://cdn.modrinth.com/")) return [];
 	const picture = h("img", { src: address, alt: node.getAttribute("alt") ?? "", loading: "lazy", referrerpolicy: "no-referrer" });
-	const width = Number.parseInt(node.getAttribute("width"), 10);
-	if (width > 0) picture.style.width = `${width}px`;
+	const [, width, unit] = /^(\d+)(%|px)?$/.exec(node.getAttribute("width") ?? "") ?? [];
+	if (width) picture.style.width = `${width}${unit ?? "px"}`;
 	picture.addEventListener("error", () => picture.remove());
 	return picture;
 }

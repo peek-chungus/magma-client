@@ -22,6 +22,17 @@ pub struct Project {
 	pub id: String,
 	/// When this version came out.
 	pub date: String,
+	/// What it is called there. Files of resource packs and shader packs don't say that themselves.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub name: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub version: Option<String>,
+}
+
+impl Project {
+	pub fn new(version: &Version, name: Option<String>) -> Project {
+		Project { id: version.project_id.clone(), date: version.date_published.clone(), name, version: Some(version.version_number.clone()) }
+	}
 }
 
 impl Projects {
@@ -50,9 +61,9 @@ impl Projects {
 		self.of(&self.hash(path)?)
 	}
 
-	pub fn add<'a>(&self, new: impl IntoIterator<Item = (&'a String, &'a Version)>) {
+	pub fn add(&self, new: impl IntoIterator<Item = (String, Project)>) {
 		let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
-		known.extend(new.into_iter().map(|(hash, version)| (hash.clone(), Project { id: version.project_id.clone(), date: version.date_published.clone() })));
+		known.extend(new);
 		if let Err(error) = serde_json::to_vec(&*known).map_err(Into::into).and_then(|text| files::save_change(&self.file, &text)) {
 			crate::log::write(&format!("Could not save which files are from Modrinth: {error}"));
 		}
@@ -73,8 +84,8 @@ mod tests {
 		let hash = projects.hash(&jar).unwrap();
 		assert_eq!(projects.of_file(&jar), None);
 		let version: Version = serde_json::from_str(r#"{"project_id": "p", "version_number": "1", "version_type": "release", "date_published": "2026", "files": []}"#).unwrap();
-		projects.add([(&hash, &version)]);
-		let project = Project { id: "p".to_owned(), date: "2026".to_owned() };
+		let project = Project::new(&version, Some("A pack".to_owned()));
+		projects.add([(hash.clone(), project.clone())]);
 		assert_eq!(projects.of_file(&jar), Some(project.clone()));
 		assert_eq!(Projects::open(file).of_file(&jar), Some(project));
 		fs::write(&jar, "two!").unwrap();

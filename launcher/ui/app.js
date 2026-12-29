@@ -61,8 +61,8 @@ follow(next => {
 	}
 });
 
-// The player may have gone to get Prism and is back now.
-window.addEventListener("focus", () => { if (state && !state.prism) call("find_prism"); });
+// The player may have gone to get Prism, or changed something in a folder, and is back now.
+window.addEventListener("focus", () => { if (state) call("look_again"); });
 // Without this, dropping a file could open it in place of the launcher.
 for (const type of ["dragover", "drop"]) window.addEventListener(type, event => event.preventDefault());
 window.addEventListener("contextmenu", event => { if (!event.target.closest("input, .mod")) event.preventDefault(); });

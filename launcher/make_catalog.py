@@ -37,7 +37,8 @@ def drawer(pack, entry, own):
     mods = [{
         "slug": slug,
         "name": mod["name"],
-        "version": mod["version"],
+        # "mc26.4-0.9.4-fabric" and "1.18.1+26.4.1-fabric" are only 0.9.4 and 1.18.1 for people.
+        "version": re.sub(r"^mc[\d.]+-|[-+].*$", "", mod["version"]),
         "folder": mod.get("folder", "mods"),
         "filename": mod["filename"],
         "url": mod.get("url"),

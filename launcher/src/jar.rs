@@ -149,14 +149,21 @@ impl About {
 	/// Which versions of Minecraft it is for, if this is not one of them.
 	pub fn other_minecraft(&self, minecraft: &str) -> Option<String> {
 		let wanted = texts(self.depends.get("minecraft")?);
-		(!wanted.is_empty() && wanted.iter().all(|one| fits(one, minecraft) == Some(false))).then(|| wanted.join(" or "))
+		(!wanted.is_empty() && wanted.iter().all(|one| fits(one, minecraft) == Some(false))).then(|| wanted.iter().map(|one| spoken(one)).collect::<Vec<_>>().join(" or "))
 	}
 
-	/// Whether it can't run with what draws the game. VulkanMod can't run together with Sodium, so neither with a mod that needs that.
-	/// Some others were tried and crash, and the pack has a list of them.
+	/// Whether one of the two says that it can't run together with the other one.
+	pub fn refuses(&self, other: &About) -> bool {
+		let breaks = |one: &About, other: &About| one.breaks.get(&other.id).is_some_and(|wanted| texts(wanted).iter().any(|wanted| fits(wanted, &other.version) == Some(true)));
+		breaks(self, other) || breaks(other, self)
+	}
+
+	/// Whether it can't run with what draws the game. VulkanMod can't run together with Sodium, so neither with a mod that needs that,
+	/// and the other way round. Some others were tried and crash, and the pack has a list of them.
 	pub fn clash(&self, drawer: &Drawer) -> bool {
-		let sodium = ["sodium", "iris"].iter().any(|one| self.id == *one || self.depends.contains_key(*one));
-		drawer.clashes.contains_key(&self.id) || drawer.id == "vulkan" && (sodium || self.breaks.contains_key("vulkanmod"))
+		let needs = |mods: &[&str]| mods.iter().any(|one| self.id == *one || self.depends.contains_key(*one));
+		let wrong = if drawer.id == "vulkan" { needs(&["sodium", "iris"]) || self.breaks.contains_key("vulkanmod") } else { needs(&["vulkanmod"]) };
+		wrong || drawer.clashes.contains_key(&self.id)
 	}
 }
 
@@ -189,18 +196,16 @@ fn plain_text(value: &Value) -> String {
 	text
 }
 
-/// Whether a version of Minecraft is one that a mod asks for, for example ">=1.21 <1.22" or "~1.21.11". Nothing if the text is unusual.
-fn fits(wanted: &str, minecraft: &str) -> Option<bool> {
-	let have = numbers(minecraft)?;
+/// Whether a version is one that a mod asks for, for example ">=1.21 <1.22" or "~1.21.11". Nothing if one of the two is unusual.
+fn fits(wanted: &str, version: &str) -> Option<bool> {
+	let (have, have_early) = early(version);
+	let have = numbers(have)?;
 	let mut good = true;
-	for one in wanted.split_whitespace() {
-		let length = one.find(|letter: char| !"<>=^~".contains(letter)).unwrap_or(one.len());
-		let (sign, version) = one.split_at(length);
+	for (sign, version) in rules(wanted) {
 		if version == "*" {
 			continue;
 		}
-		// "1.21-" and "1.21-beta.1" are a little older than 1.21, and everything after a "+" doesn't count.
-		let (version, early) = version.split('+').next()?.split_once('-').map_or((version, false), |(version, _)| (version, true));
+		let (version, early) = early(version);
 		let any = version.split('.').position(|part| matches!(part, "x" | "X" | "*"));
 		let want = match any {
 			Some(0) => continue,
@@ -208,8 +213,8 @@ fn fits(wanted: &str, minecraft: &str) -> Option<bool> {
 			None => numbers(version)?,
 		};
 		let mut order = compare(&have, &want);
-		if order == Ordering::Equal && early {
-			order = Ordering::Greater;
+		if order == Ordering::Equal {
+			order = early.cmp(&have_early);
 		}
 		let same = |count: usize| (0..count).all(|i| have.get(i).unwrap_or(&0) == want.get(i).unwrap_or(&0));
 		good &= match (sign, any) {
@@ -225,6 +230,32 @@ fn fits(wanted: &str, minecraft: &str) -> Option<bool> {
 		};
 	}
 	Some(good)
+}
+
+/// The parts of ">=1.21 <1.22", with their signs.
+fn rules(wanted: &str) -> impl Iterator<Item = (&str, &str)> {
+	wanted.split_whitespace().map(|one| one.split_at(one.find(|letter: char| !"<>=^~".contains(letter)).unwrap_or(one.len())))
+}
+
+/// The same for people: "1.21 or newer, but older than 1.22"
+fn spoken(wanted: &str) -> String {
+	let parts = rules(wanted).map(|(sign, version)| {
+		let version = early(version).0.trim_end_matches(['x', 'X', '*', '.']);
+		match sign {
+			">=" => format!("{version} or newer"),
+			">" => format!("newer than {version}"),
+			"<=" => format!("{version} or older"),
+			"<" => format!("older than {version}"),
+			_ => version.to_owned(),
+		}
+	});
+	parts.collect::<Vec<_>>().join(", but ")
+}
+
+/// "1.21-" and "1.21-beta.1" are a little older than 1.21, and everything after a "+" doesn't count.
+fn early(version: &str) -> (&str, bool) {
+	let version = version.split('+').next().unwrap_or_default();
+	version.split_once('-').map_or((version, false), |(version, _)| (version, true))
 }
 
 fn numbers(version: &str) -> Option<Vec<u32>> {
@@ -279,6 +310,10 @@ pub mod tests {
 			assert_eq!(fits(wanted, minecraft), Some(answer), "{wanted} for {minecraft}");
 		}
 		assert_eq!(fits("25w14a", "26.4.1"), None);
+		assert_eq!([">=26.4-", ">1.21.10 <26.1.0", "1.20.x", "~1.20.1"].map(spoken), ["26.4 or newer", "newer than 1.21.10, but older than 26.1.0", "1.20", "1.20.1"]);
+		for (wanted, version, answer) in [("<0.8", "0.8.15+mc1.21.11", false), ("<=0.8.15", "0.8.15+mc1.21.11", true), (">=0.9.4", "0.9.4-beta.2+mc26.4", false), ("<0.9.4", "0.9.4-beta.2", true)] {
+			assert_eq!(fits(wanted, version), Some(answer), "{wanted} for {version}");
+		}
 	}
 
 	#[test]
@@ -295,11 +330,19 @@ pub mod tests {
 		let about = jar.about().unwrap();
 		assert_eq!((about.id.as_str(), about.name.as_deref(), about.description.as_deref()), ("a", Some("A mod"), Some("Two lines")));
 		assert_eq!(about.author().unwrap(), "Ann, Ben");
-		assert_eq!(about.other_minecraft("1.21.11").unwrap(), "1.21.10 or ~1.20");
+		assert_eq!(about.other_minecraft("1.21.11").unwrap(), "1.21.10 or 1.20");
 		assert_eq!(about.other_minecraft("1.20.4"), None);
 		let catalog = catalog();
 		let [vulkan, sodium] = &catalog.games[1].drawers[..] else { panic!() };
 		assert!(about.clash(vulkan) && !about.clash(sodium));
+
+		let say = |text: &str| About::read(text.as_bytes()).unwrap();
+		let vulkanmod = say(r#"{"id": "vulkanmod", "version": "0.6.8"}"#);
+		assert!(!vulkanmod.clash(vulkan) && vulkanmod.clash(sodium));
+		let culling = say(r#"{"id": "culling", "version": "1.6.0", "breaks": {"sodium": ["<0.8", "=0.8.15"]}}"#);
+		assert!(culling.refuses(&say(r#"{"id": "sodium", "version": "0.8.15+mc1.21.11"}"#)));
+		assert!(say(r#"{"id": "sodium", "version": "0.7.1+mc1.21.10"}"#).refuses(&culling));
+		assert!(!culling.refuses(&say(r#"{"id": "sodium", "version": "0.9.4+mc26.4"}"#)) && !culling.refuses(&about));
 	}
 
 	#[test]

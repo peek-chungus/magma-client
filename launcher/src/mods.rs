@@ -85,7 +85,7 @@ impl Own {
 
 	/// Shader packs that come with the client are in the same folder, but not in this list.
 	pub fn list(&self, kind: Kind, drawer: &Drawer) -> Vec<Item> {
-		let packs = if kind == Kind::ResourcePack { packs::resource_packs(&self.folder) } else { packs::shader_pack(&self.folder).into_iter().collect() };
+		let packs = if kind == Kind::ResourcePack { packs::resource_packs(&self.folder) } else { packs::shader_pack(&self.folder, drawer).into_iter().collect() };
 		let ours = |file: &str| kind == Kind::Shader && drawer.mods.iter().any(|one| one.folder == Place::Shaderpacks && one.filename == file);
 		self.files(kind)
 			.into_iter()
@@ -136,13 +136,13 @@ impl Own {
 		format!("/logo/{}/{}/{}", self.game, kind.folder(), encoded(file))
 	}
 
-	pub fn switch(&self, kind: Kind, file: &str, on: bool) -> Result<()> {
+	pub fn switch(&self, drawer: &Drawer, kind: Kind, file: &str, on: bool) -> Result<()> {
 		let path = self.path(kind, file)?;
 		match kind {
 			Kind::Mod if on => files::replace(&files::ending(&path, OFF), &path),
 			Kind::Mod => files::replace(&path, &files::ending(&path, OFF)),
 			Kind::ResourcePack => packs::set_resource_pack(&self.folder, file, on),
-			Kind::Shader => packs::set_shader_pack(&self.folder, if on { file } else { "" }),
+			Kind::Shader => packs::set_shader_pack(&self.folder, drawer, if on { file } else { "" }),
 		}
 		.map_err(in_use)
 	}
@@ -188,8 +188,8 @@ impl Own {
 		Ok(about.map_or_else(plain, |about| about.name.unwrap_or(about.id)))
 	}
 
-	/// Adds a file that the player dropped into the window or picked.
-	pub fn add_file(&self, path: &Path) -> Result<(Kind, String)> {
+	/// Adds a file that the player dropped into the window or picked. Returns its name in the folder and its name for people.
+	pub fn add_file(&self, path: &Path) -> Result<(Kind, String, String)> {
 		let file = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
 		let why = |problem: Problem| Problem(format!("{file} {}", problem.0));
 		if !path.is_file() || !safe_name(file) {
@@ -198,16 +198,13 @@ impl Own {
 		let kind = Jar::open(path).map_err(|_| Problem("is not a mod, a resource pack or a shader pack.".to_owned())).and_then(|mut jar| jar.kind()).map_err(why)?;
 		let file = if file.to_lowercase().ends_with(kind.ending()) { file.to_owned() } else { format!("{file}{}", kind.ending()) };
 		let name = self.add(kind, path, &file, None)?;
-		if kind != Kind::Mod {
-			self.switch(kind, &file, true)?;
-		}
-		Ok((kind, name))
+		Ok((kind, file, name))
 	}
 }
 
 /// What comes with the client, for the same list.
 pub fn built_in(own: &Own, drawer: &Drawer, kind: Kind, off: &BTreeSet<String>, store: &Store) -> Vec<Item> {
-	let shader = packs::shader_pack(&own.folder);
+	let shader = packs::shader_pack(&own.folder, drawer);
 	let all = drawer.mods.iter().filter(|one| match kind {
 		Kind::Mod => one.folder != Place::Shaderpacks,
 		Kind::ResourcePack => false,
@@ -271,7 +268,7 @@ mod tests {
 		let own = Own { game: "1.21.11".to_owned(), folder: game.clone(), removed: removed.clone() };
 		jar(&new.join("map 1.jar"), "xaerominimap", "1", "1.21.11");
 		jar(&new.join("map-2.jar"), "xaerominimap", "2", "~1.20");
-		assert_eq!(own.add_file(&new.join("map 1.jar")), Ok((Kind::Mod, "The xaerominimap".to_owned())));
+		assert_eq!(own.add_file(&new.join("map 1.jar")), Ok((Kind::Mod, "map 1.jar".to_owned(), "The xaerominimap".to_owned())));
 		assert_eq!(names(&own, Kind::Mod), [("map 1.jar".to_owned(), true)]);
 		let catalog = catalog();
 		let [vulkan, sodium] = &catalog.games[1].drawers[..] else { panic!() };
@@ -279,14 +276,14 @@ mod tests {
 		let item = &own.list(Kind::Mod, sodium)[0];
 		assert_eq!((item.warning.as_ref(), item.logo.as_deref(), item.version.as_deref()), (None, Some("/logo/1.21.11/mods/map%201.jar"), Some("1")));
 
-		own.switch(Kind::Mod, "map 1.jar", false).unwrap();
+		own.switch(sodium, Kind::Mod, "map 1.jar", false).unwrap();
 		assert_eq!((names(&own, Kind::Mod), own.count()), (vec![("map 1.jar".to_owned(), false)], 0));
 		assert_eq!(own.list(Kind::Mod, sodium)[0].name, "The xaerominimap");
 
 		// A newer version takes the place of the older one, also if that was off.
 		own.add_file(&new.join("map-2.jar")).unwrap();
 		assert_eq!(names(&own, Kind::Mod), [("map-2.jar".to_owned(), true)]);
-		assert!(own.list(Kind::Mod, sodium)[0].warning.as_ref().unwrap().contains("for Minecraft ~1.20"));
+		assert!(own.list(Kind::Mod, sodium)[0].warning.as_ref().unwrap().contains("for Minecraft 1.20,"));
 
 		own.remove(Kind::Mod, "map-2.jar").unwrap();
 		assert!(names(&own, Kind::Mod).is_empty());
@@ -303,14 +300,16 @@ mod tests {
 		let own = Own { game: "26.4.1".to_owned(), folder: game.clone(), removed: removed.clone() };
 		write(&folder.0.join("Blue.zip"), &[("pack.mcmeta", br#"{"pack": {"description": "Blue things"}}"#)]);
 		write(&folder.0.join("Sun.zip"), &[("shaders/a.fsh", b"")]);
-		assert_eq!(own.add_file(&folder.0.join("Blue.zip")), Ok((Kind::ResourcePack, "Blue".to_owned())));
-		assert_eq!(own.add_file(&folder.0.join("Sun.zip")), Ok((Kind::Shader, "Sun".to_owned())));
+		assert_eq!(own.add_file(&folder.0.join("Blue.zip")), Ok((Kind::ResourcePack, "Blue.zip".to_owned(), "Blue".to_owned())));
+		assert_eq!(own.add_file(&folder.0.join("Sun.zip")), Ok((Kind::Shader, "Sun.zip".to_owned(), "Sun".to_owned())));
 		let catalog = catalog();
 		let drawer = &catalog.games[0].drawers[0];
+		own.switch(drawer, Kind::ResourcePack, "Blue.zip", true).unwrap();
+		own.switch(drawer, Kind::Shader, "Sun.zip", true).unwrap();
 		let pack = &own.list(Kind::ResourcePack, drawer)[0];
 		assert_eq!((pack.name.as_str(), pack.text.as_deref(), pack.on), ("Blue", Some("Blue things"), true));
 		assert!(own.list(Kind::Shader, drawer)[0].on);
-		own.switch(Kind::ResourcePack, "Blue.zip", false).unwrap();
+		own.switch(drawer, Kind::ResourcePack, "Blue.zip", false).unwrap();
 		assert!(!own.list(Kind::ResourcePack, drawer)[0].on);
 	}
 
@@ -322,6 +321,6 @@ mod tests {
 		write(&folder.0.join("forge.jar"), &[("META-INF/mods.toml", b"")]);
 		assert_eq!(own.add_file(&folder.0.join("photo.png")), Err(Problem("photo.png is not a mod, a resource pack or a shader pack.".to_owned())));
 		assert_eq!(own.add_file(&folder.0.join("forge.jar")), Err(Problem("forge.jar is a mod for Forge. Get the one for Fabric.".to_owned())));
-		assert!(own.path(Kind::Mod, "../a.jar").is_err() && own.switch(Kind::Mod, "..\\a.jar", true).is_err());
+		assert!(own.path(Kind::Mod, "../a.jar").is_err() && own.switch(&catalog().games[0].drawers[0], Kind::Mod, "..\\a.jar", true).is_err());
 	}
 }

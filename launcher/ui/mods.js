@@ -70,8 +70,10 @@ export class ModsPage {
 		const asked = this.askedYours = { game: this.state.game, kind: this.kind };
 		const { items } = await call("installed", asked);
 		if (asked !== this.askedYours) return;
+		const same = this.updates && JSON.stringify(items) === JSON.stringify(this.installed);
 		this.installed = items;
 		this.draw();
+		if (same) return;
 		// The list is there at once. What has a newer version needs the internet, so it comes a moment later, or not at all.
 		const { updates } = await call("updates", asked).catch(() => ({}));
 		if (asked !== this.askedYours) return;
@@ -83,7 +85,8 @@ export class ModsPage {
 
 	drawYours() {
 		const typed = this.input.value.trim(), words = typed.toLowerCase(), { installed: items, kind } = this;
-		fresh(this.list, ["yours", items, this.updates, words, kind], () => {
+		const { shaders, drawer } = this.state.games.find(game => game.id === this.state.game);
+		fresh(this.list, ["yours", items, this.updates, words, kind, shaders, drawer], () => {
 			if (!items) return [];
 			const matching = items.filter(item => `${item.name} ${item.author ?? ""}`.toLowerCase().includes(words));
 			const mine = matching.filter(item => !item.builtIn), ours = matching.filter(item => item.builtIn);
@@ -91,9 +94,13 @@ export class ModsPage {
 				h("p", {}, words ? `None of yours matches "${typed}".` : `You have no ${ONE[kind]}s of your own yet. You can also drop files into this window.`),
 				h("button", { class: "button main", "data-key": "more", onclick: () => { this.go({ view: "more" }); this.input.value = typed; this.search(); } }, words ? "Search Modrinth" : `Get ${ONE[kind]}s`));
 			return [
-				kind === "shader" && h("p", { class: "group" }, "To play with one: choose it here, then press Right Shift in the game, turn on Shaders and start the game again."),
-				nothing, mine.map(item => this.yours(item)),
+				kind === "shader" && h("div", { class: "row" }, h("div", { class: "about" }, h("div", { class: "name" }, "Play with shaders"),
+					h("p", { class: "whole" }, `Better light, shadows and water, for fewer frames per second.${drawer === "vulkan" ? " Sodium draws the game then, because Vulkan can't run shader packs." : ""}`)),
+					toggle("Play with shaders", shaders, on => call("shaders", { game: this.state.game, on }))),
+				// Shader packs that are there already are worth more than the way to get others.
+				kind !== "shader" && nothing, mine.map(item => this.yours(item)),
 				ours.length > 0 && [h("div", { class: "group" }, "These come with the client. They stay up to date by themselves."), ours.map(item => this.yours(item))],
+				kind === "shader" && nothing,
 			];
 		});
 	}
@@ -106,7 +113,8 @@ export class ModsPage {
 		return h("div", { class: `row${item.on || kind === "shader" ? "" : " off"}` }, logo(item),
 			h("div", { class: "about" },
 				h("div", { class: "name" }, item.name, h("small", {}, item.version ?? "")),
-				h("p", { class: item.warning ? "warning" : "" }, item.warning ?? item.text ?? item.file)),
+				// What comes with the client says nothing about itself before it was downloaded for the first time.
+				h("p", { class: item.warning ? "warning" : "" }, item.warning ?? item.text ?? (item.builtIn ? "" : item.file))),
 			update && h("button", { class: "button", "data-key": `update ${item.file}`, title: `Get ${update}`, onclick: guard(async event => {
 				event.target.disabled = true;
 				try {

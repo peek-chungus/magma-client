@@ -98,8 +98,8 @@ fn call(app: &Arc<App>, name: &str, values: Values) -> Result<Value> {
 		"installed" => return Ok(json!({"items": app.installed(game, *kind)?})),
 		"updates" => return Ok(json!({"updates": app.updates(game, *kind)?})),
 		"search" => {
-			app.catalog.game(game)?;
-			let (items, total) = modrinth::search(&app.net, game, *kind, values.words.trim(), values.from)?;
+			let there: Vec<&str> = app.drawer(game)?.mods.iter().filter_map(|one| one.project()).collect();
+			let (items, total) = modrinth::search(&app.net, game, *kind, values.words.trim(), values.from, &there)?;
 			return Ok(json!({"items": items, "total": total}));
 		}
 		"page" => return Ok(json!({"html": modrinth::page(&app.net, id)?})),
@@ -110,9 +110,10 @@ fn call(app: &Arc<App>, name: &str, values: Values) -> Result<Value> {
 		"put_back" => app.put_back(game, *kind, file)?,
 		"pick_files" => app.pick_files(game)?,
 		"pick_prism" => app.pick_prism()?,
-		"find_prism" => app.find_prism(),
+		"look_again" => app.look_again(),
 		"choose_game" => app.choose_game(game)?,
 		"choose_drawer" => app.choose_drawer(game, &values.drawer)?,
+		"shaders" => app.turn_shaders(game, values.on)?,
 		"play" => app.play(game)?,
 		"stop" => app.stop(),
 		"added_seen" => app.added_seen(),

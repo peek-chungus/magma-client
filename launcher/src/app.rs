@@ -1,6 +1,6 @@
 //! What the launcher knows and does. The pages show its state and ask it for things.
 
-use crate::catalog::{Catalog, Drawer, FILE};
+use crate::catalog::{Catalog, Drawer, FILE, Game};
 use crate::games::{self, Store};
 use crate::jar::Kind;
 use crate::mods::Own;
@@ -147,7 +147,8 @@ impl App {
 		let Settings { game, memory, close, theme, options, drawers, .. } = &state.settings;
 		let games: Vec<Value> = self.catalog.games.iter().map(|game| {
 			let all: Vec<Value> = game.drawers.iter().map(|one| json!({"id": one.id, "name": one.name, "text": one.text})).collect();
-			json!({"id": game.id, "own": self.own(&game.id).map_or(0, |own| own.count()), "drawer": game.drawer(drawers.get(&game.id)).id, "drawers": all})
+			let folder = self.folder(game);
+			json!({"id": game.id, "own": folder.count(), "shaders": games::has_shaders(&folder.folder), "drawer": game.drawer(drawers.get(&game.id)).id, "drawers": all})
 		}).collect();
 		let pc = system::memory();
 		json!({
@@ -169,7 +170,11 @@ impl App {
 
 	/// What the player added to a game. Fails for a version that this launcher doesn't have.
 	pub fn own(&self, game: &str) -> Result<Own> {
-		self.catalog.game(game).map(|game| Own { game: game.id.clone(), folder: self.data.join("games").join(&game.id), removed: self.data.join("removed") })
+		self.catalog.game(game).map(|game| self.folder(game))
+	}
+
+	fn folder(&self, game: &Game) -> Own {
+		Own { game: game.id.clone(), folder: self.data.join("games").join(&game.id), removed: self.data.join("removed") }
 	}
 
 	/// What draws a game now.
@@ -216,13 +221,15 @@ impl App {
 		Ok(())
 	}
 
-	/// Looks again whether Prism is installed, for example after the player went to get it.
-	pub fn find_prism(&self) {
+	/// Looks again at what can be different after the player was in another window: whether Prism is installed, and what is in the
+	/// folders of the games.
+	pub fn look_again(&self) {
 		let shown = self.settings().prism;
 		let found = Prism::find(shown.as_deref());
-		if lock(&self.state).prism != found {
-			self.change(|state| state.prism = found);
-		}
+		self.change(|state| {
+			state.prism = found;
+			state.mods += 1;
+		});
 	}
 
 	/// Asks the player where Prism is.
@@ -232,7 +239,7 @@ impl App {
 			return problem(format!("That is not Prism Launcher. Its file is called {}.", prism::PROGRAM));
 		}
 		self.change_settings(|settings| settings.prism = Some(program))?;
-		self.find_prism();
+		self.look_again();
 		Ok(())
 	}
 
@@ -294,7 +301,8 @@ impl App {
 		self.store.fill(&wanted, &self.program, &self.net, &progress)?;
 		let _changing = lock(&self.changing);
 		games::prepare(&own.folder, drawer, &wanted, &self.store)?;
-		let java_options = [&game.java_options, &games::java_options(), &settings.options].map(|part| part.trim()).join(" ");
+		let ours = games::java_options();
+		let java_options = [game.java_options.as_str(), &ours, &settings.options].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
 		prism.start(&Start { minecraft: &game.id, loader: &drawer.loader, java_options, memory: settings.memory, folder: &own.folder })?;
 		Ok(None)
 	}
