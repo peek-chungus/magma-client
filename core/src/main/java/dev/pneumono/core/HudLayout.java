@@ -19,7 +19,8 @@ public final class HudLayout {
 	private static final int SIDES_HEIGHT = 24;
 	/** The chat's lowest line ends here, on the left. */
 	private static final int CHAT = 40;
-	private static final int GAME_PARTS = 2;
+	/** The hotbar, what is beside it, and what another mod draws. */
+	private static final int PARTS = 3;
 	/** How far a box may climb over its neighbors before it counts as being somewhere else. */
 	private static final int CLIMB = 40;
 	/** Up to here, a box that is being dragged lines up with another one. */
@@ -95,9 +96,12 @@ public final class HudLayout {
 	}
 
 	private final Box[] boxes;
-	/** Left, top, right and bottom of everything that has its place: parts of the game, then moved boxes, then the others. */
+	/** Left, top, right and bottom of everything that has its place: parts of the game and other mods, then moved boxes, then the others. */
 	private final int[][] taken;
 	private int count;
+	/** Where the parts of the game and other mods end in that list. */
+	private int parts;
+	private final int[] otherMod = new int[4];
 	/** Where the moved boxes end in that list. */
 	private int moved;
 	private boolean aroundMoved;
@@ -116,11 +120,16 @@ public final class HudLayout {
 	public HudLayout(int boxes) {
 		this.boxes = new Box[boxes];
 		for (int i = 0; i < boxes; i++) this.boxes[i] = new Box();
-		taken = new int[boxes + GAME_PARTS][4];
+		taken = new int[boxes + PARTS][4];
 	}
 
 	public Box box(int index) {
 		return boxes[index];
+	}
+
+	/** Keeps the boxes away from what another mod draws there, until this is called again. Nothing is kept free without a width. */
+	public void keepFree(int left, int top, int right, int bottom) {
+		set(otherMod, left, top, right, bottom);
 	}
 
 	/**
@@ -141,6 +150,8 @@ public final class HudLayout {
 		chat = screenHeight - Math.round(CHAT * gameUnit);
 		take(middle - hotbar, screenHeight - Math.round(BARS_HEIGHT * gameUnit), middle + hotbar, screenHeight);
 		take(hotbarLeft, screenHeight - Math.round(SIDES_HEIGHT * gameUnit), hotbarRight, screenHeight);
+		if (otherMod[0] < otherMod[2]) take(otherMod[0], otherMod[1], otherMod[2], otherMod[3]);
+		parts = count;
 
 		for (Box b : boxes) {
 			b.placed = !b.on || !b.position.isDefault();
@@ -213,7 +224,7 @@ public final class HudLayout {
 
 	private int[] inTheWay(int left, int top, int right, int bottom) {
 		for (int i = 0; i < count; i++) {
-			boolean byPlayer = i >= GAME_PARTS && i < moved;
+			boolean byPlayer = i >= parts && i < moved;
 			if (byPlayer && !aroundMoved) continue;
 			int gap = byPlayer ? -TOUCH : GAP;
 			int[] t = taken[i];
@@ -252,7 +263,10 @@ public final class HudLayout {
 	}
 
 	private void take(int left, int top, int right, int bottom) {
-		int[] t = taken[count++];
+		set(taken[count++], left, top, right, bottom);
+	}
+
+	private static void set(int[] t, int left, int top, int right, int bottom) {
 		t[0] = left;
 		t[1] = top;
 		t[2] = right;

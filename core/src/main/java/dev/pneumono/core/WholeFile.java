@@ -1,5 +1,6 @@
 package dev.pneumono.core;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -28,6 +29,7 @@ final class WholeFile {
 	/** If two games write at the same time, each writes a whole file, and the last one stays. */
 	static void write(Path file, List<ByteBuffer> parts) throws IOException {
 		Files.createDirectories(file.getParent());
+		deleteOldParts(file);
 		Path fresh = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
 		try {
 			try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.WRITE)) {
@@ -41,6 +43,12 @@ final class WholeFile {
 		} finally {
 			Files.deleteIfExists(fresh);
 		}
+	}
+
+	/** A game that is killed while it writes leaves a part of the file behind. One that is younger than this can belong to a game that still writes it. */
+	private static void deleteOldParts(Path file) {
+		File[] parts = file.getParent().toFile().listFiles((folder, name) -> name.startsWith(file.getFileName().toString()) && name.endsWith(".tmp"));
+		if (parts != null) for (File part : parts) if (part.lastModified() < System.currentTimeMillis() - 600_000) part.delete();
 	}
 
 	static int check(ByteBuffer... parts) {
