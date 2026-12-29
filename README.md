@@ -23,7 +23,7 @@ claims here until they have been measured against normal Minecraft.
 - Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
   Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
   They cost nothing until you turn them on, because the game only loads them after that
-- Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade.
+- Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade. It also asks Windows for full speed while the game loads, because behind another window Windows may move it to slow cores.
   With the Prism files, a small program sometimes works on for about ten seconds after you close the game: the first time, and
   after updates. It gets the game's code ready for the next start, in a file of about 150 MB in the game's folder
 - Faster world loading: while you are still in the menus, the game loads what your worlds need and already makes the next new one
