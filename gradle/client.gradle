@@ -75,6 +75,8 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 	property 'fabric.addMods', [project.findProperty('extraMods'), '@config/pneumono-shader-mod.txt'].findAll().join(File.pathSeparator)
 	// Otherwise Fabric Loader changes the order of the mods in every start, and no start could use what another one kept.
 	property 'fabric.debug.disableModShuffle', 'true'
+	// The packs have Java clean up memory this way. "Less memory" only works with it.
+	vmArgs(minecraft_version.startsWith('1.21') ? ['-XX:+UseZGC', '-XX:+ZGenerational'] : ['-XX:+UseZGC'])
 	// The class archive that the last game had made, as in our packs.
 	vmArgs '-XX:SharedArchiveFile=.pneumono/classes.jsa', '-Xlog:cds=off'
 	if (project.hasProperty('startTest')) property 'pneumono.startTest', project.property('startTest')
