@@ -88,8 +88,9 @@ public final class ClassArchive {
 		Files.writeString(about, reason + " " + classes);
 	}
 
-	/** Deletes what only the maker needs. */
+	/** Deletes what only the maker needs. Java 21 makes its archives read-only, and Windows doesn't delete such files. */
 	public void cleanUp() throws IOException {
+		newArchive.toFile().setWritable(true);
 		for (Path file : List.of(newArchive, newList, newClasses)) Files.deleteIfExists(file);
 	}
 

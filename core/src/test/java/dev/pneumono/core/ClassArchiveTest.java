@@ -97,6 +97,17 @@ class ClassArchiveTest {
 		assertFalse(Files.exists(archive.newList));
 	}
 
+	/** Java 21 makes its archives read-only, and Windows doesn't delete such files. On other systems this can't fail. */
+	@Test void makerStoppedBeforeItWasDone() throws IOException {
+		for (Path file : List.of(archive.newArchive, archive.newList, archive.newClasses)) {
+			Files.writeString(file, "a part of it");
+			Files.setLastModifiedTime(file, FileTime.from(Instant.now().minusSeconds(3600)));
+		}
+		assertTrue(archive.newArchive.toFile().setReadOnly());
+		assertTrue(archive.wanted(MODS, false, 100), "the next game asks for a new one");
+		assertFalse(Files.exists(archive.newArchive) || Files.exists(archive.newList) || Files.exists(archive.newClasses));
+	}
+
 	@Test void namedInTheJavaOptions() {
 		ClassArchive real = new ClassArchive(ClassArchive.FOLDER);
 		assertTrue(real.isIn(List.of("-Xmx4g", "-XX:SharedArchiveFile=.pneumono/classes.jsa")));
