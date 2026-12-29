@@ -15,15 +15,19 @@ import dev.pneumono.core.Theme;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Uses the Right Shift menu with the mouse and keyboard, the way a player does. */
@@ -51,6 +55,7 @@ public final class MenuTest implements FabricClientGameTest {
 			inPortal(context, world);
 			benchmark(context);
 			sizes(context);
+			modMenu(context);
 		} finally {
 			context.getInput().resizeWindow(width, height);
 			scale(context, scale);
@@ -393,6 +398,31 @@ public final class MenuTest implements FabricClientGameTest {
 				}
 			});
 		}
+		context.setScreen(() -> null);
+	}
+
+	/** What Mod Menu asks every mod for, with its names. */
+	public interface OtherModMenu {
+		default OtherFactory getModConfigScreenFactory() { return null; }
+		default Map<String, OtherFactory> getProvidedConfigScreenFactories() { return Map.of(); }
+	}
+
+	public interface OtherFactory {
+		Screen create(Screen parent);
+	}
+
+	/** Mod Menu has a settings button for our client, which opens this menu and comes back to its list. */
+	private static void modMenu(ClientGameTestContext context) {
+		List<EntrypointContainer<OtherModMenu>> mods = FabricLoader.getInstance().getEntrypointContainers("modmenu", OtherModMenu.class);
+		OtherModMenu ours = mods.stream().filter(m -> m.getProvider().getMetadata().getId().equals("pneumono")).map(EntrypointContainer::getEntrypoint).findFirst().orElse(null);
+		check(ours != null && ours.getModConfigScreenFactory() != null, "Mod Menu finds no settings of our client, so its list has no button for them");
+		check(ours.getProvidedConfigScreenFactories().isEmpty() && ours.equals(ours) && !ours.toString().isEmpty() && ours.hashCode() == ours.hashCode(), "what Mod Menu gets from our client is not a whole object");
+		Screen list = context.computeOnClient(mc -> new PauseScreen(false));
+		context.setScreen(() -> ours.getModConfigScreenFactory().create(list));
+		context.waitForScreen(MenuScreen.class);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> Game.screen()) == list, "our settings do not go back to Mod Menu's list");
 		context.setScreen(() -> null);
 	}
 

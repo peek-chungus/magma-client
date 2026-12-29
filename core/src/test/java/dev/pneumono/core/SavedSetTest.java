@@ -8,8 +8,12 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.stream.Stream;
@@ -58,6 +62,18 @@ class SavedSetTest {
 		assertFalse(set.has("a.Name$30"));
 		assertNull(set.get("a.Name$30"));
 		assertFalse(set.wanted(MODS), "the file has that set already");
+	}
+
+	@Test void cleansUpAfterAGameThatWasKilledWhileItWrote() throws IOException {
+		play(MODS, true);
+		Path killed = Files.createTempFile(file.getParent(), "set.bin", ".tmp"), running = Files.createTempFile(file.getParent(), "set.bin", ".tmp");
+		Path other = Files.createTempFile(file.getParent(), "other.bin", ".tmp");
+		for (Path old : List.of(killed, other)) Files.setLastModifiedTime(old, FileTime.from(Instant.now().minus(Duration.ofDays(1))));
+		play(OTHER_MODS, true);
+		assertFalse(Files.exists(killed), "a part of a set stays behind for ever");
+		assertTrue(Files.exists(running), "another game could be writing this one right now");
+		assertTrue(Files.exists(other), "this belongs to another file");
+		assertTrue(play(OTHER_MODS, true));
 	}
 
 	@Test void otherModsMakeAnotherSet() throws IOException {

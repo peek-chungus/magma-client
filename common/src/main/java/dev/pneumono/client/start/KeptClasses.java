@@ -62,6 +62,8 @@ public final class KeptClasses implements IMixinTransformer {
 
 	final IMixinTransformer mixin;
 	final SavedSet set = new SavedSet(FabricLoader.getInstance().getGameDir().resolve(".pneumono/changed-classes.bin"));
+	/** The jars that were there when this began to work. Mods can add more of them until the game's main class is loaded. */
+	private final Set<Path> firstJars;
 	private final CompletableFuture<Long> jars;
 	private final CompletableFuture<Void> file;
 	private final AtomicBoolean stopping = new AtomicBoolean();
@@ -78,9 +80,14 @@ public final class KeptClasses implements IMixinTransformer {
 	private volatile boolean broken;
 	private volatile boolean crashed;
 
-	private KeptClasses(IMixinTransformer mixin, Set<Path> jars) {
+	KeptClasses(IMixinTransformer mixin, Set<Path> jars) {
 		this.mixin = mixin;
-		this.jars = inBackground(() -> fingerprint(jars));
+		firstJars = jars;
+		this.jars = inBackground(() -> {
+			Set<Path> all = new HashSet<>(jars);
+			for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) all.add(Path.of(path).toAbsolutePath().normalize());
+			return fingerprint(all);
+		});
 		file = inBackground(() -> {
 			set.read();
 			return null;
@@ -92,9 +99,7 @@ public final class KeptClasses implements IMixinTransformer {
 		try {
 			Object loader = get(FabricLauncherBase.getLauncher(), "classLoader");
 			Field field = field(loader, "mixinTransformer");
-			@SuppressWarnings("unchecked")
-			Set<Path> jars = (Set<Path>) get(loader, "codeSources");
-			KeptClasses kept = new KeptClasses((IMixinTransformer) field.get(loader), jars);
+			KeptClasses kept = new KeptClasses((IMixinTransformer) field.get(loader), jars());
 			field.set(loader, kept);
 			installed = kept;
 		} catch (ReflectiveOperationException | RuntimeException e) {
@@ -106,11 +111,15 @@ public final class KeptClasses implements IMixinTransformer {
 		return CompletableFuture.supplyAsync(work, task -> Thread.ofPlatform().daemon().name("pneumono kept classes").start(task));
 	}
 
+	/** What the game and the mods are loaded from. Fabric Loader makes a new set when one is added. */
+	@SuppressWarnings("unchecked")
+	static Set<Path> jars() throws ReflectiveOperationException {
+		return (Set<Path>) get(get(FabricLauncherBase.getLauncher(), "classLoader"), "codeSources");
+	}
+
 	private static long fingerprint(Set<Path> jars) {
-		Set<Path> all = new HashSet<>(jars);
-		for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) all.add(Path.of(path).toAbsolutePath().normalize());
 		Fingerprint fingerprint = new Fingerprint();
-		all.stream().filter(Files::exists).mapToLong(path -> {
+		jars.stream().filter(Files::exists).mapToLong(path -> {
 			try {
 				return Fingerprint.of(path);
 			} catch (IOException e) {
@@ -166,14 +175,16 @@ public final class KeptClasses implements IMixinTransformer {
 				|| name.equals("mixin.hotSwap") || name.equals("mixin.dumpTargetOnFailure")).findFirst().map(name -> "the option " + name).orElse(null);
 	}
 
-	private long fingerprint() throws ReflectiveOperationException {
+	long fingerprint() throws ReflectiveOperationException {
 		for (Object config : (List<?>) get(get(mixin, "processor"), "configs")) {
 			packages.add(((IMixinConfig) config).getMixinPackage());
 			@SuppressWarnings("unchecked")
 			Map<String, List<IMixinInfo>> mapping = (Map<String, List<IMixinInfo>>) get(config, "mixinMapping");
 			mapping.forEach((target, mixins) -> targets.computeIfAbsent(target, t -> new ArrayList<>()).addAll(mixins));
 		}
-		Fingerprint all = new Fingerprint().add(jars.join()).add(System.getProperty("java.vm.version")).add(FabricLoader.getInstance().isDevelopmentEnvironment() ? 1 : 0);
+		Set<Path> lateJars = new HashSet<>(jars());
+		lateJars.removeAll(firstJars);
+		Fingerprint all = new Fingerprint().add(jars.join()).add(fingerprint(lateJars)).add(System.getProperty("java.vm.version")).add(FabricLoader.getInstance().isDevelopmentEnvironment() ? 1 : 0);
 		MixinEnvironment environment = MixinEnvironment.getCurrentEnvironment();
 		for (MixinEnvironment.Option option : MixinEnvironment.Option.values()) all.add(environment.getOption(option) ? 1 : 0);
 		targets.forEach((target, mixins) -> {

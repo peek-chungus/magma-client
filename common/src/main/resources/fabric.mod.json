@@ -8,9 +8,11 @@
 	"license": "All-Rights-Reserved",
 	"environment": "client",
 	"entrypoints": {
-		"preLaunch": ["dev.pneumono.client.shaders.ShaderStart", "dev.pneumono.client.start.EarlyStart"],
-		"client": ["dev.pneumono.client.PneumonoClient"]
+		"preLaunch": ["dev.pneumono.client.start.VulkanClash", "dev.pneumono.client.shaders.ShaderStart", "dev.pneumono.client.start.EarlyStart"],
+		"client": ["dev.pneumono.client.PneumonoClient"],
+		"modmenu": [{"adapter": "pneumono-modmenu", "value": "settings"}]
 	},
+	"languageAdapters": {"pneumono-modmenu": "dev.pneumono.client.ModMenuButton"},
 	"mixins": ["pneumono.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",

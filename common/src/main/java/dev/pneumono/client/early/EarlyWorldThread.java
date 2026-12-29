@@ -127,6 +127,11 @@ final class EarlyWorldThread extends Thread {
 		return chosen;
 	}
 
+	/** Whether the player pressed Create for this world. */
+	synchronized boolean chosen() {
+		return chosen;
+	}
+
 	synchronized void throwAway() {
 		unwanted = true;
 		LockSupport.unpark(this);

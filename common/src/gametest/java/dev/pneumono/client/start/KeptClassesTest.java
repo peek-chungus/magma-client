@@ -4,6 +4,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.test.WorldLoadTest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -12,9 +13,14 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -24,6 +30,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Has Mixin change all classes, as it does when the game closes, and checks that they fit together. With -PstartTest=again, the
@@ -40,6 +48,8 @@ public final class KeptClassesTest implements FabricClientGameTest {
 		if (WorldLoadTest.special()) return;
 		KeptClasses kept = KeptClasses.installed;
 		check(kept != null && kept.fingerprint != null, "this start can't keep any classes");
+		jarAddedLate(kept);
+		pluginWithInheritedCode(kept);
 		Map<String, byte[]> made = new KeptClassesMaker(kept.mixin, kept.targets).make(System.nanoTime() + 120_000_000_000L);
 		String note = new String(made.remove(KeptClasses.NOTE), StandardCharsets.UTF_8);
 		Set<String> refs = Set.of(new String(made.remove(KeptClasses.REFS), StandardCharsets.UTF_8).split("\n"));
@@ -58,6 +68,48 @@ public final class KeptClassesTest implements FabricClientGameTest {
 		});
 		check(kept.set.size() == made.size() + 2 && different.isEmpty(), "kept " + (kept.set.size() - 2) + " classes, now it would be " + made.size() + ". " + different);
 	}
+
+	/** Some mods bring their code in a jar that they only add while the game starts, and renew it there. Classes with the old code in them are no good then. */
+	private static void jarAddedLate(KeptClasses kept) {
+		try {
+			Set<Path> others = KeptClasses.jars();
+			Path jar = Files.createTempFile("pneumono-late", ".jar");
+			jar.toFile().deleteOnExit();
+			FabricLauncherBase.getLauncher().addToClassPath(jar);
+			long[] starts = new long[3];
+			for (int i = 0; i < 3; i++) {
+				KeptClasses start = new KeptClasses(kept.mixin, others);
+				try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(jar))) {
+					zip.putNextEntry(new ZipEntry("code.txt"));
+					zip.write(i < 2 ? 1 : 2);
+				}
+				starts[i] = start.fingerprint();
+			}
+			check(starts[0] == starts[1], "two starts with the same jars count as different ones");
+			check(starts[1] != starts[2], "new code in a jar that a mod adds while the game starts is not noticed");
+		} catch (IOException | ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** A plugin can change classes as its settings file says. Classes that it changed must not be kept, wherever it has the code from. */
+	private static void pluginWithInheritedCode(KeptClasses kept) {
+		KeptClassesMaker maker = new KeptClassesMaker(kept.mixin, kept.targets);
+		check(!maker.hasCode(new PluginWithoutCode()), "a plugin that only has empty methods counts as one that changes classes");
+		check(maker.hasCode(new PluginWithInheritedCode()), "the code that a plugin has from an interface is not noticed");
+	}
+
+	private static class PluginWithoutCode implements IMixinConfigPlugin {
+		@Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
+	}
+
+	private interface CodeForPlugins extends IMixinConfigPlugin {
+		@Override default void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
+			node.methods.clear();
+		}
+	}
+
+	private static final class PluginWithInheritedCode implements CodeForPlugins {}
 
 	private static byte[] remaining(ByteBuffer from) {
 		byte[] bytes = new byte[from.remaining()];

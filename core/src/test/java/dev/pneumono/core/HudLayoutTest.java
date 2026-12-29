@@ -147,6 +147,35 @@ class HudLayoutTest {
 		}
 	}
 
+	/** Xaero's Minimap and others draw a map in a corner, 70 to 100 of the game's units wide and with a line of text. */
+	@Test void aMinimapInAnyCornerStaysFree() {
+		for (int[] size : WINDOWS) {
+			for (int gui = 0; gui <= 4; gui++) {
+				window(size, gui);
+				int wide = Math.round(75 * unit), high = Math.round(87 * unit);
+				for (int corner = 0; corner < 4; corner++) {
+					int left = corner % 2 == 0 ? 0 : width - wide, top = corner < 2 ? 0 : height - high;
+					layout.keepFree(left, top, left + wide, top + high);
+					for (int on : new int[] {bits("fps"), bits("fps", "clock", "effects", "sprint"), bits("fps", "cps", "ping", "coordinates", "clock")}) {
+						place(on, true);
+						assertEquals(List.of(), problems(), size[0] + "x" + size[1] + " with GUI scale " + gui + ", map in corner " + corner + ": " + where(on));
+						for (int i = 0; i < KINDS.size(); i++) {
+							HudLayout.Box b = layout.box(i);
+							assertFalse(b.shown() && b.x() < left + wide && left < b.x() + b.width() && b.y() < top + high && top < b.y() + b.height(),
+									KINDS.get(i).name + " is on the map in corner " + corner + " in " + size[0] + "x" + size[1] + " with GUI scale " + gui + ": " + where(on));
+						}
+					}
+				}
+			}
+		}
+		// Without the map everything is back in its place.
+		window(new int[] {1920, 1080}, 0);
+		layout.keepFree(0, 0, 0, 0);
+		place(bits("fps"), true);
+		assertEquals(4, box("fps").x());
+		assertEquals(4, box("fps").y());
+	}
+
 	/** A longer text or one more potion moves the free edge of its own box, and nothing else. */
 	@Test void nothingJumpsWhenABoxShowsMore() {
 		for (int[] size : WINDOWS) {

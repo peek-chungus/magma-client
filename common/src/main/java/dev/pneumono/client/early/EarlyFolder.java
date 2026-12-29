@@ -8,6 +8,7 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -73,8 +74,13 @@ public final class EarlyFolder {
 	}
 
 	/** Points everything at the world's real folder. Runs on the server thread. */
-	void moveTo(Path real) throws IOException {
-		Files.writeString(folder.resolve(BELONGS_TO), real.toAbsolutePath().toString());
+	void moveTo(Path real) {
+		try {
+			Files.writeString(folder.resolve(BELONGS_TO), real.toAbsolutePath().toString());
+		} catch (IOException e) {
+			// That is only for after a crash. With a full disk, the game goes on as well.
+			PneumonoClient.LOGGER.warn("Could not write down that {} is the world's folder now", real, e);
+		}
 		movedTo = real;
 		for (KeepsWorldFolder keeper : keepers) keeper.pneumono$worldMoved(path -> real.resolve(world.relativize(path)));
 	}
@@ -92,12 +98,20 @@ public final class EarlyFolder {
 		try (var folders = Files.list(parent)) {
 			for (Path folder : folders.toList()) {
 				if (Files.isDirectory(folder.resolve(WORLD)) && DirectoryLock.isLocked(folder.resolve(WORLD))) continue;
-				Path note = folder.resolve(BELONGS_TO);
-				Path real = Files.isRegularFile(note) ? Path.of(Files.readString(note)) : null;
-				clear(folder, real != null && Files.isDirectory(real) ? real : null);
+				clear(folder, owner(folder.resolve(BELONGS_TO)));
 			}
 		} catch (IOException e) {
 			PneumonoClient.LOGGER.warn("Could not clean up {}", parent, e);
+		}
+	}
+
+	/** The world that a left-over folder belongs to, or null. After a power cut, the note may be empty or full of zeros. */
+	private static Path owner(Path note) {
+		try {
+			Path real = Files.isRegularFile(note) ? Path.of(Files.readString(note)) : null;
+			return real != null && real.isAbsolute() && Files.isDirectory(real) ? real : null;
+		} catch (IOException | InvalidPathException e) {
+			return null;
 		}
 	}
 

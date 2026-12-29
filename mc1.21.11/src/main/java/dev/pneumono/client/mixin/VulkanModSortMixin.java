@@ -96,6 +96,7 @@ abstract class VulkanModSortMixin {
 	private void pneumono$inView(CallbackInfoReturnable<Boolean> info) {
 		if (!pneumono$seeThrough || pneumono$rebuilding || dirty) return;
 		Vector3d eyes = pneumono$eyes;
+		if (eyes == null) return;
 		float moved = pneumono$moved(eyes);
 		if (moved <= pneumono$STEP) return;
 		float x = xOffset + 8 - (float) eyes.x, y = yOffset + 8 - (float) eyes.y, z = zOffset + 8 - (float) eyes.z;
