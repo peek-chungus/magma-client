@@ -140,6 +140,7 @@
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin",
 		"vulkan.CloudRendererMixin",
+		"vulkan.ConfigMixin",
 		"vulkan.DrawBuffersMixin",
 		"vulkan.DrawParametersMixin",
 		"vulkan.GpuDeviceMixin",

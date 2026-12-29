@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.function.Function;
 
@@ -44,6 +45,24 @@ class CoreTest {
 		assertEquals(8, b.size.asInt());
 		assertEquals(900, b.position.x(1000, 50, 50));
 		assertEquals(500, b.position.y(600, 20, 20));
+	}
+
+	@Test void theFileIsOnlyWrittenAfterAChange(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		Sample s = new Sample();
+		new Config(f).save(List.of(s));
+		Config config = new Config(f);
+		config.load(List.of(s));
+		FileTime old = FileTime.fromMillis(1_000_000);
+		Files.setLastModifiedTime(f, old);
+		config.save(List.of(s));
+		assertEquals(old, Files.getLastModifiedTime(f));
+		s.size.set(8.0);
+		config.save(List.of(s));
+		assertNotEquals(old, Files.getLastModifiedTime(f));
+		Files.delete(f);
+		config.save(List.of(s));
+		assertTrue(Files.readString(f).contains("8"));
 	}
 
 	@Test void oneBadValueDoesNotLoseTheOthers(@TempDir Path dir) throws Exception {
