@@ -9,13 +9,14 @@ import java.util.stream.Stream;
 
 /**
  * A mod that is loaded only in the starts that ask for it, so it costs nothing in all others. It waits in its own folder
- * instead of "mods". Our install packs start the game with -Dfabric.addMods=@config/pneumono-shader-mod.txt, and Fabric Loader
- * then loads every folder named in that file. A missing file means nothing extra is loaded.
+ * instead of "mods". Our install packs start the game with -Dfabric.addMods=@.pneumono/shader-mod.txt, and Fabric Loader
+ * then loads every folder named in that file. A missing file means nothing extra is loaded. It is not in "config", because players
+ * share that folder with each other, and what a start loads is up to the player of this game alone.
  */
 public final class OnDemandMod {
 	/** Both are seen from the game folder, which is where launchers start the game. */
 	public static final String FOLDER = "shader-mod";
-	public static final String LIST = "config/pneumono-shader-mod.txt";
+	public static final String LIST = ".pneumono/shader-mod.txt";
 
 	private final Path folder;
 	private final Path list;

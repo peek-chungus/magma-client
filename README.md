@@ -71,7 +71,23 @@ cannot set Java options. For fewer stutters, add these in the app's Java argumen
 - You sign in to Prism, never to us. Nothing here asks for your password.
 - Minecraft comes from Mojang, and the other mods come from Modrinth. We do not re-upload them.
 - Every download is checked against a fingerprint in this repository's `pack` branch, and a changed file is refused.
-- GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list.
+- GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list. GitHub also signs which
+  commit each file was made from. With [GitHub's command line tool](https://cli.github.com/) you can check a download yourself:
+  `gh attestation verify <file> --repo peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis`
+
+### What it connects to
+
+Minecraft talks to Mojang and to the server you join, with or without this client. We recorded every connection while each pack
+started and joined a server. With what the updater downloads, this is everything else:
+
+| Where | When | What for |
+|---|---|---|
+| `raw.githubusercontent.com` | Once while you play, and at some starts | Our client looks for a new version of itself. It only downloads a small file and sends nothing about you |
+| `cdn.modrinth.com` and `github.com` | At the first start and when there is an update | The updater downloads the mods and our client |
+| `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
+
+The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
+Mods that you add yourself may connect to other places.
 
 ## Build
 

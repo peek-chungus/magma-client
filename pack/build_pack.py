@@ -57,7 +57,12 @@ JAVA_OPTIONS = {
 
 # Mods in the "shader-mod" folder wait there. Fabric Loader loads them only if this file names the folder, and the client
 # writes it when a player turns shaders on. OnDemandMod.java has the same two names.
-SHADER_LIST = "config/pneumono-shader-mod.txt"
+SHADER_LIST = ".pneumono/shader-mod.txt"
+
+# Where a file of a pack may come from, where it may go, and what it may be called.
+MOD_URL = "https://cdn.modrinth.com/data/"
+MOD_FOLDERS = {"mods": ".jar", "shader-mod": ".jar", "shaderpacks": ".zip"}
+MOD_NAME = re.compile(r"\w[\w .+-]*")
 
 
 def fetch(url):
@@ -126,6 +131,15 @@ def q(text):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def check(pack, mods):
+    """lock.json is long, and nobody reads each line of a change to it. So a wrong one stops the build."""
+    for slug, mod in mods.items():
+        ending = MOD_FOLDERS.get(mod.get("folder", "mods"))
+        if not ending or not mod["url"].startswith(MOD_URL) or not MOD_NAME.fullmatch(slug) \
+                or not MOD_NAME.fullmatch(mod["filename"]) or not mod["filename"].endswith(ending):
+            sys.exit(f"{slug} in {pack} is not a plain file from Modrinth, stopping")
 
 
 def own_jar(minecraft, version, path, release_url):
@@ -247,6 +261,8 @@ def write_mrpack(path, pack, minecraft, version, loader, mods):
 
 def build(version, jars, out, pack_url, release_url, private):
     lock = json.loads((HERE / "lock.json").read_text())
+    for pack, entry in lock.items():
+        check(pack, entry["mods"])
     updater = {name: fetch(url) for name, (url, _) in UPDATER.items()}
     for name, data in updater.items():
         if sha256(data) != UPDATER[name][1]:
