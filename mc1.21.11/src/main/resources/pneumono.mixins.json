@@ -110,6 +110,7 @@
 		"VulkanModCornersMixin",
 		"VulkanModFlushMixin",
 		"VulkanModMeshMixin",
+		"VulkanModMissingMixin",
 		"VulkanModOutlineMixin",
 		"VulkanModPictureMixin",
 		"VulkanModPipelineStateMixin",
