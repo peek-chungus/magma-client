@@ -13,14 +13,17 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /** Switches a shader mod with our tile, its own key and its own screen, and checks on pictures that it really draws. */
@@ -95,6 +98,7 @@ public final class ShadersTest implements FabricClientGameTest {
 			check(!context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "a right click did not open the mod's own screen");
 			context.waitTicks(5);
 			context.takeScreenshot("shaders-screen");
+			if (!IRIS) check(context.computeOnClient(mc -> pageOf("Beryl")), "the shader mod's own page is not the one that opens");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitForScreen(MenuScreen.class);
 			context.setScreen(() -> null);
@@ -177,6 +181,25 @@ public final class ShadersTest implements FabricClientGameTest {
 				throw new AssertionError("Iris did not take the test's shader pack", e);
 			}
 		});
+	}
+
+	/** Whether VulkanMod's settings show a page of this mod. */
+	private static boolean pageOf(String mod) {
+		try {
+			Object screen = Game.screen();
+			Field pages = screen.getClass().getDeclaredField("optionPages");
+			Field current = screen.getClass().getDeclaredField("currentListIdx");
+			pages.setAccessible(true);
+			current.setAccessible(true);
+			Object page = ((List<?>) pages.get(screen)).get(current.getInt(screen));
+			Object registry = Class.forName("net.vulkanmod.config.gui.ModSettingsRegistry").getField("INSTANCE").get(null);
+			for (Object entry : (Iterable<?>) registry.getClass().getMethod("getModEntries").invoke(registry)) {
+				if (((List<?>) entry.getClass().getMethod("getPages").invoke(entry)).contains(page)) return ((Component) entry.getClass().getField("modName").get(entry)).getString().equals(mod);
+			}
+			return false;
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static BufferedImage shot(ClientGameTestContext context, TestSingleplayerContext world, String name) {
