@@ -38,16 +38,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -92,7 +87,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	private TestWorldSave saved;
 
 	/** What the game generated around the spawn point. */
-	private record Generated(BlockPos spawn, String biomesAndStructures, char[] blocks) {}
+	private record Generated(BlockPos spawn, Land land) {}
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -163,7 +158,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 			});
 			check(context.computeOnClient(minecraft -> minecraft.gameMode.getPlayerMode() == GameType.CREATIVE), "the player is not in creative mode");
 			context.takeScreenshot("early-world");
-			left = world.getServer().computeOnServer(server -> blocks(server.overworld(), generated.spawn));
+			left = world.getServer().computeOnServer(server -> Land.blocks(server.overworld(), generated.spawn, NEAREST));
 		}
 		context.waitFor(EarlyWorldTest::nothingLeft);
 		saved = world.getWorldSave();
@@ -181,7 +176,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 				strongholdsAreWhereTheyBelong(server, "the saved world");
 				check(server.getWorldData().overworldData().getRespawnData().pos().equals(new BlockPos(8, 200, 8)), "the world spawn was not saved");
 				check(server.getPlayerList().getPlayers().getFirst().getInventory().countItem(Items.DIAMOND) == 7, "the player's items were not saved");
-				check(Arrays.equals(blocks(server.overworld(), generated.spawn), left), "blocks changed while the world was saved and opened again");
+				check(Arrays.equals(Land.blocks(server.overworld(), generated.spawn, NEAREST), left), "blocks changed while the world was saved and opened again");
 			});
 			again.getServer().runCommand("forceload add 400 400");
 		} finally {
@@ -329,69 +324,15 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	private void compare(String what, Generated other, Generated early) {
 		// Its height is that of a tree if one grew there, and that is left to chance as well.
 		check(other.spawn.getX() == early.spawn.getX() && other.spawn.getZ() == early.spawn.getZ(), what + " has its spawn point at " + other.spawn + " instead of " + early.spawn);
-		check(other.biomesAndStructures.equals(early.biomesAndStructures), what + " has other biomes or structures");
-		int blocks = 0, ground = 0;
-		for (int i = 0; i < early.blocks.length; i++) {
-			if (other.blocks[i] == early.blocks[i]) continue;
-			blocks++;
-			if (isGround(other.blocks[i]) != isGround(early.blocks[i])) ground++;
-		}
-		System.out.printf("EARLYWORLD %s: %d of %d blocks differ, %d of them ground%n", what, blocks, early.blocks.length, ground);
-		check(ground <= MAX_GROUND_DIFFERENCE, what + " has other ground in " + ground + " of " + early.blocks.length + " places");
-	}
-
-	/**
-	 * Trees, plants and kinds of stone depend on which chunk was finished first, so two worlds that the game makes from the same
-	 * seed differ in about 15,000 of these 4.8 million blocks. The ground is the same every time.
-	 */
-	private static boolean isGround(char id) {
-		BlockState state = Block.stateById(id);
-		return state.canOcclude() && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS);
+		problems.addAll(other.land.problems(what, early.land, MAX_GROUND_DIFFERENCE));
 	}
 
 	private static Generated generated(TestSingleplayerContext world) {
 		return world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
 			BlockPos spawn = server.getWorldData().overworldData().getRespawnData().pos();
-			return new Generated(spawn, biomesAndStructures(level, spawn), blocks(level, spawn));
+			return new Generated(spawn, Land.around(level, spawn, NEAREST));
 		});
-	}
-
-	private static String biomesAndStructures(ServerLevel level, BlockPos center) {
-		List<String> found = new ArrayList<>();
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		for (LevelChunk chunk : nearest(level, center)) {
-			for (int y = level.getMinY(); y <= level.getMaxY(); y += 16) {
-				for (int i = 0; i < 16; i++) {
-					pos.set(chunk.getPos().getMinBlockX() + i % 4 * 4, y, chunk.getPos().getMinBlockZ() + i / 4 * 4);
-					found.add(level.getBiome(pos).unwrapKey().orElseThrow().toString());
-				}
-			}
-			chunk.getAllStarts().forEach((structure, start) -> {
-				if (!start.getPieces().isEmpty()) found.add(level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure) + " " + start.getBoundingBox() + " " + start.getPieces().size());
-			});
-		}
-		return String.join("\n", found);
-	}
-
-	static char[] blocks(ServerLevel level, BlockPos center) {
-		List<LevelChunk> chunks = nearest(level, center);
-		char[] blocks = new char[chunks.size() * level.getSectionsCount() * 4096];
-		int n = 0;
-		for (LevelChunk chunk : chunks) {
-			for (LevelChunkSection section : chunk.getSections()) {
-				for (int i = 0; i < 4096; i++) blocks[n++] = (char) Block.getId(section.getBlockState(i & 15, i >> 8, i >> 4 & 15));
-			}
-		}
-		return blocks;
-	}
-
-	private static List<LevelChunk> nearest(ServerLevel level, BlockPos center) {
-		List<LevelChunk> chunks = new ArrayList<>();
-		for (int x = -NEAREST; x <= NEAREST; x++) {
-			for (int z = -NEAREST; z <= NEAREST; z++) chunks.add(level.getChunk((center.getX() >> 4) + x, (center.getZ() >> 4) + z));
-		}
-		return chunks;
 	}
 
 	private static void open(ClientGameTestContext context) {
