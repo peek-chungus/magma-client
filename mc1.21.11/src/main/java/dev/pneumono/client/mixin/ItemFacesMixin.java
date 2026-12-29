@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.ItemFaces;
+import dev.pneumono.client.OtherMods;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -20,6 +21,9 @@ import java.util.List;
 /** Draws items with {@link ItemFaces}. Sodium has a hook at the same place, and only a higher priority than its 1000 puts this one before it. */
 @Mixin(value = ItemRenderer.class, priority = 1100)
 abstract class ItemFacesMixin {
+	/** SkyHanni for example makes some items see-through. */
+	@Unique private static final boolean pneumono$CHANGED = OtherMods.change(ItemRenderer.class);
+
 	@WrapOperation(method = "renderItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderQuadList(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Ljava/util/List;[III)V"), require = 0)
 	private static void pneumono$write(PoseStack poses, VertexConsumer out, List<BakedQuad> quads, int[] tints, int light, int overlay, Operation<Void> draw, @Local(argsOnly = true) RenderType type) {
 		if (!pneumono$write(poses.last(), out, quads, tints, light, overlay, type)) draw.call(poses, out, quads, tints, light, overlay);
@@ -28,7 +32,7 @@ abstract class ItemFacesMixin {
 	/** False if the game has to draw this item itself. */
 	@Unique
 	private static boolean pneumono$write(PoseStack.Pose pose, VertexConsumer out, List<BakedQuad> quads, int[] tints, int light, int overlay, RenderType type) {
-		if (!ItemFaces.on()) return false;
+		if (pneumono$CHANGED || !ItemFaces.on()) return false;
 		VertexConsumer glint = null;
 		if (out instanceof VertexMultiConsumerAccessor both) {
 			glint = both.pneumono$first();

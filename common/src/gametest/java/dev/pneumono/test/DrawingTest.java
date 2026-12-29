@@ -15,10 +15,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.awt.image.BufferedImage;
 
-/** Checks that "Faster drawing" leaves out faces and makes fewer throwaway things, and that items, pots and see-through things still look exactly the same. */
+/** Checks that "Faster drawing" leaves out faces and makes fewer throwaway things, and that items, item frames, blocks on their own, pots and see-through things still look exactly the same. */
 public final class DrawingTest implements FabricClientGameTest {
 	private static final String[] ITEMS = {"diamond_sword", "chest", "slime_block", "red_stained_glass", "oak_stairs", "lantern", "shield", "trident",
 			"player_head", "honey_block", "spyglass", "anvil", "glass_pane", "ice", "torch", "carved_pumpkin"};
+	/** Servers build things out of blocks like these. The picture of the lantern moves, so Sodium has to draw that one. */
+	private static final String[] BLOCKS = {"grass_block", "oak_stairs facing:'east',half:'top'", "red_stained_glass", "oak_fence east:'true',south:'true'", "poppy", "spruce_log axis:'x'",
+			"lantern", "glass_pane north:'true'", "jungle_leaves", "ice", "redstone_wire east:'up',west:'side',power:'9'", "brewing_stand"};
 	private static final int EMPTY_STANDS = 6;
 	/** Turned, stretched and mirrored in one or all directions. */
 	private static final String[] SHAPES = {
@@ -45,6 +48,16 @@ public final class DrawingTest implements FabricClientGameTest {
 							+ "},transformation:{translation:[0f,0f,0f],right_rotation:[0f,0f,0f,1f]," + SHAPES[s] + "}}");
 				}
 			}
+			for (int i = 0; i < BLOCKS.length; i++) {
+				String[] block = BLOCKS[i].split(" ");
+				String more = block.length > 1 ? block[1] : "";
+				// Both versions have their own names for the same two things.
+				command(world, "summon block_display " + (i * 1.5 - 8.5) + " " + (107.7 + i % 3 * 0.2) + " 5 {block_state:{Name:'minecraft:" + block[0] + "',id:'minecraft:" + block[0] + "',Properties:{" + more + "},properties:{" + more
+						+ "}},transformation:{translation:[0f,0f,0f],right_rotation:[0f,0f,0f,1f]," + SHAPES[i % SHAPES.length] + "}}");
+			}
+			for (int x = -9; x <= 9; x += 3) command(world, "summon " + (x % 2 == 0 ? "" : "glow_") + "item_frame " + x + " 109 7 {Facing:2b" + (x % 6 == 0 ? "" : ",Item:{id:\"minecraft:diamond\",count:1}") + "}");
+			command(world, "summon tnt_minecart -9 100 0");
+			command(world, "summon mooshroom 10 100 0 {NoAI:1b,Rotation:[30f,0f]}");
 			for (int x = -6; x <= 6; x += 3) command(world, "setblock " + x + " 100 2 decorated_pot[facing=" + (x % 2 == 0 ? "north" : "east") + "]");
 			// Nobody holds anything here, so nothing should be made ready for it.
 			for (int i = 0; i < EMPTY_STANDS; i++) command(world, "summon armor_stand " + (i * 4 - 10) + " 100 1 {ShowArms:1b,NoGravity:1b,Rotation:[" + i * 30 + "f,0f]}");
@@ -67,12 +80,17 @@ public final class DrawingTest implements FabricClientGameTest {
 			}
 			if (!BackFaces.SHADERS) packWithShaders(context);
 			mustShow(context, world, "items", "kill @e[type=item_display]");
+			command(world, "tp @a " + eyes[0]);
+			context.waitTicks(20);
+			mustShow(context, world, "blocks", "kill @e[type=block_display]");
+			mustShow(context, world, "frames", "kill @e[type=item_frame]");
 			mustShow(context, world, "pots", "fill -6 100 2 6 100 2 air");
 			changedWhileMoving(context, world);
 			turnedAround(context, world);
 			changedWhileLoading(context, world);
 			context.runOnClient(Air::check);
 			context.runOnClient(AllItems::check);
+			context.runOnClient(AllBlocks::check);
 		} finally {
 			for (Module m : Modules.ALL) m.enabled.reset();
 			context.runOnClient(mc -> {
@@ -94,7 +112,7 @@ public final class DrawingTest implements FabricClientGameTest {
 	}
 
 	/** Things that the game makes for one moment, which keeps Java busy with cleaning up, and work that is done more than once. */
-	private record Made(int rooms, int copies, int rotations, int faces, int copied, int sorted) {}
+	private record Made(int rooms, int copies, int rotations, int faces, int blocks, int copied, int sorted) {}
 
 	private static void countThrowaways(ClientGameTestContext context) {
 		Made off = made(context, false), on = made(context, true);
@@ -103,6 +121,7 @@ public final class DrawingTest implements FabricClientGameTest {
 		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium"), old = PneumonoClient.MINECRAFT.contains("1.21.11");
 		// Sodium has its own way for items in 1.21.11, so there the game draws none of them.
 		if (!BackFaces.SHADERS && (off.faces < (sodium && old ? 0 : 100) || on.faces > 0)) throw new AssertionError("the faces of items are still drawn one by one");
+		if (!BackFaces.SHADERS && (off.blocks < BLOCKS.length || on.blocks > (sodium ? 1 : 0))) throw new AssertionError("item frames and blocks on their own are still worked out in every frame");
 		if (!old) return;
 		if (off.copies < ITEMS.length || on.copies > 0) throw new AssertionError("the faces of items are still copied in every frame");
 		if (FabricLoader.getInstance().isModLoaded("vulkanmod") && (off.copied == 0 || on.copied > 0)) throw new AssertionError("everything is still copied to the graphics memory twice");
@@ -118,7 +137,7 @@ public final class DrawingTest implements FabricClientGameTest {
 		context.runOnClient(mc -> Work.reset());
 		context.waitFor(mc -> Work.frames >= 5);
 		return context.computeOnClient(mc -> new Made(Work.rooms / Work.frames, Work.copies / Work.frames, Work.rotations / Work.frames,
-				Work.faces / Work.frames, Work.copied / Work.frames, Work.sorted / Work.frames));
+				Work.faces / Work.frames, Work.blocks / Work.frames, Work.copied / Work.frames, Work.sorted / Work.frames));
 	}
 
 	/** A server's pack can move the corners of items and mobs, so then every face has to stay. */

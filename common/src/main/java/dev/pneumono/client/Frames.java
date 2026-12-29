@@ -21,6 +21,7 @@ public final class Frames {
 		long now = System.nanoTime();
 		if (last != 0) length = now - last;
 		CALM.frame(now);
+		TickCache.frame(now);
 		boolean before = playing;
 		playing = playing();
 		if (!playing) LOW.clear();

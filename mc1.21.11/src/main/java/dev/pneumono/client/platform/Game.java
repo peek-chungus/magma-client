@@ -2,8 +2,11 @@ package dev.pneumono.client.platform;
 
 import dev.pneumono.client.ZoomState;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.impl.client.rendering.hud.HudElementRegistryImpl;
+import net.fabricmc.fabric.impl.client.rendering.hud.HudLayer;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Monitor;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -11,6 +14,7 @@ import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.core.UiScale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
@@ -21,6 +25,9 @@ import net.minecraft.world.entity.Entity;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWVidMode;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -30,6 +37,8 @@ public final class Game {
 	public static final boolean SHORTENS_LINE = true;
 	/** Whether the client itself waits between frames for the FPS limit. */
 	public static final boolean SPACES_FRAMES = true;
+	/** The class that works out the HUD. */
+	public static final Class<?> HUD = Gui.class;
 
 	private Game() {}
 
@@ -122,6 +131,23 @@ public final class Game {
 
 	public static void registerHud(Identifier id, Consumer<Draw> hud) {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, (graphics, delta) -> hud.accept(new Draw(graphics)));
+	}
+
+	/** Everything that draws a part of the HUD. Fabric doesn't tell, so this looks into it. */
+	@SuppressWarnings("deprecation")
+	public static List<Object> hudParts() {
+		List<Object> parts = new ArrayList<>();
+		for (HudElementRegistryImpl.RootLayer root : HudElementRegistryImpl.ROOT_ELEMENTS.values()) {
+			for (HudLayer layer : root.layers()) if (!layer.isRemoved()) parts.add(layer.element((graphics, delta) -> {}));
+		}
+		try {
+			Field listeners = HudRenderCallback.EVENT.getClass().getDeclaredField("handlers");
+			listeners.setAccessible(true);
+			parts.addAll(List.of((Object[]) listeners.get(HudRenderCallback.EVENT)));
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+		return parts;
 	}
 
 	/** The wrapper decides how, and whether, the game's sidebar is drawn. */

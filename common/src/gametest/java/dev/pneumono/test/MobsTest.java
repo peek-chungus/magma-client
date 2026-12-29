@@ -56,10 +56,25 @@ public final class MobsTest implements FabricClientGameTest {
 			}
 			PneumonoClient.LOGGER.info("Mobs: {} glints drawn with the corners of the armor", Boxes.glints() - glints);
 			if (glints >= 0 && Boxes.glints() == glints) throw new AssertionError("the glint of armor is still worked out again");
+			names(context, world);
 		} finally {
 			for (Module m : Modules.ALL) m.enabled.reset();
 			context.runOnClient(mc -> mc.options.glintSpeed().set(0.5));
 		}
+	}
+
+	/** A pig called Dinnerbone stands on its head, also if it only gets that name while you look at it. */
+	private static void names(ClientGameTestContext context, TestSingleplayerContext world) {
+		command(world, "summon pig 0 100 4 {NoAI:1b,Silent:1b,PersistenceRequired:1b,CustomNameVisible:1b,Rotation:[130f,0f],CustomName:\"Bob\"}");
+		command(world, "tp @a 0 100 0 0 0");
+		context.waitTicks(15);
+		BufferedImage bob = compare(context, "bob");
+		command(world, "data merge entity @e[type=pig,limit=1] {CustomName:{text:\"Dinner\",color:\"red\",extra:[{text:\"bone\"}]}}");
+		context.waitTicks(5);
+		if (Pictures.differences(bob, compare(context, "dinnerbone")) < 1000) throw new AssertionError("a pig called Dinnerbone does not stand on its head");
+		command(world, "data merge entity @e[type=pig,limit=1] {CustomName:\"Bob\"}");
+		context.waitTicks(5);
+		if (!Pictures.match(bob, compare(context, "bob-again"))) throw new AssertionError("a pig that is called Bob again looks different");
 	}
 
 	/** The dragon is too big for this. */
@@ -67,7 +82,7 @@ public final class MobsTest implements FabricClientGameTest {
 		return type.canSummon() && DefaultAttributes.hasSupplier(type) && !EntityType.getKey(type).getPath().equals("ender_dragon");
 	}
 
-	private static void compare(ClientGameTestContext context, String name) {
+	private static BufferedImage compare(ClientGameTestContext context, String name) {
 		BufferedImage off = shot(context, false, "mobs-" + name + "-off");
 		int before = Boxes.skipped();
 		BufferedImage on = shot(context, true, "mobs-" + name + "-on");
@@ -75,6 +90,7 @@ public final class MobsTest implements FabricClientGameTest {
 		PneumonoClient.LOGGER.info("Mobs, {}: {} sides left out", name, skipped);
 		if (Boxes.skipped() >= 0 && skipped == 0) throw new AssertionError("no sides of mobs were left out");
 		if (!Pictures.match(on, off)) throw new AssertionError(name + " looks different with the feature");
+		return on;
 	}
 
 	private static BufferedImage shot(ClientGameTestContext context, boolean on, String name) {
