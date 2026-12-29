@@ -1,5 +1,6 @@
 package dev.pneumono.test.mixin;
 
+import dev.pneumono.test.Events;
 import dev.pneumono.test.MouseAge;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,5 +13,6 @@ abstract class GameRendererProbe {
 	@Inject(method = "render", at = @At("HEAD"))
 	private void pneumono$draw(CallbackInfo info) {
 		MouseAge.onDraw();
+		Events.drawing();
 	}
 }
