@@ -5,6 +5,7 @@
 
 mod api;
 mod app;
+mod bring;
 mod catalog;
 #[cfg(feature = "dev")]
 mod dev;
@@ -52,7 +53,10 @@ fn start() -> Result<()> {
 	let program = system::program_folder().doing("Could not find out where the launcher is installed")?;
 	let app = Arc::new(App::new(&program, &data)?);
 	let tidy = app.clone();
-	thread::spawn(move || tidy.tidy());
+	thread::spawn(move || {
+		tidy.look_again();
+		tidy.tidy();
+	});
 	#[cfg(feature = "dev")]
 	if env::var_os("PORT").is_some() {
 		return dev::serve(&app).doing("Could not start the server");

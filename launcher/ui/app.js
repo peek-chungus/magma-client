@@ -9,7 +9,7 @@ import { SettingsPage } from "./settings.js";
 
 const scene = new Scene(document.getElementById("scene"));
 const bar = document.getElementById("bar"), holder = document.getElementById("page"), drop = document.getElementById("drop");
-const pages = { play: new PlayPage(open), mods: new ModsPage(), settings: new SettingsPage() };
+const pages = { play: new PlayPage(open), mods: new ModsPage(), settings: new SettingsPage(open) };
 const NAMES = { play: "Play", mods: "Mods", settings: "Settings" };
 
 let state, current, theme;

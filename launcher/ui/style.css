@@ -751,6 +751,37 @@ dialog p + p {
 	margin-top: 10px;
 }
 
+dialog .options {
+	display: grid;
+	gap: 8px;
+	max-height: 50vh;
+	margin-top: 18px;
+	overflow-y: auto;
+	scrollbar-color: var(--dim) transparent;
+}
+
+dialog .option {
+	padding: 9px 14px;
+	text-align: left;
+	background: var(--hover);
+	border-bottom: 2px solid var(--dim);
+}
+
+dialog .option:hover {
+	border-color: var(--accent);
+}
+
+dialog .option b {
+	display: block;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+dialog .option small {
+	font-size: 13px;
+	color: var(--dim);
+}
+
 dialog .actions {
 	display: flex;
 	justify-content: flex-end;

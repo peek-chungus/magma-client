@@ -9,7 +9,7 @@ use crate::prism::{self, Prism, Start};
 use crate::problem::{Doing, Problem, Result, Trouble, problem};
 use crate::projects::Projects;
 use crate::settings::{self, Settings};
-use crate::{files, system};
+use crate::{bring, files, system};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::fs;
@@ -51,6 +51,8 @@ struct State {
 	trouble: Option<Trouble>,
 	/// A newer version of the launcher that only has to be installed.
 	update: Option<String>,
+	/// The folders of all games that worlds and settings can be copied from.
+	others: Vec<PathBuf>,
 	/// Whether the player is about to drop files into the window.
 	dragging: bool,
 }
@@ -79,6 +81,9 @@ pub struct Added {
 	pub problems: Vec<String>,
 }
 
+/// For files that are not in their place yet.
+pub const DOWNLOADS: &str = "downloads";
+const OLD_DOWNLOADS: &str = "downloads.old";
 /// How long a page waits for something new before it asks again.
 const WAIT: Duration = Duration::from_secs(20);
 /// Until then, a second press on Play is more likely to be impatience.
@@ -97,6 +102,8 @@ impl App {
 			settings.game = catalog.games[0].id.clone();
 		}
 		let prism = Prism::find(settings.prism.as_deref());
+		// What is left over from the last time goes away later, and nothing new gets in between.
+		let _ = fs::rename(data.join(DOWNLOADS), data.join(OLD_DOWNLOADS));
 		Ok(App {
 			catalog,
 			program: program.to_owned(),
@@ -119,7 +126,7 @@ impl App {
 				crate::log::write(&format!("Could not move {} to the recycle bin: {error}", file.display()));
 			}
 		}
-		let _ = fs::remove_dir_all(self.data.join("downloads"));
+		let _ = fs::remove_dir_all(self.data.join(OLD_DOWNLOADS));
 		self.store.tidy(self.catalog.games.iter().flat_map(|game| &game.drawers).flat_map(|drawer| &drawer.mods));
 	}
 
@@ -150,7 +157,8 @@ impl App {
 		let games: Vec<Value> = self.catalog.games.iter().map(|game| {
 			let all: Vec<Value> = game.drawers.iter().map(|one| json!({"id": one.id, "name": one.name, "text": one.text})).collect();
 			let folder = self.folder(game);
-			json!({"id": game.id, "own": folder.count(), "shaders": games::has_shaders(&folder.folder), "drawer": game.drawer(drawers.get(&game.id)).id, "drawers": all})
+			let others = bring::is_new(&folder.folder) && state.others.iter().any(|other| *other != folder.folder);
+			json!({"id": game.id, "own": folder.count(), "others": others, "shaders": games::has_shaders(&folder.folder), "drawer": game.drawer(drawers.get(&game.id)).id, "drawers": all})
 		}).collect();
 		let pc = system::memory();
 		json!({
@@ -228,13 +236,19 @@ impl App {
 		Ok(())
 	}
 
+	pub fn prism(&self) -> Option<Prism> {
+		lock(&self.state).prism.clone()
+	}
+
 	/// Looks again at what can be different after the player was in another window: whether Prism is installed, and what is in the
 	/// folders of the games.
 	pub fn look_again(&self) {
 		let shown = self.settings().prism;
 		let found = Prism::find(shown.as_deref());
+		let others = bring::find(found.as_ref(), &self.data.join("games")).into_iter().map(|other| other.folder).collect();
 		self.change(|state| {
 			state.prism = found;
+			state.others = others;
 			state.mods += 1;
 		});
 	}
@@ -253,37 +267,47 @@ impl App {
 	/// Starts a game, while the pages show how far that is.
 	pub fn play(self: &Arc<App>, game: &str) -> Result<()> {
 		self.catalog.game(game)?;
+		let game = game.to_owned();
+		// If it does something already, that was one click too many.
+		self.work("Starting", "The game could not start", move |app| {
+			let windows = system::game_windows();
+			let trouble = app.prepare(&game)?;
+			if trouble.is_none() {
+				app.change(|state| state.started = Some(Started { game, slow: false }));
+				let app = app.clone();
+				thread::spawn(move || app.wait_for_game(windows));
+			}
+			Ok(trouble)
+		});
+		Ok(())
+	}
+
+	/// Does something that takes a while, and shows what came of it. Returns whether it could, because there is only one such thing at a time.
+	pub fn work(self: &Arc<App>, name: &'static str, failed: &'static str, action: impl FnOnce(&Arc<App>) -> Result<Option<Trouble>> + Send + 'static) -> bool {
 		let free = self.change(|state| {
 			let free = state.task.is_none() && state.started.as_ref().is_none_or(|started| started.slow);
 			if free {
-				state.task = Some(Task { name: "Starting", done: 0, total: 0 });
+				state.task = Some(Task { name, done: 0, total: 0 });
 				state.started = None;
 			}
 			free
 		});
-		if !free {
-			return Ok(());
-		}
-		self.stop.store(false, Ordering::Relaxed);
-		let (app, game) = (self.clone(), game.to_owned());
-		thread::spawn(move || {
-			let windows = system::game_windows();
-			let result = app.prepare(&game);
-			let started = result == Ok(None);
-			app.change(|state| {
-				state.task = None;
-				match result {
-					Ok(None) => state.started = Some(Started { game: game.clone(), slow: false }),
-					Ok(trouble) => state.trouble = trouble,
-					Err(Problem(text)) if text == STOPPED => {}
-					Err(Problem(text)) => state.trouble = Some(Trouble { title: "The game could not start".to_owned(), text, way_out: None }),
-				}
+		if free {
+			self.stop.store(false, Ordering::Relaxed);
+			let app = self.clone();
+			thread::spawn(move || {
+				let trouble = match action(&app) {
+					Ok(trouble) => trouble,
+					Err(Problem(text)) if text == STOPPED => None,
+					Err(Problem(text)) => Some(Trouble { title: failed.to_owned(), text, way_out: None }),
+				};
+				app.change(|state| {
+					state.task = None;
+					state.trouble = trouble;
+				});
 			});
-			if started {
-				app.wait_for_game(windows);
-			}
-		});
-		Ok(())
+		}
+		free
 	}
 
 	pub fn stop(&self) {
@@ -292,19 +316,17 @@ impl App {
 
 	/// Gets everything ready and asks Prism to start the game, or returns why the player should think about it first.
 	fn prepare(&self, game: &str) -> Result<Option<Trouble>> {
-		let Some(prism) = lock(&self.state).prism.clone() else { return problem("Prism Launcher is not there any more.") };
+		let Some(prism) = self.prism() else { return problem("Prism Launcher is not there any more.") };
 		let (game, drawer, own, settings) = (self.catalog.game(game)?, self.drawer(game)?, self.own(game)?, self.settings());
 		if let Some(trouble) = self.look_at_mods(&own, drawer) {
 			return Ok(Some(trouble));
 		}
 		let off = settings.off.get(&game.id);
 		let wanted: Vec<_> = drawer.mods.iter().filter(|one| one.fixed || !off.is_some_and(|off| off.contains(&one.slug))).collect();
-		// This one is in every game, and only a running game has it open.
-		if wanted.iter().any(|one| one.url.is_none() && system::is_open(&self.store.path(one))) {
+		if self.is_open(game) {
 			return problem(format!("Minecraft {} is open already.", game.id));
 		}
-		let progress = Progress { app: self, got: AtomicU64::new(0), shown: Mutex::new(Instant::now()) };
-		self.change(|state| state.task = Some(Task { name: "Getting mods", done: 0, total: wanted.iter().map(|one| one.size).sum() }));
+		let progress = self.progress("Getting mods", wanted.iter().map(|one| one.size).sum());
 		self.store.fill(&wanted, &self.program, &self.net, &progress)?;
 		let _changing = lock(&self.changing);
 		games::prepare(&own.folder, drawer, &wanted, &self.store)?;
@@ -312,6 +334,17 @@ impl App {
 		let java_options = [game.java_options.as_str(), &ours, &settings.options].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
 		prism.start(&Start { minecraft: &game.id, loader: &drawer.loader, java_options, memory: settings.memory, folder: &own.folder })?;
 		Ok(None)
+	}
+
+	/// Our own mod is in every game, and only a running game has it open.
+	pub fn is_open(&self, game: &Game) -> bool {
+		game.drawers.iter().flat_map(|drawer| &drawer.mods).any(|one| one.url.is_none() && system::is_open(&self.store.path(one)))
+	}
+
+	/// Shows how many bytes are done already, from now on.
+	pub fn progress(&self, name: &'static str, total: u64) -> Progress<'_> {
+		self.change(|state| state.task = Some(Task { name, done: 0, total }));
+		Progress { app: self, got: AtomicU64::new(0), shown: Mutex::new(Instant::now()) }
 	}
 
 	/// Closes the launcher once the game is there, if the player wants that. Prism doesn't say when it is, but its window does.
@@ -345,7 +378,7 @@ impl App {
 	}
 }
 
-struct Progress<'a> {
+pub struct Progress<'a> {
 	app: &'a App,
 	got: AtomicU64,
 	shown: Mutex<Instant>,

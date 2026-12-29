@@ -30,6 +30,12 @@ pub struct WayOut {
 	pub calls: Vec<(&'static str, Value)>,
 }
 
+/// "A", "A and B" or "A, B and C"
+pub fn listed(mut names: Vec<&str>) -> String {
+	let last = names.pop().unwrap_or_default();
+	if names.is_empty() { last.to_owned() } else { format!("{} and {last}", names.join(", ")) }
+}
+
 /// Adds what the program was doing to an error from the system or a library.
 pub trait Doing<T> {
 	fn doing(self, what: impl Display) -> Result<T>;

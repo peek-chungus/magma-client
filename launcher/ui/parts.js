@@ -1,5 +1,5 @@
 // Parts that more than one page uses.
-import { h } from "./dom.js";
+import { count, h } from "./dom.js";
 import { call, Problem } from "./api.js";
 
 /**
@@ -34,18 +34,39 @@ export function guard(action) {
 	};
 }
 
-/** Asks a question over everything else. True if the player pressed the main button. */
-function ask(title, text, yes, no) {
+/** Opens a box over everything else and waits for the answer that one of its buttons gives. There is none if the player goes back. */
+function box(title, build) {
 	return new Promise(resolve => {
 		const answer = value => () => { dialog.close(); resolve(value); };
-		const dialog = h("dialog", { "aria-label": title }, h("h1", {}, title), text.split("\n").map(line => h("p", {}, line)),
-			h("div", { class: "actions" }, no && h("button", { class: "button", onclick: answer(false) }, no), h("button", { class: "button main", onclick: answer(true) }, yes)));
-		dialog.addEventListener("cancel", answer(false));
+		const dialog = h("dialog", { "aria-label": title }, h("h1", {}, title), build(answer));
+		dialog.addEventListener("cancel", answer());
 		dialog.addEventListener("close", () => dialog.remove());
 		document.body.append(dialog);
 		dialog.showModal();
-		dialog.querySelector(".main").focus();
+		dialog.querySelector(".main, .option").focus();
 	});
+}
+
+/** Asks a question. True if the player pressed the main button. */
+function ask(title, text, yes, no) {
+	return box(title, answer => [text.split("\n").map(line => h("p", {}, line)),
+		h("div", { class: "actions" }, no && h("button", { class: "button", onclick: answer() }, no), h("button", { class: "button main", onclick: answer(true) }, yes))]);
+}
+
+/** Lets the player choose another game whose worlds and settings get copied into this one. Returns whether that is going on now. */
+export async function bring(game) {
+	const { others } = await call("others", { game });
+	if (!others.length) {
+		note("There is no other game on this PC, neither in Prism nor in Minecraft's own launcher.");
+		return false;
+	}
+	const about = ({ launcher, minecraft, worlds }) => [launcher, minecraft && `Minecraft ${minecraft}`, worlds ? count(worlds, "world") : "no worlds"].filter(Boolean).join(", ");
+	const folder = await box(`Copy your worlds and settings into ${game}`, answer => [
+		h("p", {}, "Servers and packs come along too, mods don't. The other game stays as it is."),
+		h("div", { class: "options" }, others.map(other => h("button", { class: "option", onclick: answer(other.folder) }, h("b", {}, other.name), h("small", {}, about(other))))),
+		h("div", { class: "actions" }, h("button", { class: "button", onclick: answer() }, "Cancel"))]);
+	if (folder) await call("bring", { game, folder });
+	return !!folder;
 }
 
 /**

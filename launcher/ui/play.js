@@ -1,6 +1,6 @@
 import { h, size } from "./dom.js";
 import { call } from "./api.js";
-import { fresh, guard, versions } from "./parts.js";
+import { bring, fresh, guard, versions } from "./parts.js";
 
 const WORD = ["Pneumono", "ultra", "microscopic", "silico", "volcano", "coniosis"];
 
@@ -36,7 +36,8 @@ export class PlayPage {
 		if (started) return [started.slow ? "Prism is still getting Minecraft ready. The first time takes a few minutes." : "Prism opens Minecraft now."];
 		if (update) return [`Version ${update} is ready.`, "Restart the launcher", () => call("install_update")];
 		if (!prism) return ["It is free, signs you in and starts the game for us.", "I have it already", () => call("pick_prism")];
-		const { own } = games.find(one => one.id === game), mods = () => this.open("mods");
+		const { own, others } = games.find(one => one.id === game), mods = () => this.open("mods");
+		if (others) return ["Played before?", "Copy your worlds and settings", () => bring(game)];
 		return own ? [`With ${own} ${own === 1 ? "mod" : "mods"} of yours.`, "Change", mods] : ["Mods work right away.", "Add some", mods];
 	}
 

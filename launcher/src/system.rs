@@ -34,6 +34,7 @@ mod os {
 	use std::thread;
 	use std::time::Duration;
 	use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+	use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 	use windows_sys::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
 	use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 	use windows_sys::Win32::UI::Shell::{
@@ -59,6 +60,14 @@ mod os {
 		// SAFETY: it only writes into the struct, whose size is in it.
 		unsafe { GlobalMemoryStatusEx(&mut status) };
 		(status.ullTotalPhys >> 20) as u32
+	}
+
+	/// How much space is left on the disk with this folder, in bytes. Nothing if Windows doesn't say it.
+	pub fn free_space(folder: &Path) -> Option<u64> {
+		let (folder, mut free) = (wide(folder), 0);
+		// SAFETY: the text ends with a zero and lives until the call is over, and it only writes into the number.
+		let known = unsafe { GetDiskFreeSpaceExW(folder.as_ptr(), &mut free, null_mut(), null_mut()) };
+		(known != 0).then_some(free)
 	}
 
 	/// Opens a folder, a file or a web page the way a double click does.
@@ -192,6 +201,10 @@ mod os {
 	pub fn memory() -> u32 {
 		let info = fs::read_to_string("/proc/meminfo").unwrap_or_default();
 		info.split_whitespace().nth(1).and_then(|total| total.parse::<u32>().ok()).unwrap_or(0) >> 10
+	}
+
+	pub fn free_space(_: &Path) -> Option<u64> {
+		None
 	}
 
 	pub fn open(what: impl AsRef<OsStr>) -> io::Result<()> {

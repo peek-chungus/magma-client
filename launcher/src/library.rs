@@ -1,7 +1,7 @@
 //! What the player can do with mods, resource packs and shader packs: get them from Modrinth, keep them up to date, switch them on and
 //! off, and find out before a start that one of them can't run.
 
-use crate::app::{Added, App};
+use crate::app::{Added, App, DOWNLOADS};
 use crate::catalog::{Drawer, Place};
 use crate::games;
 use crate::jar::{About, Jar, Kind};
@@ -10,7 +10,7 @@ use crate::modrinth::{self, Version};
 use crate::net::Unwatched;
 use crate::projects::Project;
 use crate::packs;
-use crate::problem::{Doing, Result, Trouble, WayOut, problem};
+use crate::problem::{Doing, Result, Trouble, WayOut, listed, problem};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -144,7 +144,7 @@ impl App {
 		}
 		let new = wanted.into_iter().map(|(kind, title, version)| {
 			let (file, remote) = version.file(kind)?;
-			let (file, path) = (file.to_owned(), self.data.join("downloads").join(&remote.sha512[..remote.sha512.len().min(16)]).join(file));
+			let (file, path) = (file.to_owned(), self.data.join(DOWNLOADS).join(&remote.sha512[..remote.sha512.len().min(16)]).join(file));
 			Ok((Download { kind, title, file, hash: remote.sha512.clone(), path: path.clone(), version }, (remote, path)))
 		});
 		let (new, files): (Vec<Download>, Vec<_>) = new.collect::<Result<Vec<_>>>()?.into_iter().unzip();
@@ -310,11 +310,8 @@ impl App {
 	}
 }
 
-/// "A", "A and B" or "A, B and C"
 fn names<'a>(mods: impl Iterator<Item = &'a About>) -> String {
-	let mut names: Vec<&str> = mods.map(|about| about.name.as_deref().unwrap_or(&about.id)).collect();
-	let last = names.pop().unwrap_or_default();
-	if names.is_empty() { last.to_owned() } else { format!("{} and {last}", names.join(", ")) }
+	listed(mods.map(|about| about.name.as_deref().unwrap_or(&about.id)).collect())
 }
 
 /// Opens the folder of a kind of thing, which may not be there yet.

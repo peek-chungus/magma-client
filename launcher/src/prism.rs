@@ -3,6 +3,7 @@
 //!
 //! This is the only file that knows about Prism, so that a start without it can take its place one day.
 
+use crate::bring::Other;
 use crate::problem::{Doing, Result, problem};
 use crate::{files, ini, system};
 use serde_json::{Value, json};
@@ -15,10 +16,13 @@ use std::time::Duration;
 
 pub const DOWNLOAD: &str = "https://prismlauncher.org/download/";
 pub const PROGRAM: &str = if cfg!(windows) { "prismlauncher.exe" } else { "prismlauncher" };
+/// The folders of our own games in there start with this.
+const OURS: &str = "pneumono-";
 const INSTANCE: &str = "instance.cfg";
 const COMPONENTS: &str = "mmc-pack.json";
-/// Prism looks for the game's files there, inside the folder of each game.
+/// Prism looks for the game's files there, inside the folder of each game. Older games have the other name.
 const GAME: &str = "minecraft";
+const OLD_GAME: &str = ".minecraft";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Prism {
@@ -73,9 +77,22 @@ impl Prism {
 		self.data.join(ini::get(&settings, "InstanceDir").filter(|folder| !folder.is_empty()).unwrap_or_else(|| "instances".to_owned()))
 	}
 
+	/// The player's other games in Prism, without the ones that this launcher made.
+	pub fn others(&self) -> Vec<Other> {
+		let others = files::inside(&self.games()).into_iter().filter(|place| !place.file_name().is_some_and(|name| name.to_string_lossy().starts_with(OURS)));
+		others
+			.filter_map(|place| {
+				let settings = fs::read_to_string(place.join(INSTANCE)).ok()?;
+				let name = ini::get(&settings, "name").or_else(|| Some(place.file_name()?.to_string_lossy().into_owned()))?;
+				let folder = [OLD_GAME, GAME].map(|game| place.join(game)).into_iter().find(|folder| folder.is_dir())?;
+				Other::new(name, "Prism Launcher", version(&components(&place), "net.minecraft").map(str::to_owned), folder)
+			})
+			.collect()
+	}
+
 	/// Tells Prism about the game and starts it.
 	pub fn start(&self, start: &Start) -> Result<()> {
-		let id = format!("pneumono-{}", start.minecraft);
+		let id = format!("{OURS}{}", start.minecraft);
 		let place = self.games().join(&id);
 		let new = !place.exists();
 		let changed = if new { self.make(&place, start)? } else { write(&place, start)? };
@@ -129,13 +146,11 @@ fn write(place: &Path, start: &Start) -> Result<bool> {
 		files::save(&settings, ini::set(&old, &values).as_bytes()).doing(FAILED)?;
 	}
 
-	let components = place.join(COMPONENTS);
 	let wanted = [("net.minecraft", start.minecraft), ("net.fabricmc.fabric-loader", start.loader)];
-	let old: Value = fs::read(&components).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
-	let has = |uid, version| old["components"].as_array().is_some_and(|all| all.iter().any(|one| one["uid"] == uid && one["version"] == version));
-	if !wanted.iter().all(|(uid, version)| has(*uid, *version)) {
+	let old = components(place);
+	if !wanted.iter().all(|(uid, wanted)| version(&old, uid) == Some(wanted)) {
 		let list = wanted.map(|(uid, version)| json!({"uid": uid, "version": version, "important": uid == "net.minecraft"}));
-		files::save(&components, format!("{:#}\n", json!({"formatVersion": 1, "components": list})).as_bytes()).doing(FAILED)?;
+		files::save(&place.join(COMPONENTS), format!("{:#}\n", json!({"formatVersion": 1, "components": list})).as_bytes()).doing(FAILED)?;
 		changed = true;
 	}
 
@@ -151,6 +166,15 @@ fn write(place: &Path, start: &Start) -> Result<bool> {
 		changed = true;
 	}
 	Ok(changed)
+}
+
+/// What a game in Prism is made of.
+fn components(place: &Path) -> Value {
+	fs::read(place.join(COMPONENTS)).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default()
+}
+
+fn version<'a>(components: &'a Value, uid: &str) -> Option<&'a str> {
+	components["components"].as_array()?.iter().find(|one| one["uid"] == uid)?["version"].as_str()
 }
 
 fn remove_link(link: &Path) -> std::io::Result<()> {
@@ -213,5 +237,26 @@ mod tests {
 		assert_eq!(prism.games(), folder.0.join("My Games"));
 		fs::create_dir(folder.0.join("UserData")).unwrap();
 		assert_eq!(Prism::at(&program).unwrap().games(), folder.0.join("UserData/instances"));
+	}
+
+	#[test]
+	fn lists_the_other_games() {
+		let folder = Folder::new("prism-others");
+		fs::write(folder.0.join(PROGRAM), "").unwrap();
+		fs::write(folder.0.join("portable.txt"), "").unwrap();
+		let save = |file: &str, text: &str| files::save(&folder.0.join("instances").join(file), text.as_bytes()).unwrap();
+		save("a/instance.cfg", "[General]\nname=\"My, game\"\n");
+		save("a/mmc-pack.json", r#"{"components": [{"uid": "net.minecraft", "version": "1.21.11"}]}"#);
+		save("a/minecraft/options.txt", "");
+		save("b/instance.cfg", "name=Older\n");
+		save("b/.minecraft/saves/World/level.dat", "");
+		save("never played/instance.cfg", "name=x\n");
+		save("never played/minecraft/mods/a.jar", "");
+		save("pneumono-26.4.1/instance.cfg", "name=Ours\n");
+		save("pneumono-26.4.1/minecraft/options.txt", "");
+		save("instgroups.json", "{}");
+		let mut others: Vec<_> = Prism::at(&folder.0.join(PROGRAM)).unwrap().others().into_iter().map(|other| (other.name, other.minecraft, other.worlds)).collect();
+		others.sort();
+		assert_eq!(others, [("My, game".to_owned(), Some("1.21.11".to_owned()), 0), ("Older".to_owned(), None, 1)]);
 	}
 }
