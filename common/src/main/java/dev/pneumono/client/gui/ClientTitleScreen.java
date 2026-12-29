@@ -52,9 +52,15 @@ public final class ClientTitleScreen extends TitleBase {
 	public static Screen swap(Screen screen) {
 		if (screen == null) return null;
 		boolean on = Modules.LOOK.on();
-		if (on && screen.getClass() == TitleScreen.class) return new ClientTitleScreen();
+		if (on && plain(screen)) return new ClientTitleScreen();
 		if (!on && screen instanceof ClientTitleScreen) return new TitleScreen();
 		return screen;
+	}
+
+	/** The game's own title screen, or one that a mod shows instead and that is no different, as Force Close Loading Screen does. */
+	private static boolean plain(Screen screen) {
+		Class<?> type = screen.getClass();
+		return type == TitleScreen.class || type.getSuperclass() == TitleScreen.class && type.getDeclaredMethods().length == 0;
 	}
 
 	/**
@@ -62,7 +68,7 @@ public final class ClientTitleScreen extends TitleBase {
 	 * does the pause menu, for players who do not know the key.
 	 */
 	public static void addSettingsButton(Screen screen) {
-		if (screen.getClass() == TitleScreen.class) Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
+		if (plain(screen)) Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
 		else if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) addAboveLast(pause);
 	}
 

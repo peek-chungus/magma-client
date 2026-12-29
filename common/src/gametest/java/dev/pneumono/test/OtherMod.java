@@ -5,6 +5,7 @@ import dev.pneumono.client.platform.Game;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 /** What the pretend mod in {@code othermod} makes of the game's numbers. Zero leaves a number as it is. */
 public final class OtherMod implements ClientModInitializer {
@@ -14,6 +15,7 @@ public final class OtherMod implements ClientModInitializer {
 	/** The delay that the last loading screen really got. */
 	public static volatile long usedDelay;
 	public static volatile boolean smallButton;
+	public static volatile boolean ownTitle;
 	/** The last screen that the pretend mod could draw something of its own on. */
 	public static volatile Screen drawnOver;
 	/** Named like the keys of Zoomify, OK Zoomer and Logical Zoom. Theirs are on C, this one is on no key until a test needs it. */
@@ -22,5 +24,14 @@ public final class OtherMod implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Game.registerKey(ZOOM_KEY);
+	}
+
+	/** The game's title screen under another name. */
+	public static final class Title extends TitleScreen {
+		public static int shown;
+
+		public Title() {
+			shown++;
+		}
 	}
 }

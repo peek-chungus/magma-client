@@ -41,6 +41,7 @@ public final class MixinTest implements FabricClientGameTest {
 		try {
 			fade(context);
 			title(context);
+			otherTitle(context);
 			OtherMod.closeDelay = 50;
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				check(OtherMod.usedDelay == 50, "another mod asked for a loading screen delay of 50 ms, but the game used " + OtherMod.usedDelay);
@@ -93,6 +94,25 @@ public final class MixinTest implements FabricClientGameTest {
 		check(title instanceof ClientTitleScreen, "this is not our title screen, so this tests nothing: " + title);
 		check(OtherMod.drawnOver == title, "another mod draws something on every screen, but it is missing on our title screen");
 		Modules.LOOK.enabled.set(false);
+		context.setScreen(TitleScreen::new);
+	}
+
+	/** A mod that shows the game's title screen under another name must not keep ours away, or the button for our settings. */
+	private void otherTitle(ClientGameTestContext context) {
+		OtherMod.ownTitle = true;
+		OtherMod.Title.shown = 0;
+		Modules.LOOK.enabled.set(true);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(3);
+		Screen title = context.computeOnClient(mc -> Game.screen());
+		check(OtherMod.Title.shown > 0, "the other mod did not show its title screen, so this tests nothing");
+		check(title instanceof ClientTitleScreen, "another mod shows the game's title screen under another name, and ours never comes up, but " + title.getClass().getName());
+		Modules.LOOK.enabled.set(false);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> Game.screen() instanceof OtherMod.Title && Game.screen().children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getMessage().getString().equals("Client settings"))),
+				"another mod shows the game's title screen under another name, and the button for our settings is missing there");
+		OtherMod.ownTitle = false;
 		context.setScreen(TitleScreen::new);
 	}
 

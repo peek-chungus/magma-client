@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "dev.pneumono.test.othermod",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["LoadDelayProbe", "OtherChatMixin", "OtherFadeMixin", "OtherLoadMixin", "OtherPauseMixin", "OtherScreenMixin"],
+	"client": ["LoadDelayProbe", "OtherChatMixin", "OtherFadeMixin", "OtherLoadMixin", "OtherPauseMixin", "OtherScreenMixin", "OtherTitleMixin"],
 	"injectors": {"defaultRequire": 1}
 }
