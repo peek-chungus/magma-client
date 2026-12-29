@@ -23,6 +23,12 @@ public final class MobPicture {
 		void pneumono$picture(MobPicture picture);
 	}
 
+	/** A picture that is part of a big one with many others, like those of items. */
+	public interface Sprite {
+		/** See {@link MobPicture#solid(NativeImage)}. */
+		boolean pneumono$solid();
+	}
+
 	private static final int LARGEST = 1024;
 	/** The game's shader throws away everything below a tenth. */
 	private static final int SHOWS = 26;
@@ -31,6 +37,7 @@ public final class MobPicture {
 	private NativeImage image;
 	private int width, height;
 	private final BitSet solid = new BitSet(), shows = new BitSet();
+	private boolean seeThrough = true;
 	private final Reference2IntOpenHashMap<MobBoxes.Shape> known = new Reference2IntOpenHashMap<>();
 
 	/** For a picture that stays in memory, like a player's skin. It only counts if it is used for a mob, so this waits for that. */
@@ -52,7 +59,19 @@ public final class MobPicture {
 			if (alpha >= SHOWS) shows.set(i);
 			if (alpha == 255) solid.set(i);
 		}
+		seeThrough = !solid.equals(shows);
 		return this;
+	}
+
+	/** Whether every pixel is either there or not. Things with such a picture look the same, no matter which of them is drawn first. */
+	public static boolean solid(NativeImage image) {
+		return image.getPointer() != 0 && image.format() == NativeImage.Format.RGBA && !new MobPicture(image).seeThrough();
+	}
+
+	/** Whether you can see through some pixels, but not completely. */
+	boolean seeThrough() {
+		if (image != null) read();
+		return seeThrough;
 	}
 
 	/** The picture that things of this type are drawn with, or null if nobody knows it. */

@@ -94,7 +94,7 @@ public final class DrawingTest implements FabricClientGameTest {
 	}
 
 	/** Things that the game makes for one moment, which keeps Java busy with cleaning up, and work that is done more than once. */
-	private record Made(int rooms, int copies, int rotations, int faces, int copied) {}
+	private record Made(int rooms, int copies, int rotations, int faces, int copied, int sorted) {}
 
 	private static void countThrowaways(ClientGameTestContext context) {
 		Made off = made(context, false), on = made(context, true);
@@ -106,6 +106,8 @@ public final class DrawingTest implements FabricClientGameTest {
 		if (!old) return;
 		if (off.copies < ITEMS.length || on.copies > 0) throw new AssertionError("the faces of items are still copied in every frame");
 		if (FabricLoader.getInstance().isModLoaded("vulkanmod") && (off.copied == 0 || on.copied > 0)) throw new AssertionError("everything is still copied to the graphics memory twice");
+		// Glass, ice, slime and honey still need their order.
+		if (!BackFaces.SHADERS && (on.sorted == 0 || on.sorted > off.sorted / 2)) throw new AssertionError("items that you can't see through are still sorted");
 		if (sodium) return;
 		if (off.rotations < EMPTY_STANDS || on.rotations > 1) throw new AssertionError("every part of a body still gets its own rotation");
 	}
@@ -116,7 +118,7 @@ public final class DrawingTest implements FabricClientGameTest {
 		context.runOnClient(mc -> Work.reset());
 		context.waitFor(mc -> Work.frames >= 5);
 		return context.computeOnClient(mc -> new Made(Work.rooms / Work.frames, Work.copies / Work.frames, Work.rotations / Work.frames,
-				Work.faces / Work.frames, Work.copied / Work.frames));
+				Work.faces / Work.frames, Work.copied / Work.frames, Work.sorted / Work.frames));
 	}
 
 	/** A server's pack can move the corners of items and mobs, so then every face has to stay. */

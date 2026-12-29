@@ -51,6 +51,11 @@ final class AllItems {
 					for (RenderType type : normal.keySet()) {
 						byte[] whole = all.get(type), some = seen.getOrDefault(type, new byte[0]);
 						same(name, normal.get(type), whole, type.format().getVertexSize());
+						if (type.format().getVertexSize() == Corners.GLINT) {
+							// The faces of a glint can't be told apart, but there have to be as many as the item has.
+							if (seen.values().stream().noneMatch(other -> other != some && other.length / Corners.WHOLE == some.length / Corners.GLINT)) throw new AssertionError(name + " and its glint have different faces");
+							continue;
+						}
 						if (type.format().getVertexSize() == Corners.WHOLE && !Arrays.equals(whole, some)) pointAway(name, whole, some);
 						faces += whole.length / FACE;
 						left += (whole.length - some.length) / FACE;

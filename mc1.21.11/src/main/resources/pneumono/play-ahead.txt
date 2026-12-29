@@ -1781,12 +1781,15 @@ dev.pneumono.client.ItemFaces
 dev.pneumono.client.ItemSize$Known
 dev.pneumono.client.ItemSize
 dev.pneumono.client.platform.MobPicture$Holder
+dev.pneumono.client.platform.MobPicture$Sprite
 dev.pneumono.client.platform.MobPicture
 dev.pneumono.client.platform.MobBoxes$Box
 dev.pneumono.client.platform.MobBoxes$Room
 dev.pneumono.client.platform.MobBoxes$Shape
 dev.pneumono.client.platform.MobBoxes$Unseen
 dev.pneumono.client.platform.MobBoxes
+dev.pneumono.client.platform.ArmorGlint$Drawing
+dev.pneumono.client.platform.ArmorGlint
 it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet$SetIterator
 it.unimi.dsi.fastutil.objects.ObjectSortedSets
 it.unimi.dsi.fastutil.objects.ObjectSortedSets$EmptySet

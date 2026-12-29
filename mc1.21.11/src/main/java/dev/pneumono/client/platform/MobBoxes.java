@@ -36,6 +36,15 @@ public final class MobBoxes {
 		Unseen pneumono$unseen();
 
 		void pneumono$unseen(Unseen unseen);
+
+		/** Whether you may see through some of the corners. */
+		boolean pneumono$seeThrough();
+
+		/** How many corners there are. */
+		int pneumono$count();
+
+		/** The address of the last ones. */
+		long pneumono$last(int corners);
 	}
 
 	/**
@@ -156,6 +165,7 @@ public final class MobBoxes {
 		boolean look = unseen != null && unseen != Unseen.NOTHING && BackFaces.start(m) && (unseen.dropped ? !BackFaces.mirrored : color >>> 24 == 255);
 		Corners.light(pose.normal(), LIGHT);
 		long tint = Integer.toUnsignedLong(ARGB.toABGR(color)) << 32, rest = Corners.two(overlay, light);
+		boolean solid = unseen != null && unseen.picture != null && color >>> 24 == 255 && !unseen.picture.seeThrough();
 		for (int i = 0, size = boxes.size(); i < size; i++) {
 			Shape shape = shape(boxes, i);
 			int hidden = look && !shape.thin ? hidden(shape, unseen) : 0, sides = shape.side.length, left = 0;
@@ -163,6 +173,7 @@ public final class MobBoxes {
 			skipped += left;
 			if (left == sides) continue;
 			long to = room.pneumono$room((sides - left) * 4);
+			if (solid) room.pneumono$solid((sides - left) * 4);
 			corners(shape, m, tint);
 			for (int s = 0; s < sides; s++) {
 				if ((hidden >> shape.side[s] & 1) != 0) continue;

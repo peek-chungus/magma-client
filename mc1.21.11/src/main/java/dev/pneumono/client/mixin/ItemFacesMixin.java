@@ -38,13 +38,10 @@ abstract class ItemFacesMixin {
 		if (pneumono$corner(out) != Corners.WHOLE) return false;
 		int size = quads.size();
 		for (int i = 0; i < size; i++) if (pneumono$face(quads.get(i)).moves()) return false;
-		if (glint != null) {
-			// The glint is drawn on both sides of every face.
-			for (int i = 0; i < size; i++) ItemFaces.add(pneumono$face(quads.get(i)), false);
-			ItemFaces.writeGlint((Corners.Room) glint, pose.pose());
-		}
 		boolean culled = type.pipeline().isCull() && type.pipeline().getVertexShader().getNamespace().equals("minecraft") && BackFaces.start(pose.pose());
 		for (int i = 0; i < size; i++) ItemFaces.add(pneumono$face(quads.get(i)), culled);
+		// The glint only shows where the item does, so it needs no other faces.
+		if (glint != null) ItemFaces.writeGlint((Corners.Room) glint, pose.pose());
 		ItemFaces.write((Corners.Room) out, pose, light, overlay, tints);
 		return true;
 	}
