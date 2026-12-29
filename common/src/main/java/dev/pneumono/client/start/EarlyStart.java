@@ -42,8 +42,13 @@ public final class EarlyStart {
 		threads = quick && cores > 2;
 		if (!threads) return;
 		helper = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("pneumono start").factory());
-		for (String name : USED_BY_CHANGED_CODE) load("com.llamalad7.mixinextras." + name, true);
+		loadWhatChangedCodeUses();
 		ClassesAhead.start(Integer.getInteger("pneumono.startAhead", Math.clamp(cores / 4, 1, 3)));
+	}
+
+	/** Has to happen on the main thread before another one loads classes. */
+	public static void loadWhatChangedCodeUses() {
+		for (String name : USED_BY_CHANGED_CODE) load("com.llamalad7.mixinextras." + name, true);
 	}
 
 	/** Whether this start may do things in another way than the game. Decided once, so that changing the setting has no effect until the next start. */

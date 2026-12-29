@@ -18,6 +18,8 @@ claims here until they have been measured against normal Minecraft.
 - Motion blur that lasts equally long at any FPS, a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn, and fewer finished frames wait in line
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
+- Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
+  On 1.21.11 with Vulkan it also makes clouds and drawing settings in the background, and updates chunks a few per frame
 - Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
   Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
   They cost nothing until you turn them on, because the game only loads them after that

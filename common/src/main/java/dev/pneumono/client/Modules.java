@@ -115,6 +115,7 @@ public final class Modules {
 
 	public static final Look LOOK = new Look();
 	public static final FastWorldLoad FAST_WORLD_LOAD = new FastWorldLoad();
+	public static final FewerFreezes FEWER_FREEZES = new FewerFreezes();
 	public static final QuickStart QUICK_START = new QuickStart();
 	public static final Crowds CROWDS = new Crowds();
 	public static final FastDrawing FAST_DRAWING = new FastDrawing();
@@ -142,7 +143,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, QUICK_START, CROWDS, FAST_DRAWING, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
 			HUD.stream().map(HudModule.class::cast)).toList();
 
 	/** The features with a tile in the menu. */
