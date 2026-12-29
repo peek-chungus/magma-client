@@ -134,7 +134,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		});
 		context.waitTicks(10);
 		Path folder = folder(context);
-		screenLoadedLater(context);
+		context.runOnClient(minecraft -> screenLoadedLater());
 		context.clickScreenButton("selectWorld.create");
 
 		Generated generated;
@@ -231,23 +231,28 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	/** The player is still typing, so nothing is made yet, and then presses Create. */
 	private Generated takenOverAtTheStart(ClientGameTestContext context) {
 		openFromList(context);
-		int[] typed = {0};
-		context.waitFor(minecraft -> {
-			if (EarlyWorlds.waiting() && !ThreadingImpl.isServerRunning) return true;
-			if (!EarlyWorlds.none()) settings().setSeed("typing " + typed[0]++);
-			return false;
-		});
 		Path folder = folder(context);
-		screenLoadedLater(context);
-		inTick = minecraft -> {
-			settings().setSeed(SEED);
-			pressCreate();
-		};
+		inTick = minecraft -> typeOrCreate(0);
 		try (TestSingleplayerContext world = playing(context, folder)) {
 			check(context.computeOnClient(minecraft -> minecraft.getSingleplayerServer() instanceof EarlyServer), "the world that had just started was not used");
 			world.getServer().runOnServer(server -> itemsBelongTo(server, "a world that was taken over at the start"));
 			return generated(world);
 		}
+	}
+
+	/**
+	 * Types until a world could be made at once, and then presses Create in the same tick. A slow computer can take so long for the
+	 * next tick that the world would be made with what was typed last.
+	 */
+	private static void typeOrCreate(int typed) {
+		if (EarlyWorlds.waiting() && !ThreadingImpl.isServerRunning) {
+			screenLoadedLater();
+			settings().setSeed(SEED);
+			pressCreate();
+			return;
+		}
+		if (!EarlyWorlds.none()) settings().setSeed("typing " + typed);
+		inTick = minecraft -> typeOrCreate(typed + 1);
 	}
 
 	private void cancelled(ClientGameTestContext context) {
@@ -413,8 +418,8 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	}
 
 	/** The whole game uses the data that was loaded last. Usually that is the early world's, but the screen loads some too when data packs change. */
-	private static void screenLoadedLater(ClientGameTestContext context) {
-		context.runOnClient(minecraft -> GameData.makeCurrent(settings().getSettings().dataPackResources()));
+	private static void screenLoadedLater() {
+		GameData.makeCurrent(settings().getSettings().dataPackResources());
 	}
 
 	/** Waits until the world for the current settings has this many chunks. */

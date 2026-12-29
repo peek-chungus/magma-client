@@ -49,7 +49,7 @@ public final class EarlyWorlds {
 
 	/** Whether one could be made at once, but is not, because the settings keep changing. */
 	static boolean waiting() {
-		return ofThread("data") != null && ofThread("plan") == null;
+		return ofThread("data") != null && ofThread("next") == null && ofThread("plan") == null;
 	}
 
 	static boolean none() {
