@@ -135,7 +135,7 @@ final class RobotWorlds {
 			});
 			wait(random.nextInt(10));
 		}
-		noServer();
+		EarlyWorlds.left(context);
 		if (random.nextInt(3) == 0) return folder;
 		say.accept("open it again");
 		try (TestSingleplayerContext again = world.getWorldSave().open()) {
@@ -145,7 +145,7 @@ final class RobotWorlds {
 				check(server.getPlayerList().getPlayers().getFirst().getInventory().countItem(Items.DIAMOND) == 7, "the player's items were not saved");
 			});
 		}
-		noServer();
+		EarlyWorlds.left(context);
 		return folder;
 	}
 
@@ -284,15 +284,7 @@ final class RobotWorlds {
 		});
 		check(fromSpawn < 40, "the player is " + fromSpawn + " blocks away from the spawn point of " + what);
 		check(context.computeOnClient(mc -> mc.gameMode.getPlayerMode().getName()).equals(wanted.get("mode")), "the player has another game mode in " + what);
-		check(servers() == 1, servers() + " servers run in " + what);
-	}
-
-	private static long servers() {
-		return Thread.getAllStackTraces().keySet().stream().filter(thread -> thread.getName().equals("Server thread")).count();
-	}
-
-	private void noServer() {
-		context.waitFor(mc -> !ThreadingImpl.isServerRunning && servers() == 0, 400);
+		check(EarlyWorlds.servers() == 1, EarlyWorlds.servers() + " servers run in " + what);
 	}
 
 	// Helpers

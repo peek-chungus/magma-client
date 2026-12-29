@@ -98,7 +98,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			if (freeze) server.tickRateManager().setFrozen(true);
 		});
-		// Without a graphics card, blurring what is behind a menu takes a second per frame, and the server only gets a turn in between.
+		// Without a graphics card, blurring what is behind a menu takes a second per frame, and the server has to wait for every frame.
 		context.runOnClient(minecraft -> minecraft.options.menuBackgroundBlurriness().set(0));
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
 		EarlyWorlds.allow(true);
@@ -371,13 +371,13 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	}
 
 	private static void open(ClientGameTestContext context) {
-		context.waitFor(minecraft -> !ThreadingImpl.isServerRunning);
+		EarlyWorlds.left(context);
 		context.runOnClient(minecraft -> CreateWorldScreen.openFresh(minecraft, () -> Game.setScreen(new TitleScreen())));
 	}
 
 	/** Opens the list of worlds and waits until a new one is ready to be entered, and the data for whatever the player opens is there. */
 	private void openList(ClientGameTestContext context) {
-		context.waitFor(minecraft -> !ThreadingImpl.isServerRunning);
+		EarlyWorlds.left(context);
 		context.setScreen(() -> new SelectWorldScreen(new TitleScreen()));
 		context.waitFor(minecraft -> EarlyWorlds.chunksReady() >= NEAREST_CHUNKS && EarlyWorld.screenIsReady(), TIMEOUT);
 		context.waitTicks(10);

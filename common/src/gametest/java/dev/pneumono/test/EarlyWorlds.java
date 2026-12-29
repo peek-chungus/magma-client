@@ -3,6 +3,8 @@ package dev.pneumono.test;
 import dev.pneumono.client.early.EarlyServer;
 import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.early.PreparedData;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
 
@@ -24,6 +26,20 @@ public final class EarlyWorlds {
 
 	public static boolean allowed() {
 		return allowed;
+	}
+
+	/**
+	 * Waits until the game has left the last world for good. The test API goes on once the server has stopped, but the game waits
+	 * for the end of the server's thread, which has a folder to tidy up after a world that was made early. Then the game shows
+	 * one last screen, which would replace the one that a test on a fast computer has opened by then.
+	 */
+	static void left(ClientGameTestContext context) {
+		context.waitFor(minecraft -> !ThreadingImpl.isServerRunning && servers() == 0, 400);
+		context.waitTick();
+	}
+
+	static long servers() {
+		return Thread.getAllStackTraces().keySet().stream().filter(thread -> thread.getName().equals("Server thread")).count();
 	}
 
 	/** The server that is making the world, or null if there is none yet. */
