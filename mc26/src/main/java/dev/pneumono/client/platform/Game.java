@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.impl.client.rendering.hud.HudElementRegistryImpl;
+import net.fabricmc.fabric.impl.client.rendering.hud.HudLayer;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.Window;
@@ -12,6 +14,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
@@ -21,6 +24,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -28,6 +33,8 @@ import java.util.function.Consumer;
 public final class Game {
 	/** Whether the client itself waits between frames for the FPS limit. This version of the game does that well enough. */
 	public static final boolean SPACES_FRAMES = false;
+	/** The class that works out the HUD. */
+	public static final Class<?> HUD = Hud.class;
 
 	private Game() {}
 
@@ -115,6 +122,15 @@ public final class Game {
 
 	public static void registerHud(Identifier id, Consumer<Draw> hud) {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, graphics -> hud.accept(new Draw(graphics)));
+	}
+
+	/** Everything that draws a part of the HUD. Fabric doesn't tell, so this looks into it. */
+	public static List<Object> hudParts() {
+		List<Object> parts = new ArrayList<>();
+		for (HudElementRegistryImpl.RootLayer root : HudElementRegistryImpl.ROOT_ELEMENTS.values()) {
+			for (HudLayer layer : root.layers()) if (!layer.isRemoved()) parts.add(layer.element(graphics -> {}));
+		}
+		return parts;
 	}
 
 	/** The wrapper decides how, and whether, the game's sidebar is drawn. */

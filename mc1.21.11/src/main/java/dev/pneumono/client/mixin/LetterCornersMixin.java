@@ -3,6 +3,7 @@ package dev.pneumono.client.mixin;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OtherMods;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Writes a letter in one go. The game writes one number at a time, and makes a throwaway thing for each of its four corners. */
 @Mixin(BakedSheetGlyph.class)
 abstract class LetterCornersMixin {
+	@Unique private static final boolean pneumono$CHANGED = OtherMods.change(BakedSheetGlyph.class);
 	@Shadow @Final private float u0, u1, v0, v1, left, right, up, down;
 
 	@Shadow
@@ -37,7 +39,7 @@ abstract class LetterCornersMixin {
 
 	@Inject(method = "render(ZFFFLorg/joml/Matrix4f;Lcom/mojang/blaze3d/vertex/VertexConsumer;IZI)V", at = @At("HEAD"), cancellable = true, require = 0)
 	private void pneumono$write(boolean italic, float x, float y, float z, Matrix4f m, VertexConsumer out, int color, boolean bold, int light, CallbackInfo info) {
-		if (!(out instanceof Corners.Room room) || room.pneumono$corner() != Corners.LETTER || !Modules.FAST_DRAWING.on()) return;
+		if (pneumono$CHANGED || !(out instanceof Corners.Room room) || room.pneumono$corner() != Corners.LETTER || !Modules.FAST_DRAWING.on()) return;
 		float x0 = x + left, x1 = x + right, y0 = y + up, y1 = y + down, thick = extraThickness(bold);
 		float top = italic ? shearTop() : 0, bottom = italic ? shearBottom() : 0;
 		int tint = ARGB.toABGR(color);
