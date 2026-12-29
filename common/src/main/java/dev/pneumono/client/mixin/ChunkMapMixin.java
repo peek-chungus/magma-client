@@ -1,7 +1,13 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.early.Planting;
+import dev.pneumono.client.early.SavedLand;
+import net.minecraft.SharedConstants;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkTaskDispatcher;
 import org.spongepowered.asm.mixin.Final;
@@ -32,6 +38,15 @@ abstract class ChunkMapMixin implements Planting.Has {
 	@Inject(method = "close", at = @At("HEAD"))
 	private void pneumono$stopPlanting(CallbackInfo info) {
 		pneumono$planting.close();
+	}
+
+	/** Tells {@link SerializableChunkDataMixin} that this chunk did not have to be converted from an older version of the game. */
+	@WrapMethod(method = "upgradeChunkTag(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;")
+	private CompoundTag pneumono$noteVersion(CompoundTag file, Operation<CompoundTag> original) {
+		boolean current = NbtUtils.getDataVersion(file, -1) == SharedConstants.getCurrentVersion().dataVersion().version();
+		CompoundTag converted = original.call(file);
+		if (current) converted.putBoolean(SavedLand.CURRENT, true);
+		return converted;
 	}
 
 	@Inject(method = "hasWork", at = @At("HEAD"), cancellable = true)
