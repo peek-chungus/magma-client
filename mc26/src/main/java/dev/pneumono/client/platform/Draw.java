@@ -1,5 +1,6 @@
 package dev.pneumono.client.platform;
 
+import dev.pneumono.client.TextOrder;
 import dev.pneumono.core.LeftToRight;
 import dev.pneumono.core.UiScale;
 import net.minecraft.client.Minecraft;
@@ -40,8 +41,13 @@ public final class Draw {
 		return UiScale.units(graphics.guiHeight(), scale);
 	}
 
+	/** How wide a text is once it is drawn. Arabic letters join up then, and joined ones have another width. */
+	public static int width(Font font, String text) {
+		return LeftToRight.is(text) ? font.width(text) : font.width(TextOrder.of(text));
+	}
+
 	public int textWidth(String text) {
-		return font.width(text);
+		return width(font, text);
 	}
 
 	public void text(String text, int x, int y, int color) {

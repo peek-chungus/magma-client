@@ -2036,6 +2036,14 @@ net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$AfterRenderP
 it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap$2
 it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap$ValueIterator
 dev.pneumono.client.BackFaces
+dev.pneumono.client.PackShaders
+dev.pneumono.client.Corners$Room
+dev.pneumono.client.Corners
+dev.pneumono.client.ItemFaces$Quad
+dev.pneumono.client.ItemFaces$Face
+dev.pneumono.client.ItemFaces
+dev.pneumono.client.ItemSize$Known
+dev.pneumono.client.ItemSize
 net.minecraft.client.renderer.feature.FeatureFrameContext
 net.minecraft.client.renderer.SubmitNodeCollection
 com.google.common.collect.Iterables$4

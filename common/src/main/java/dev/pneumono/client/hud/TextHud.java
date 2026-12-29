@@ -46,6 +46,11 @@ public class TextHud extends HudItem {
 		return source.apply(mc);
 	}
 
+	/** For tests: what it shows right now. */
+	public List<String> lines() {
+		return lines;
+	}
+
 	private static int width(List<String> lines) {
 		int width = 0;
 		for (String line : lines) width = Math.max(width, width(line));
@@ -53,7 +58,7 @@ public class TextHud extends HudItem {
 	}
 
 	static int width(String line) {
-		return Minecraft.getInstance().font.width(line) + 6;
+		return Draw.width(Minecraft.getInstance().font, line) + 6;
 	}
 
 	@Override

@@ -1,6 +1,7 @@
 package dev.pneumono.client;
 
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.HashMap;
@@ -18,6 +19,15 @@ public final class TextOrder {
 	private static Language language;
 
 	private TextOrder() {}
+
+	/** For measuring a text, which happens in every frame as well. */
+	public static FormattedCharSequence of(String text) {
+		Language now = Language.getInstance();
+		if (!Modules.FAST_DRAWING.on()) return now.getVisualOrder(FormattedText.of(text));
+		FormattedCharSequence order = get(now, text);
+		if (order == null) put(text, order = now.getVisualOrder(FormattedText.of(text)));
+		return order;
+	}
 
 	/** The order from an earlier frame, or null. */
 	public static FormattedCharSequence get(Language now, String text) {
