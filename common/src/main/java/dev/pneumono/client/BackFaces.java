@@ -43,9 +43,9 @@ public final class BackFaces {
 		return true;
 	}
 
-	/** Whether a face of that thing certainly points away. Every place on it has the same {@code normal.dot(place)}. */
-	public static boolean hidden(Vector3f normal, float at) {
-		float behind = at - normal.dot(EYE);
+	/** Whether a face of that thing certainly points away. It points to x, y and z, and that multiplied with any place on it is {@code at}. */
+	public static boolean hidden(float x, float y, float z, float at) {
+		float behind = at - (x * EYE.x + y * EYE.y + z * EYE.z);
 		if (!((mirrored ? -behind : behind) > slack)) return false;
 		skipped++;
 		return true;

@@ -33,6 +33,7 @@ final class AllItems {
 		Random random = new Random(7);
 		ItemStackRenderState item = new ItemStackRenderState();
 		int faces = 0, left = 0, slow = 0;
+		long start = System.nanoTime();
 		for (Item kind : BuiltInRegistries.ITEM) {
 			ItemStack stack = new ItemStack(kind);
 			if (random.nextInt(3) == 0) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
@@ -58,7 +59,7 @@ final class AllItems {
 			}
 		}
 		Modules.FAST_DRAWING.enabled.reset();
-		PneumonoClient.LOGGER.info("All items: {} faces, {} left out, {} drawn by the game with the feature", faces, left, slow);
+		PneumonoClient.LOGGER.info("All items: {} faces, {} left out, {} drawn by the game with the feature, in {} ms", faces, left, slow, (System.nanoTime() - start) / 1_000_000);
 		if (!BackFaces.SHADERS && (left < faces / 4 || slow > faces / 10)) throw new AssertionError("hardly any item is drawn in the new way");
 	}
 

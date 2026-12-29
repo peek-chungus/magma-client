@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.List;
 
-/** Draws items with {@link ItemFaces}. */
-@Mixin(ItemRenderer.class)
+/** Draws items with {@link ItemFaces}. Sodium has a hook at the same place, and only a higher priority than its 1000 puts this one before it. */
+@Mixin(value = ItemRenderer.class, priority = 1100)
 abstract class ItemFacesMixin {
 	@WrapOperation(method = "renderItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;renderQuadList(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;Ljava/util/List;[III)V"), require = 0)
 	private static void pneumono$write(PoseStack poses, VertexConsumer out, List<BakedQuad> quads, int[] tints, int light, int overlay, Operation<Void> draw, @Local(argsOnly = true) RenderType type) {

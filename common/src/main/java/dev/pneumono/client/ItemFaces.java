@@ -36,9 +36,8 @@ public final class ItemFaces {
 		private final int tint, glow;
 		/** Whether Sodium has to draw it, because it only keeps pictures moving that it draws itself. */
 		private final boolean moves;
-		/** The way it points and where it is, so that every place on it has the same {@code normal.dot(place)}. */
-		private final Vector3f normal;
-		private final float at;
+		/** The way it points, and what that is multiplied with any place on it. */
+		private final float nx, ny, nz, at;
 		/** Which of the six directions it takes its light from, or -1 for {@link #light}. */
 		private final int side;
 		private final Vector3f light;
@@ -63,7 +62,10 @@ public final class ItemFaces {
 			this.tint = tint;
 			this.glow = glow;
 			this.moves = moves && SODIUM;
-			normal = normal(a, b, c);
+			Vector3f normal = normal(a, b, c);
+			nx = normal.x;
+			ny = normal.y;
+			nz = normal.z;
 			// A bent face, or one without a size, has no plane. NaN is never behind anything, so it is always kept.
 			at = normal.dot(normal(c, d, a)) > 0.9999f ? normal.dot(a) : Float.NaN;
 
@@ -71,9 +73,9 @@ public final class ItemFaces {
 			across.div((float) Math.sqrt(across.lengthSquared())).mul(127);
 			int x = (int) across.x, y = (int) across.y, z = (int) across.z;
 			boolean straight = Math.abs(x) + Math.abs(y) + Math.abs(z) == 127 && Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z))) == 127;
-			light = new Vector3f(x, y, z).mul(STEP);
 			if (!SODIUM) side = Corners.side(direction.getStepX(), direction.getStepY(), direction.getStepZ());
 			else side = straight ? Corners.side(x / 127, y / 127, z / 127) : -1;
+			light = side < 0 ? new Vector3f(x, y, z).mul(STEP) : null;
 		}
 
 		private static Vector3f normal(Vector3fc a, Vector3fc b, Vector3fc c) {
@@ -99,7 +101,7 @@ public final class ItemFaces {
 
 	/** Adds a face to the ones that come next, unless it points away and that matters. {@link BackFaces#start} comes first then. */
 	public static void add(Face face, boolean culled) {
-		if (culled && BackFaces.hidden(face.normal, face.at)) return;
+		if (culled && BackFaces.hidden(face.nx, face.ny, face.nz, face.at)) return;
 		if (count == faces.length) faces = Arrays.copyOf(faces, count * 2);
 		faces[count++] = face;
 	}
