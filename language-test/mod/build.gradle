@@ -1,0 +1,36 @@
+// Saves a view of the world out of our 1.21.11 client on VulkanMod, and measures the client there.
+plugins {
+	id 'net.fabricmc.fabric-loom-remap'
+}
+
+version = '1.0.0'
+base.archivesName = 'language-test-mod'
+
+repositories {
+	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+dependencies {
+	minecraft 'com.mojang:minecraft:1.21.11'
+	mappings loom.officialMojangMappings()
+	// VulkanMod 0.6.8 and the Vulkan part of the graphics library in it. Only names from it are used, our jar contains none of it.
+	modCompileOnly 'maven.modrinth:vulkanmod:hWKRTXbQ'
+	compileOnly 'org.lwjgl:lwjgl-vulkan:3.3.3'
+	modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
+	options.encoding = 'UTF-8'
+}

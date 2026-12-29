@@ -1,0 +1,15 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		gradlePluginPortal()
+	}
+	plugins {
+		id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
+	}
+}
+
+rootProject.name = 'language-test'
+include 'mod', 'java'

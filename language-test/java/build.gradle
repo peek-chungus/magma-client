@@ -1,0 +1,28 @@
+// The small Java program. It runs on the game's own Java, with the graphics library that the game and VulkanMod bring along.
+plugins {
+	id 'java'
+}
+
+version = '1.0.0'
+base.archivesName = 'small-java'
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly 'org.lwjgl:lwjgl:3.3.3'
+	compileOnly 'org.lwjgl:lwjgl-glfw:3.3.3'
+	compileOnly 'org.lwjgl:lwjgl-vulkan:3.3.3'
+}
+
+sourceSets.main.java {
+	// The same class that the client uses.
+	srcDir '../../core/src/main/java'
+	include 'small/**', 'dev/pneumono/core/KeptView.java'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
+	options.encoding = 'UTF-8'
+}

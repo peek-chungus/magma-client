@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "language-test",
+	"version": "1.0.0",
+	"name": "Language test",
+	"description": "Saves what the client draws, so that small programs in Java and Rust can draw the same, and measures the client at the same places.",
+	"environment": "client",
+	"mixins": ["language-test.mixins.json"],
+	"depends": {"fabricloader": ">=0.18.0", "minecraft": "1.21.11", "vulkanmod": "*"}
+}

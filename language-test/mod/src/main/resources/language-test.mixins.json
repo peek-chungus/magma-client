@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "langtest.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"CreateWorldScreenAccess",
+		"DrawBuffersMixin",
+		"GameRendererMixin",
+		"LevelRendererMixin",
+		"LightTextureMixin",
+		"MainPassMixin",
+		"MinecraftMixin",
+		"RendererMixin",
+		"ShaderMixin",
+		"WorldOptionsMixin",
+		"WorldRendererMixin"
+	],
+	"injectors": {"defaultRequire": 1}
+}
