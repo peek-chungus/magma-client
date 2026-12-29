@@ -3,7 +3,6 @@ package dev.pneumono.client.hud;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.core.HudPosition.Anchor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 
 import java.util.List;
 import java.util.function.Function;
@@ -13,13 +12,21 @@ public class TextHud extends HudItem {
 	private static final long REFRESH = 100_000_000L;
 	private final Function<Minecraft, List<String>> source;
 	private final List<String> sample;
+	private final String widest;
 	private List<String> lines = List.of();
 	private int width;
+	private int usualWidth;
 	private long next;
 
 	TextHud(String id, String name, String description, boolean on, Anchor h, Anchor v, int dx, int dy, List<String> sample, Function<Minecraft, List<String>> source) {
+		this(id, name, description, on, h, v, dx, dy, sample, "", source);
+	}
+
+	/** Boxes with a line that gets wider than their sample name the widest one, see {@link #fullWidth}. */
+	TextHud(String id, String name, String description, boolean on, Anchor h, Anchor v, int dx, int dy, List<String> sample, String widest, Function<Minecraft, List<String>> source) {
 		super(id, name, description, on, h, v, dx, dy);
 		this.sample = sample;
+		this.widest = widest;
 		this.source = source;
 	}
 
@@ -28,11 +35,24 @@ public class TextHud extends HudItem {
 		long now = System.nanoTime();
 		if (!editing && next != 0 && now - next < 0) return;
 		next = now + REFRESH;
-		lines = source.apply(Minecraft.getInstance());
+		lines = content(Minecraft.getInstance());
 		if (editing && lines.isEmpty()) lines = sample;
-		Font font = Minecraft.getInstance().font;
-		width = 0;
-		for (String line : lines) width = Math.max(width, font.width(line) + 6);
+		width = width(lines);
+		usualWidth = Math.max(width(sample), width(widest));
+	}
+
+	List<String> content(Minecraft mc) {
+		return source.apply(mc);
+	}
+
+	private static int width(List<String> lines) {
+		int width = 0;
+		for (String line : lines) width = Math.max(width, width(line));
+		return width;
+	}
+
+	static int width(String line) {
+		return Minecraft.getInstance().font.width(line) + 6;
 	}
 
 	@Override
@@ -42,7 +62,21 @@ public class TextHud extends HudItem {
 
 	@Override
 	public int height() {
-		return lines.size() * 10 + 4;
+		return height(lines.size());
+	}
+
+	@Override
+	public int fullWidth() {
+		return Math.max(width, usualWidth);
+	}
+
+	@Override
+	public int fullHeight() {
+		return height(Math.max(lines.size(), sample.size()));
+	}
+
+	static int height(int lines) {
+		return lines * 10 + 4;
 	}
 
 	@Override

@@ -52,6 +52,17 @@
 				"sha1": "662ecca6a95afd7de683572729116885022c63e9",
 				"sha512": "8de058548547338b3a6f5ca79c2c7bb342df4397d370ec54208c9a43847200ba41bef22cba91cc1fbfc0f26b66ca201c3822442da1c6535a8bb13b5f8c978b6c"
 			},
+			"iris": {
+				"name": "Iris Shaders",
+				"license": "LGPL-3.0-only",
+				"version": "1.12.5+26.4.1-fabric",
+				"filename": "iris-fabric-1.12.5+mc26.4.1.jar",
+				"url": "https://cdn.modrinth.com/data/YL57xq9U/versions/nBF8yX1c/iris-fabric-1.12.5%2Bmc26.4.1.jar",
+				"size": 3358877,
+				"sha1": "add77f9aecc9426eb8ed566d90115a2b88c672fa",
+				"sha512": "3b5e22f800751527dc4aec523b63cee8f227de561f191b639a82fc82439a53e3a6bfc3be9388c811511076c61744489e3c9d273c5c954f4ee3c70c81d5c0e0a2",
+				"folder": "shader-mod"
+			},
 			"lithium": {
 				"name": "Lithium",
 				"license": "LGPL-3.0-only",
@@ -61,6 +72,17 @@
 				"size": 926695,
 				"sha1": "990e22075068ae96cbf3c2f4400fd8e1fc893f64",
 				"sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a"
+			},
+			"makeup-ultra-fast-shaders": {
+				"name": "MakeUp - Ultra Fast",
+				"license": "LGPL-3.0-or-later",
+				"version": "9.6c",
+				"filename": "MakeUp - Ultra Fast.zip",
+				"url": "https://cdn.modrinth.com/data/izsIPI7a/versions/ymrhTBZ7/MakeUp-UltraFast-9.6c.zip",
+				"size": 407003,
+				"sha1": "57b04255bfc188959785c4404c95491aebb6d28d",
+				"sha512": "a494d1c205aea1408fec0f9e0d29af36074bc675e12d7410f8063d1e711de0dc6e23bd2239fc488ad9d5ce42fc9b60bf2edde81a4c0ddcb078df6768339a51ba",
+				"folder": "shaderpacks"
 			},
 			"sodium": {
 				"name": "Sodium",
@@ -86,6 +108,17 @@
 				"size": 130792,
 				"sha1": "08a5fef31905e81337030ee5716cf1e0afff031e",
 				"sha512": "bdea7d1d8970d7b05318f2349be4935766498fa3eb6a8624e53fac6f0d766de8cd6e8ffbb13860ff779a28bbaae7332419793c2f49641e3039349012f2edfa53"
+			},
+			"beryl": {
+				"name": "Beryl",
+				"license": "LicenseRef-All-Rights-Reserved",
+				"version": "0.2.1-alpha",
+				"filename": "beryl_1.21.11-0.2.1-alpha.jar",
+				"url": "https://cdn.modrinth.com/data/rYeGeBaO/versions/UJ7cWso7/beryl_1.21.11-0.2.1-alpha.jar",
+				"size": 671887,
+				"sha1": "6d028ada5d8466236d69d38613b4ea9e20433036",
+				"sha512": "f351b0eabb62973028489320af361413952c0d0c2062b2bb71c03f435944f8036e27ba2ca3a3dfc8e56f8b4dad1471a337782fef4414a1a5820d7097b434bee5",
+				"folder": "shader-mod"
 			},
 			"entityculling": {
 				"name": "Entity Culling",
@@ -202,6 +235,17 @@
 				"sha1": "1c5127e6096abc35e7b0aaac2204735e9d2368f1",
 				"sha512": "7fb7c978fc8323c85c65478ff97fc08bbe0b9e5db7333297dbbfd3d9a2347aca76ac575728ab1f6876964f1a7d08ac7de0d2309fab0127849c2a5e236e46c02c"
 			},
+			"iris": {
+				"name": "Iris Shaders",
+				"license": "LGPL-3.0-only",
+				"version": "1.10.8+1.21.11-fabric",
+				"filename": "iris-fabric-1.10.8+mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar",
+				"size": 2807718,
+				"sha1": "acfbe6d065b6c35d85c14da04d35e073363f3acf",
+				"sha512": "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055",
+				"folder": "shader-mod"
+			},
 			"lithium": {
 				"name": "Lithium",
 				"license": "LGPL-3.0-only",
@@ -211,6 +255,17 @@
 				"size": 900462,
 				"sha1": "203bdcb26e97b3217b045e1182651a7d7b6462ec",
 				"sha512": "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"
+			},
+			"makeup-ultra-fast-shaders": {
+				"name": "MakeUp - Ultra Fast",
+				"license": "LGPL-3.0-or-later",
+				"version": "9.6c",
+				"filename": "MakeUp - Ultra Fast.zip",
+				"url": "https://cdn.modrinth.com/data/izsIPI7a/versions/ymrhTBZ7/MakeUp-UltraFast-9.6c.zip",
+				"size": 407003,
+				"sha1": "57b04255bfc188959785c4404c95491aebb6d28d",
+				"sha512": "a494d1c205aea1408fec0f9e0d29af36074bc675e12d7410f8063d1e711de0dc6e23bd2239fc488ad9d5ce42fc9b60bf2edde81a4c0ddcb078df6768339a51ba",
+				"folder": "shaderpacks"
 			},
 			"sodium": {
 				"name": "Sodium",

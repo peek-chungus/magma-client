@@ -109,4 +109,10 @@ public abstract class ClientScreen extends Screen {
 	public boolean isPauseScreen() {
 		return false;
 	}
+
+	/** Like the game's own settings. Otherwise the menu would shut itself at once while the player stands in a nether portal. */
+	@Override
+	public boolean isAllowedInPortal() {
+		return true;
+	}
 }

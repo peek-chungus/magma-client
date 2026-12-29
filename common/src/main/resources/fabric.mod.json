@@ -7,7 +7,10 @@
 	"authors": ["peek-chungus"],
 	"license": "All-Rights-Reserved",
 	"environment": "client",
-	"entrypoints": {"client": ["dev.pneumono.client.PneumonoClient"]},
+	"entrypoints": {
+		"preLaunch": ["dev.pneumono.client.shaders.ShaderStart"],
+		"client": ["dev.pneumono.client.PneumonoClient"]
+	},
 	"mixins": ["pneumono.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",

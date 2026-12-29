@@ -8,14 +8,15 @@ import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.HudPreset;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
-import dev.pneumono.core.UiScale;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
+import java.util.Arrays;
 import java.util.List;
 
 /** What a new player sees: every setting at its default, on a 1440p monitor and in the launcher's small window. */
@@ -46,18 +47,24 @@ public final class DefaultsTest implements FabricClientGameTest {
 				context.getInput().resizeWindow(size[0], size[1]);
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-1-hud" + at);
-				List<Boolean> on = Modules.HUD.stream().map(Module::on).toList();
+				HudPreset mine = HudPreset.of(Modules.HUD);
 				Modules.HUD.forEach(m -> m.enabled.set(true));
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-2-every-box" + at);
 				check(shownApart(context), "HUD boxes overlap on screen at" + at);
+				for (String id : List.of("coordinates", "keystrokes", "items", "food")) Modules.HUD.stream().filter(m -> m.id.equals(id)).forEach(m -> m.enabled.set(false));
+				longPotionNames(context, world, at);
+				Modules.HUD.forEach(m -> m.enabled.set(true));
 				context.setScreen(() -> new HudEditorScreen(null));
 				context.takeScreenshot("defaults-3-editor" + at);
 				dragFps(context, size);
-				for (int i = 0; i < on.size(); i++) Modules.HUD.get(i).enabled.set(on.get(i));
-				// The launcher's small window has no room for every box at once without covering the server's sidebar.
-				check(size[0] < 1000 || boxesApart(context, HudPreset.defaults(Modules.HUD, Modules.HUD.stream().map(m -> m.id).toArray(String[]::new))), "HUD boxes overlap at" + at);
-				HudPresetScreen.builtIn().forEach((name, preset) -> check(boxesApart(context, preset), name + " boxes overlap at" + at));
+				check(shownApart(context), "HUD boxes overlap in the editor at" + at);
+				HudPresetScreen.builtIn().forEach((name, preset) -> {
+					context.runOnClient(mc -> preset.apply(Modules.HUD));
+					context.waitTicks(3);
+					check(shownApart(context), name + " boxes overlap at" + at);
+				});
+				context.runOnClient(mc -> mine.apply(Modules.HUD));
 				context.setScreen(() -> new MenuScreen(null));
 				context.takeScreenshot("defaults-4-menu" + at);
 				context.setScreen(() -> new HudPresetScreen(null));
@@ -69,18 +76,32 @@ public final class DefaultsTest implements FabricClientGameTest {
 		for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
 	}
 
-	/** Whether no box covers another one where the game really draws them. */
+	/** Whether no box covers another one where the game drew them last. */
 	static boolean shownApart(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
-			int width = UiScale.units(mc.getWindow().getGuiScaledWidth(), Game.uiScale());
-			int height = UiScale.units(mc.getWindow().getGuiScaledHeight(), Game.uiScale());
-			List<int[]> boxes = Modules.HUD.stream().filter(m -> m.on() && m.width() > 0).map(m -> {
-				int x = HudRenderer.x(width, height, m);
-				int y = HudRenderer.y(width, height, m);
-				return new int[] {x, y, x + HudRenderer.scaledWidth(m), y + HudRenderer.scaledHeight(m)};
-			}).toList();
-			return boxes.stream().allMatch(a -> boxes.stream().allMatch(b -> a == b || a[0] >= b[2] || b[0] >= a[2] || a[1] >= b[3] || b[1] >= a[3]));
+			List<HudLayout.Box> boxes = Modules.HUD.stream().map(HudRenderer.OWN::box).filter(HudLayout.Box::shown).toList();
+			return boxes.stream().allMatch(a -> boxes.stream().allMatch(b -> a == b || a.x() >= b.x() + b.width() || b.x() >= a.x() + a.width()
+					|| a.y() >= b.y() + b.height() || b.y() >= a.y() + a.height()));
 		});
+	}
+
+	/** Fire Resistance once sent the whole box from its corner to the crosshair, in the middle of a fight. */
+	private static void longPotionNames(ClientGameTestContext context, TestSingleplayerContext world, String at) {
+		HudItem effects = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
+		context.waitTicks(5);
+		int[] before = context.computeOnClient(mc -> edges(effects));
+		for (String effect : List.of("fire_resistance", "water_breathing", "regeneration")) world.getServer().runCommand("effect give @a " + effect + " 480");
+		context.waitTicks(10);
+		context.takeScreenshot("defaults-2-potions" + at);
+		int[] after = context.computeOnClient(mc -> edges(effects));
+		for (String effect : List.of("fire_resistance", "water_breathing", "regeneration")) world.getServer().runCommand("effect clear @a " + effect);
+		check((before[0] == after[0] || before[2] == after[2]) && (before[1] == after[1] || before[3] == after[3]), "the potion timers jumped from " + Arrays.toString(before) + " to " + Arrays.toString(after) + " at" + at);
+		check(shownApart(context), "the potion timers cover another box at" + at);
+	}
+
+	private static int[] edges(HudItem item) {
+		HudLayout.Box box = HudRenderer.OWN.box(item);
+		return new int[] {box.x(), box.y(), box.x() + box.width(), box.y() + box.height()};
 	}
 
 	/** Drags the FPS box with a real mouse to the middle of the window. It must land where the mouse let go. */
@@ -95,31 +116,10 @@ public final class DefaultsTest implements FabricClientGameTest {
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
 		context.takeScreenshot("defaults-3-dragged-" + size[0] + "x" + size[1]);
-		double x = context.computeOnClient(mc -> (double) HudRenderer.x(Game.screen().width, Game.screen().height, fps)) * unit;
-		double y = context.computeOnClient(mc -> (double) HudRenderer.y(Game.screen().width, Game.screen().height, fps)) * unit;
+		double x = context.computeOnClient(mc -> HudRenderer.OWN.box(fps).x()) * unit;
+		double y = context.computeOnClient(mc -> HudRenderer.OWN.box(fps).y()) * unit;
 		check(Math.abs(x - (size[0] / 2.0 - 6 * unit)) <= 5 * unit && Math.abs(y - (size[1] / 4.0 - 6 * unit)) <= 5 * unit, "the box landed at " + x + ", " + y);
 		fps.position.reset();
-	}
-
-	private static boolean boxesApart(ClientGameTestContext context, HudPreset preset) {
-		return context.computeOnClient(mc -> {
-			float scale = Game.uiScale();
-			int w = UiScale.units(mc.getWindow().getGuiScaledWidth(), scale);
-			int h = UiScale.units(mc.getWindow().getGuiScaledHeight(), scale);
-			List<HudItem> shown = Modules.HUD.stream().filter(m -> preset.box(m.id).on()).toList();
-			for (HudItem a : shown) {
-				a.prepare(true);
-				for (HudItem b : shown) {
-					if (a == b) break;
-					int ax = preset.box(a.id).position().x(w, a.width());
-					int ay = preset.box(a.id).position().y(h, a.height());
-					int bx = preset.box(b.id).position().x(w, b.width());
-					int by = preset.box(b.id).position().y(h, b.height());
-					if (ax < bx + b.width() && bx < ax + a.width() && ay < by + b.height() && by < ay + a.height()) return false;
-				}
-			}
-			return true;
-		});
 	}
 
 	private static void check(boolean ok, String problem) {

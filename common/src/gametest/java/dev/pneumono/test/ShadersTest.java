@@ -1,0 +1,211 @@
+package dev.pneumono.test;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.OnDemandMod;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
+
+/** Switches a shader mod with our tile, its own key and its own screen, and checks on pictures that it really draws. */
+public final class ShadersTest implements FabricClientGameTest {
+	private static final boolean IRIS = FabricLoader.getInstance().isModLoaded("iris");
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (WorldLoadTest.requested()) return;
+		if (!Modules.SHADERS.loaded()) {
+			askForNextStart(context);
+			return;
+		}
+		int width = context.computeOnClient(mc -> mc.getWindow().getScreenWidth());
+		int height = context.computeOnClient(mc -> mc.getWindow().getScreenHeight());
+		try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
+				.adjustSettings(s -> s.setSeed("8675309")).create()) {
+			Chunks.waitFor(world);
+			world.getServer().runCommand("time set 2000");
+			world.getServer().runCommand("gamemode spectator @a");
+			world.getServer().runCommand("tp @a 0 100 0 0 30");
+			context.waitTicks(40);
+			Chunks.waitFor(world);
+			openMenu(context);
+			if (IRIS) {
+				clickTile(context);
+				check(!Modules.SHADERS.on(), "shaders cannot be on without a shader pack");
+				choosePack(context);
+			}
+			context.takeScreenshot("shaders-tile-off");
+			context.setScreen(() -> null);
+			BufferedImage normal = shot(context, world, "shaders-off");
+
+			openMenu(context);
+			clickTile(context);
+			check(Modules.SHADERS.on(), "the tile did not turn shaders on");
+			context.takeScreenshot("shaders-tile-on");
+			context.setScreen(() -> null);
+			BufferedImage shaded = shot(context, world, "shaders-on");
+			check(difference(normal, shaded) > 5, "shaders changed the picture by only " + difference(normal, shaded));
+
+			// Motion blur mixes the finished picture with the ones before it, so it has to find the one with shaders.
+			Modules.MOTION_BLUR.strength.set(90.0);
+			Modules.MOTION_BLUR.enabled.set(true);
+			BufferedImage blurred = shot(context, world, "shaders-on-with-blur");
+			check(Modules.MOTION_BLUR.on(), "motion blur does not run with shaders");
+			Modules.MOTION_BLUR.enabled.set(false);
+			Modules.MOTION_BLUR.strength.reset();
+			check(difference(shaded, blurred) < 5, "motion blur changes the picture with shaders while nothing moves: " + difference(shaded, blurred));
+
+			// Many servers send a resource pack, and then the game loads everything again.
+			CompletableFuture<Void> reload = context.computeOnClient(Minecraft::reloadResourcePacks);
+			context.waitFor(mc -> reload.isDone(), 1200);
+			context.waitTicks(40);
+			BufferedImage reloaded = shot(context, world, "shaders-on-after-reload");
+			check(difference(shaded, reloaded) < 5, "shaders look different after a resource pack: " + difference(shaded, reloaded));
+
+			// Shader mods keep pictures of the window's size, so it changes here with shaders on, and below with shaders off.
+			context.getInput().resizeWindow(width + 160, height + 90);
+			context.takeScreenshot("shaders-on-after-resize");
+			KeyMapping key = context.computeOnClient(mc -> Arrays.stream(mc.options.keyMappings)
+					.filter(k -> k.getName().equals(IRIS ? "iris.keybind.toggleShaders" : "beryl.keybind.toggle")).findFirst().orElseThrow());
+			context.getInput().pressKey(key);
+			context.waitTicks(5);
+			context.getInput().resizeWindow(width, height);
+			context.waitTicks(5);
+			openMenu(context);
+			check(!Modules.SHADERS.on(), "the tile does not know that the mod's own key turned shaders off");
+			MenuTest.click(context, "Shaders", InputConstants.MOUSE_BUTTON_RIGHT);
+			check(!context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "a right click did not open the mod's own screen");
+			context.waitTicks(5);
+			context.takeScreenshot("shaders-screen");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitForScreen(MenuScreen.class);
+			context.setScreen(() -> null);
+			BufferedImage after = shot(context, world, "shaders-off-again");
+			check(difference(normal, after) < 4, "the picture without shaders is not the old one: " + difference(normal, after));
+
+			openMenu(context);
+			clickTile(context);
+			context.setScreen(() -> null);
+			BufferedImage again = shot(context, world, "shaders-on-again");
+			check(difference(normal, again) > 5, "shaders do not come back after the window changed size");
+			openMenu(context);
+			clickTile(context);
+			check(!Modules.SHADERS.on(), "the tile did not turn shaders off");
+			context.setScreen(() -> null);
+		} finally {
+			context.getInput().resizeWindow(width, height);
+		}
+	}
+
+	/** Without a loaded shader mod the tile decides about the next start, and nothing else. */
+	private static void askForNextStart(ClientGameTestContext context) {
+		Path list = FabricLoader.getInstance().getGameDir().resolve(OnDemandMod.LIST);
+		context.setScreen(() -> new MenuScreen(null));
+		context.getInput().typeChars("shaders");
+		context.waitTick();
+		clickTile(context);
+		check(Modules.SHADERS.on() && Files.exists(list), "the tile did not ask for shaders at the next start");
+		context.takeScreenshot("shaders-next-start");
+		MenuTest.click(context, "Shaders", InputConstants.MOUSE_BUTTON_RIGHT);
+		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "a right click has nothing to open yet");
+		clickTile(context);
+		check(!Modules.SHADERS.on() && !Files.exists(list), "the tile did not take it back");
+		context.setScreen(TitleScreen::new);
+	}
+
+	private static void openMenu(ClientGameTestContext context) {
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitForScreen(MenuScreen.class);
+		context.getInput().typeChars("shaders");
+		context.waitTick();
+	}
+
+	private static void clickTile(ClientGameTestContext context) {
+		MenuTest.click(context, "Shaders", InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	/** Gives Iris a shader pack that draws the world as usual and paints the finished picture red. */
+	private static void choosePack(ClientGameTestContext context) {
+		String corners = """
+				#version 330 compatibility
+				out vec2 at;
+				out vec4 tint;
+				void main() {
+					gl_Position = ftransform();
+					at = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+					tint = gl_Color;
+				}
+				""";
+		String pixels = """
+				#version 330 compatibility
+				uniform sampler2D %s;
+				in vec2 at;
+				in vec4 tint;
+				layout(location = 0) out vec4 color;
+				void main() {
+					%s
+				}
+				""";
+		context.runOnClient(mc -> {
+			try {
+				Path shaders = Files.createDirectories(FabricLoader.getInstance().getGameDir().resolve("shaderpacks/red/shaders"));
+				Files.writeString(shaders.resolve("gbuffers_textured.vsh"), corners);
+				Files.writeString(shaders.resolve("gbuffers_textured.fsh"), pixels.formatted("gtexture", "color = texture(gtexture, at) * tint; if (color.a < 0.1) discard;"));
+				Files.writeString(shaders.resolve("final.vsh"), corners);
+				Files.writeString(shaders.resolve("final.fsh"), pixels.formatted("colortex0", "color = vec4(texture(colortex0, at).r, 0.0, 0.0, 1.0);"));
+				Object config = Class.forName("net.irisshaders.iris.Iris").getMethod("getIrisConfig").invoke(null);
+				config.getClass().getMethod("setShaderPackName", String.class).invoke(config, "red");
+			} catch (IOException | ReflectiveOperationException e) {
+				throw new AssertionError("Iris did not take the test's shader pack", e);
+			}
+		});
+	}
+
+	private static BufferedImage shot(ClientGameTestContext context, TestSingleplayerContext world, String name) {
+		// Switching shaders builds all of the terrain again.
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		try {
+			return ImageIO.read(context.takeScreenshot(name).toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** Average difference per color channel, from 0 to 255. Leaves out the edges, where the HUD and the chat are. */
+	private static double difference(BufferedImage a, BufferedImage b) {
+		int w = a.getWidth();
+		int h = a.getHeight();
+		long sum = 0;
+		int count = 0;
+		for (int y = h * 15 / 100; y < h * 75 / 100; y++) {
+			for (int x = w * 30 / 100; x < w * 70 / 100; x++) {
+				int p = a.getRGB(x, y);
+				int q = b.getRGB(x, y);
+				for (int shift = 0; shift <= 16; shift += 8) sum += Math.abs((p >> shift & 255) - (q >> shift & 255));
+				count += 3;
+			}
+		}
+		return (double) sum / count;
+	}
+
+	private static void check(boolean ok, String problem) {
+		if (!ok) throw new AssertionError(problem);
+	}
+}

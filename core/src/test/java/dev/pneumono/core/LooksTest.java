@@ -133,6 +133,16 @@ class LooksTest {
 		assertEquals(2, whole.boxes().size());
 	}
 
+	@Test void aPresetThatChangesNothingCountsAsInUse() {
+		HudModule fps = box("fps");
+		HudModule cps = box("cps");
+		HudPreset now = HudPreset.of(List.of(fps, cps));
+		assertFalse(HudPreset.of(List.of(cps)).changes(now), "from before the FPS box existed");
+		assertFalse(HudPreset.of(List.of(box("newer"), cps, fps)).changes(now), "from a newer client, in another order");
+		cps.enabled.set(true);
+		assertTrue(HudPreset.of(List.of(cps)).changes(now));
+	}
+
 	@Test void everyThemeIsReadable() {
 		for (Theme t : Theme.values()) {
 			assertContrast(t, "text on panel", t.text, t.panel, 7);

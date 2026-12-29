@@ -11,10 +11,27 @@
 EntityCulling starts with `tickCulling` off. When it is on, hidden mobs and minecarts update less often, so one can briefly be in an old
 position when you turn around. Turning it off costs some speed near big mob farms.
 
+## Shaders
+
+A line in `mods.json` such as `shader-mod/iris` puts that mod in the `shader-mod` folder instead of `mods`, where nothing loads it.
+The Prism files start the game with `-Dfabric.addMods=@config/pneumono-shader-mod.txt`. When a player turns shaders on, the client
+writes the folder's name into that file, and Fabric Loader loads the mod at the next start. So a player without shaders runs
+the same game as if the mod was not there. If the game ever refuses to start because of the shader mod, delete that file.
+
+| Pack | Shader mod | What it can do |
+|---|---|---|
+| `26.4.1` | Iris | Shader packs, on Vulkan too |
+| `1.21.11-sodium` | Iris | Shader packs, on OpenGL |
+| `1.21.11` | Beryl, an early version | One look of its own. No mod can run shader packs next to VulkanMod on 1.21.11 |
+
+Iris starts with [MakeUp - Ultra Fast](https://modrinth.com/shader/makeup-ultra-fast-shaders) (LGPL), so there is something to see right away.
+Only add a shader pack here if its licence allows that. Many of the popular ones do not. Players can put any others in the `shaderpacks` folder.
+The `.mrpack` files come without shaders, because they cannot set Java options and the shader mod would then load every time.
+
 ## Change or update the mods
 
 Edit `mods.json` if needed, then run `python3 pack/build_pack.py update`. It picks the newest stable version of each mod
-and adds any mod they need. Commit both files. Make the same change in
+and adds any mod they need. A mod that only has early versions needs `@alpha` or `@beta` after its name. Commit both files. Make the same change in
 `.github/game-test-mods.txt`, so the game tests run next to the same mods. The pack only links to mods on Modrinth, it never contains them.
 
 Each entry in `mods.json` is one pack. Its name starts with the Minecraft version. `1.21.11` draws with VulkanMod.

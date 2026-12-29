@@ -4,12 +4,14 @@
   build_pack.py update                      pick the newest stable mods and write lock.json
   build_pack.py build --version 0.1.0 --jar 26.4.1=path/to.jar [--jar 1.21.11=...]
 
-Each entry in mods.json is one pack, named after its Minecraft version, plus "-something" for a variant.
+Each entry in mods.json is one pack, named after its Minecraft version, plus "-something" for a variant. A mod goes into the
+"mods" folder unless its line starts with another one. "@alpha" or "@beta" at the end also allows such early versions.
 Add --private to get Prism files with our jar inside, for testing without publishing anything.
 """
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 import urllib.parse
@@ -48,6 +50,10 @@ JAVA_OPTIONS = {
     "1.21.11": "-XX:+UseZGC -XX:+ZGenerational",
 }
 
+# Mods in the "shader-mod" folder wait there. Fabric Loader loads them only if this file names the folder, and the client
+# writes it when a player turns shaders on. OnDemandMod.java has the same two names.
+SHADER_LIST = "config/pneumono-shader-mod.txt"
+
 
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "pneumono-pack-builder"})
@@ -68,16 +74,22 @@ def update():
         mods = {}
         todo = list(slugs)
         while todo:
-            project = modrinth(f"project/{todo.pop(0)}")
+            folder, _, wanted = todo.pop(0).rpartition("/")
+            wanted, _, early = wanted.partition("@")
+            project = modrinth(f"project/{wanted}")
             slug = project["slug"]
             if slug in mods:
                 continue
-            versions = modrinth(f"project/{slug}/version", game_versions=[minecraft], loaders=["fabric"])
-            stable = [v for v in versions if v["version_type"] == "release"]
-            if not stable:
+            shader_pack = project["project_type"] == "shader"
+            versions = modrinth(f"project/{slug}/version", game_versions=[minecraft], loaders=["iris" if shader_pack else "fabric"])
+            allowed = [v for v in versions if v["version_type"] in ("release", early)]
+            if not allowed:
                 sys.exit(f"{slug} has no stable version for Minecraft {minecraft}")
-            version = max(stable, key=lambda v: v["date_published"])
+            version = max(allowed, key=lambda v: v["date_published"])
             file = next((f for f in version["files"] if f["primary"]), version["files"][0])
+            if shader_pack:
+                # The same name for every version, because Iris remembers the player's choice by file name.
+                file["filename"] = re.sub(r"[^\w .-]", "", project["title"]) + ".zip"
             mods[slug] = {
                 "name": project["title"],
                 "license": project["license"]["id"],
@@ -88,6 +100,8 @@ def update():
                 "sha1": file["hashes"]["sha1"],
                 "sha512": file["hashes"]["sha512"],
             }
+            if folder:
+                mods[slug]["folder"] = folder
             todo += [d["project_id"] for d in version["dependencies"]
                      if d["dependency_type"] == "required" and d["project_id"]]
         lock[pack] = {
@@ -148,7 +162,8 @@ def write_update_feed(folder, minecraft, version, loader, mods, inside=None):
     for slug, mod in mods.items():
         text = (f'name = {q(mod["name"])}\nfilename = {q(mod["filename"])}\nside = "client"\n\n'
                 f'[download]\nurl = {q(mod["url"])}\nhash-format = "sha512"\nhash = {q(mod["sha512"])}\n')
-        name = f"mods/{slug}-{mod['sha512'][:12]}.pw.toml"
+        name = f"{mod.get('folder', 'mods')}/{slug}-{mod['sha512'][:12]}.pw.toml"
+        (folder / name).parent.mkdir(exist_ok=True)
         (folder / name).write_text(text)
         index += f'\n[[files]]\nfile = {q(name)}\nhash = {q(sha256(text.encode()))}\nmetafile = true\n'
     for filename, data in (inside or {}).items():
@@ -175,7 +190,7 @@ def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
     config = ("[General]\nConfigVersion=1.3\nInstanceType=OneSix\n"
               f"name={NAME} {pack}\n"
               f'OverrideCommands=true\nPreLaunchCommand="{escaped}"\n'
-              f"OverrideJavaArgs=true\nJvmArgs={JAVA_OPTIONS[minecraft]}\n")
+              f"OverrideJavaArgs=true\nJvmArgs={JAVA_OPTIONS[minecraft]} -Dfabric.addMods=@{SHADER_LIST}\n")
     components = {"formatVersion": 1, "components": [
         {"uid": "net.minecraft", "version": minecraft, "important": True},
         {"uid": "net.fabricmc.fabric-loader", "version": loader},
@@ -192,6 +207,8 @@ def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
 
 
 def write_mrpack(path, pack, minecraft, version, loader, mods):
+    # This file cannot set Java options, so a shader mod would load in every start. It comes without shaders.
+    mods = {slug: mod for slug, mod in mods.items() if "folder" not in mod}
     index = {
         "formatVersion": 1,
         "game": "minecraft",

@@ -103,6 +103,7 @@ public final class Benchmark {
 		json.addProperty("width", minecraft.getWindow().getWidth());
 		json.addProperty("height", minecraft.getWindow().getHeight());
 		json.addProperty("sodium", FabricLoader.getInstance().isModLoaded("sodium"));
+		json.addProperty("shaders", Modules.SHADERS.running());
 		json.addProperty("lastWorldLoadSeconds", WorldLoadTimer.lastSeconds());
 		json.addProperty("os", System.getProperty("os.name"));
 		json.addProperty("java", System.getProperty("java.version"));

@@ -18,6 +18,9 @@ claims here until they have been measured against normal Minecraft.
 - Motion blur that lasts equally long at any FPS, a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn, and fewer finished frames wait in line
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
+- Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
+  Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
+  They cost nothing until you turn them on, because the game only loads them after that
 - Faster new-world loading, a short logo fade at the start, background FPS limit, particle reducer
 - Busy servers: works out the sidebar and player list once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
 - Faster drawing: skips the sides of items that face away from you, and does less work for particles and see-through things, without changing how anything looks
@@ -43,9 +46,15 @@ You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlau
 
 It updates itself every time you click Launch. Your worlds, settings and any mods you add are left alone.
 
+For shaders, press Right Shift in the game, click **Shaders** on the Game tab and restart the game. From then on the tile switches
+them right away. If they are off when you close the game, the next start leaves them out completely. With Iris, a right click on the
+tile opens the list of shader packs, and you can get more of them in Prism: select the game, click **Edit** and open **Shader packs**.
+The first time you enter a world, the Nether or the End, Iris needs a moment to prepare the shaders, and the game stands still for that.
+
 If you use the Modrinth App, download the `.mrpack` file and open it there. That one does not update itself, and it
 cannot set Java options. For fewer stutters, add these in the app's Java arguments for that game: `-XX:+UseZGC` on 26.4.1, or
-`-XX:+UseZGC -XX:+ZGenerational` on 1.21.11.
+`-XX:+UseZGC -XX:+ZGenerational` on 1.21.11. It also comes without shaders. For `26.4.1` and
+`1.21.11-sodium` you can add the Iris mod in the app.
 
 ### Why you can trust it
 

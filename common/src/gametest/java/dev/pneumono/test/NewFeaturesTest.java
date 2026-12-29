@@ -1,10 +1,11 @@
 package dev.pneumono.test;
 
-import dev.pneumono.client.Crosshair;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.TextHud;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.CrosshairShape;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -14,11 +15,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.Connection;
+import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
 
@@ -49,10 +57,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer(); var connection = server.connect()) {
 			Chunks.waitFor(connection);
 			toggle(context, server, "sprint", o -> o.keySprint, () -> context.getInput().holdKey(o -> o.keyUp));
+			hungry(context, server);
 			context.getInput().releaseKey(o -> o.keyUp);
 			Modules.SPRINT_TOGGLE.sneak.set(true);
 			toggle(context, server, "sneak", o -> o.keyShift, () -> {});
-			lock(context);
+			lock(context, server);
 		} finally {
 			reset();
 			for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
@@ -70,19 +79,63 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	private static void crosshair(ClientGameTestContext context) {
 		context.takeScreenshot("features-1-crosshair-off");
 		Modules.CROSSHAIR.enabled.set(true);
-		for (Crosshair.Shape shape : Crosshair.Shape.values()) {
+		for (CrosshairShape shape : CrosshairShape.values()) {
 			Modules.CROSSHAIR.shape.set(shape);
 			context.waitTick();
 			context.takeScreenshot("features-1-crosshair-" + shape.name().toLowerCase());
 		}
 		Modules.CROSSHAIR.shape.reset();
+		withoutGap(context);
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("Game");
 		context.takeScreenshot("features-1-menu-game");
 		context.clickScreenButton("Crosshair settings");
 		context.waitTick();
 		context.takeScreenshot("features-1-menu-crosshair");
+		Modules.CROSSHAIR.size.set(24.0);
+		Modules.CROSSHAIR.thickness.set(8.0);
+		Modules.CROSSHAIR.gap.set(16.0);
+		context.getInput().resizeWindow(1280, 720);
+		context.waitTicks(3);
+		context.takeScreenshot("features-1-menu-crosshair-big");
+		context.getInput().resizeWindow(1920, 1080);
+		Modules.CROSSHAIR.shape.set(CrosshairShape.DOT);
+		context.waitTicks(3);
+		context.takeScreenshot("features-1-menu-crosshair-dot");
+		Modules.CROSSHAIR.settings().forEach(Setting::reset);
 		context.setScreen(() -> null);
+		context.waitTicks(3);
+	}
+
+	/** Every pixel of the color must be there. The game sorts what it draws by whole GUI units, which depends on the window. */
+	private static void withoutGap(ClientGameTestContext context) {
+		Modules.CROSSHAIR.gap.set(0.0);
+		for (int[] size : new int[][] {{1280, 720}, {854, 480}, {1920, 1080}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.waitTicks(3);
+			for (int thickness : new int[] {1, 4, 6}) {
+				Modules.CROSSHAIR.thickness.set((double) thickness);
+				context.waitTick();
+				int found = count(context.takeScreenshot("features-1-crosshair-no-gap-" + size[0] + "-" + thickness), 0x50FF78);
+				int expected = CrosshairShape.CROSS.parts(8, thickness, 0, false, true).stream().filter(p -> !p.outline()).mapToInt(p -> (p.x2() - p.x1()) * (p.y2() - p.y1())).sum();
+				check(found == expected, "a crosshair without a gap, " + thickness + " thick, has " + found + " pixels of its color and not " + expected + " at " + size[0] + "x" + size[1]);
+			}
+		}
+		Modules.CROSSHAIR.gap.reset();
+		Modules.CROSSHAIR.thickness.reset();
+	}
+
+	private static int count(Path screenshot, int color) {
+		try {
+			BufferedImage image = ImageIO.read(screenshot.toFile());
+			int count = 0;
+			for (int y = 0; y < image.getHeight(); y++) {
+				for (int x = 0; x < image.getWidth(); x++) if ((image.getRGB(x, y) & 0xFFFFFF) == color) count++;
+			}
+			return count;
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static void items(ClientGameTestContext context, TestSingleplayerContext world) {
@@ -92,11 +145,28 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 				"give @a golden_apple 3", "item replace entity @a weapon.mainhand with cooked_beef 5", "item replace entity @a weapon.offhand with shield")) world.getServer().runCommand(command);
 		context.waitTicks(20);
 		context.takeScreenshot("features-2-food-and-items");
+		world.getServer().runCommand("give @a ender_pearl 112");
+		world.getServer().runCommand("give @a arrow 993");
+		// The game tells the client nothing about this change.
+		world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setSaturation(3.5F));
+		context.waitTicks(20);
+		context.takeScreenshot("features-2-many-items");
+		check(shown(Modules.FOOD).getFirst().equals("Saturation 3.5"), "the food box says " + shown(Modules.FOOD) + " when it is 3.5");
 		List<String> lines = context.computeOnClient(mc -> new ItemStack(Items.COOKED_BEEF)
 				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList());
 		check(lines.contains("+8 food, +12.8 saturation"), "steak says " + lines);
 		check(context.computeOnClient(mc -> new ItemStack(Items.STICK)
 				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).size()) == 1, "a stick has a food line");
+	}
+
+	private static List<String> shown(TextHud box) {
+		try {
+			var field = TextHud.class.getDeclaredField("lines");
+			field.setAccessible(true);
+			return ((List<?>) field.get(box)).stream().map(String::valueOf).toList();
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	/** The window the launcher opens has the least room for the boxes. */
@@ -130,6 +200,9 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		Modules.SIDEBAR_AND_CHAT.left.set(50.0);
 		// Long enough for the name of the held item to fade away.
 		context.waitTicks(60);
+		// The new items unlock recipes, and that pop-up could slide away between the two pictures.
+		context.runOnClient(Overlay::clearPopups);
+		context.waitTicks(3);
 		CrowdTest.compare(context, "sidebar-moved");
 		Modules.CROWDS.enabled.reset();
 		Modules.SIDEBAR_AND_CHAT.left.reset();
@@ -144,6 +217,13 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		Modules.SIDEBAR_AND_CHAT.left.set(50.0);
 		context.waitTick();
 		context.takeScreenshot("features-3-sidebar-big-moved");
+		for (int i = 1; i <= 12; i++) world.getServer().runCommand("scoreboard players set Line" + i + " kills " + (20 + i));
+		Modules.SIDEBAR_AND_CHAT.left.set(300.0);
+		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(10);
+		context.takeScreenshot("features-3-sidebar-15-rows");
+		context.getInput().resizeWindow(1920, 1080);
+		context.waitTicks(3);
 		Modules.SIDEBAR_AND_CHAT.hidden.set(true);
 		context.waitTick();
 		context.takeScreenshot("features-3-sidebar-hidden");
@@ -157,15 +237,17 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			for (int i = 1; i <= add; i++) Game.showMessage("line " + i);
 		});
 		context.waitTick();
-		return context.computeOnClient(mc -> {
-			try {
-				var field = ChatComponent.class.getDeclaredField("allMessages");
-				field.setAccessible(true);
-				return ((List<?>) field.get(Game.chat())).size();
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
-		});
+		return context.computeOnClient(mc -> messages().size());
+	}
+
+	private static List<?> messages() {
+		try {
+			var field = ChatComponent.class.getDeclaredField("allMessages");
+			field.setAccessible(true);
+			return (List<?>) field.get(Game.chat());
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	/** One press starts it, it lasts after the key is let go and through a menu, and the next press ends it. */
@@ -207,15 +289,22 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	}
 
 	/** Pretends that the test server has Hypixel's address. */
-	private static void lock(ClientGameTestContext context) {
+	private static void lock(ClientGameTestContext context, TestDedicatedServerContext server) {
 		Modules.FOOD.enabled.set(true);
 		context.waitTicks(2);
 		check(Modules.FOOD.on(), "food info should work on other servers");
+		context.waitTicks(5);
+		check(shown(Modules.FOOD).getFirst().startsWith("Saturation up to "), "on a server the food box says " + shown(Modules.FOOD));
+		context.takeScreenshot("features-5-food-on-a-server");
 		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");
 		context.waitTicks(3);
 		check(!Modules.FOOD.on() && Modules.FOOD.enabled.get(), "food info should be locked, and stay chosen");
 		check(Modules.CROSSHAIR.lockedBy() == null, "the crosshair should not be locked");
+		check(told(context) == 1, "the lock should say so once");
+		changeLobby(context, server);
+		check(!Modules.FOOD.on(), "food info should stay locked after a change of lobby");
+		check(told(context) == 1, "the lock said so again after a change of lobby");
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("HUD");
 		context.takeScreenshot("features-5-locked");
@@ -228,6 +317,39 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
 		context.waitTicks(2);
 		check(Modules.FOOD.on(), "leaving the server should unlock it");
+	}
+
+	private static int told(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> (int) messages().stream().filter(m -> m.toString().contains("Off while you are on")).count());
+	}
+
+	/** What a network does to move a player to another of its servers. */
+	private static void changeLobby(ClientGameTestContext context, TestDedicatedServerContext server) {
+		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().connection.switchToConfig());
+		context.waitFor(mc -> mc.player == null);
+		context.waitTicks(10);
+		server.runOnServer(s -> {
+			for (Connection connection : s.getConnection().getConnections()) {
+				if (connection.getPacketListener() instanceof ServerConfigurationPacketListenerImpl waiting) waiting.returnToWorld();
+			}
+		});
+		context.waitFor(mc -> mc.player != null && Game.screen() == null);
+		context.waitTicks(10);
+	}
+
+	/** The toggle stays on while the player is too hungry to sprint, but the box must not claim a sprint. */
+	private static void hungry(ClientGameTestContext context, TestDedicatedServerContext server) {
+		Modules.SPRINT_TOGGLE.enabled.set(true);
+		context.getInput().pressKey(o -> o.keySprint);
+		for (int food : new int[] {20, 5}) {
+			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));
+			context.waitTicks(10);
+			check(shown(Modules.SPRINT_STATUS).equals(List.of(food == 5 ? "Too hungry" : "Sprint on")), "the sprint box says " + shown(Modules.SPRINT_STATUS) + " with food " + food);
+		}
+		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(20));
+		context.getInput().pressKey(o -> o.keySprint);
+		context.waitTicks(3);
+		Modules.SPRINT_TOGGLE.enabled.set(false);
 	}
 
 	private static void check(boolean ok, String problem) {

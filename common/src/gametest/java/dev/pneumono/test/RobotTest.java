@@ -96,6 +96,8 @@ public final class RobotTest implements FabricClientGameTest {
 	private static final int ROUND = 40;
 	/** Games from this number on stay out of worlds and use only the client's own screens, which is much faster. */
 	private static final int SCREENS_ONLY = 1000;
+	/** Games from this number on make worlds with random settings, one for every twenty steps. */
+	private static final int WORLDS = 2000, WORLD_STEPS = 20;
 	private static final List<Supplier<Screen>> OWN_SCREENS = List.of(() -> new MenuScreen(null), () -> new HudEditorScreen(null), () -> new HudPresetScreen(null),
 			() -> new FogEditorScreen(null), () -> new TuneScreen(null));
 	/** The last steps before a world closes, without putting anything back. */
@@ -106,6 +108,8 @@ public final class RobotTest implements FabricClientGameTest {
 			InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_BACKSPACE,
 			InputConstants.KEY_DELETE, InputConstants.KEY_HOME, InputConstants.KEY_END, InputConstants.KEY_RSHIFT, InputConstants.KEY_C, InputConstants.KEY_F1,
 			InputConstants.KEY_F3, InputConstants.KEY_F5, InputConstants.KEY_E, InputConstants.KEY_1, InputConstants.KEY_9, InputConstants.KEY_Q, InputConstants.KEY_F};
+	/** Their numbers differ between Minecraft versions. */
+	private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT, MIDDLE = InputConstants.MOUSE_BUTTON_MIDDLE;
 	/** What these keys type. */
 	private static final Map<Integer, Character> TYPED = Map.of(InputConstants.KEY_SPACE, ' ', InputConstants.KEY_C, 'c', InputConstants.KEY_E, 'e',
 			InputConstants.KEY_1, '1', InputConstants.KEY_9, '9', InputConstants.KEY_Q, 'q', InputConstants.KEY_F, 'f', InputConstants.KEY_T, 't');
@@ -209,6 +213,14 @@ public final class RobotTest implements FabricClientGameTest {
 		Random taste = new Random(seed);
 		for (int i = 0; i < DEEDS; i++) never.set(i, taste.nextInt(4) == 0);
 		step = FIRST - 1;
+		if (seed >= WORLDS) {
+			while (step < LAST) {
+				step += WORLD_STEPS;
+				new RobotWorlds(context, new Random(seed * 1_000_003 + step / WORLD_STEPS), this::say).make();
+				check();
+			}
+			return;
+		}
 		if (seed >= SCREENS_ONLY) {
 			while (step < LAST) {
 				Random choice = new Random(-seed * 1_000_003 - ++step);
@@ -336,6 +348,7 @@ public final class RobotTest implements FabricClientGameTest {
 		action.run();
 		Map<String, Object> after = context.computeOnClient(mc -> settings());
 		List<String> changed = after.keySet().stream().filter(key -> !after.get(key).equals(before.get(key))).toList();
+		if (!changed.isEmpty()) PneumonoClient.LOGGER.info("ROBOT {} {} changed {}", seed, step, changed);
 		int most = lastAction.startsWith("type") ? 0 : 1;
 		if (changed.stream().map(key -> key.split("\\.")[0]).distinct().count() <= most) return;
 		boolean undone = after.equals(beforeBigChange);
@@ -498,7 +511,7 @@ public final class RobotTest implements FabricClientGameTest {
 				input.moveCursor(x, y);
 			}
 			case 10 -> {
-				int button = random.nextInt(3), ticks = 1 + random.nextInt(20);
+				int button = new int[] {LEFT, RIGHT, MIDDLE}[random.nextInt(3)], ticks = 1 + random.nextInt(20);
 				say("hold mouse button " + button + " for " + ticks);
 				input.holdMouseFor(button, ticks);
 			}
@@ -552,7 +565,7 @@ public final class RobotTest implements FabricClientGameTest {
 				command("item replace entity @a weapon.mainhand with " + any(BuiltInRegistries.ITEM));
 				int ticks = 1 + random.nextInt(40);
 				say("use it for " + ticks);
-				input.holdMouseFor(InputConstants.MOUSE_BUTTON_RIGHT, ticks);
+				input.holdMouseFor(RIGHT, ticks);
 			}
 		}
 	}
@@ -573,7 +586,7 @@ public final class RobotTest implements FabricClientGameTest {
 		say("click " + (int) at[0] + ", " + (int) at[1] + " on " + screen.getClass().getSimpleName());
 		input.setCursorPos(at[0], at[1]);
 		context.waitTick();
-		input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		input.pressMouse(LEFT);
 	}
 
 	private void clientScreen(Screen screen) {
@@ -581,8 +594,8 @@ public final class RobotTest implements FabricClientGameTest {
 			case 0, 1, 2, 3 -> clickSomething(screen, false);
 			case 4, 5 -> {
 				double[] at = somewhere();
-				int button = random.nextInt(3) / 2;
-				say("click " + (int) at[0] + ", " + (int) at[1] + " with button " + button);
+				int button = random.nextInt(3) < 2 ? LEFT : RIGHT;
+				say("click " + (int) at[0] + ", " + (int) at[1] + " with the " + (button == LEFT ? "left" : "right") + " button");
 				input.setCursorPos(at[0], at[1]);
 				input.pressMouse(button);
 			}
@@ -590,13 +603,13 @@ public final class RobotTest implements FabricClientGameTest {
 				double[] from = somewhere(), to = somewhere();
 				say("drag from " + (int) from[0] + ", " + (int) from[1] + " to " + (int) to[0] + ", " + (int) to[1]);
 				input.setCursorPos(from[0], from[1]);
-				input.holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				input.holdMouse(LEFT);
 				context.waitTick();
 				input.setCursorPos((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
 				context.waitTick();
 				input.setCursorPos(to[0], to[1]);
 				context.waitTick();
-				input.releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				input.releaseMouse(LEFT);
 			}
 			case 8 -> {
 				double[] at = somewhere();
@@ -627,7 +640,7 @@ public final class RobotTest implements FabricClientGameTest {
 			double[] at = somewhere();
 			say("click " + (int) at[0] + ", " + (int) at[1] + " on " + screen.getClass().getSimpleName());
 			input.setCursorPos(at[0], at[1]);
-			input.pressMouse(random.nextInt(2));
+			input.pressMouse(random.nextInt(2) == 0 ? LEFT : RIGHT);
 		} else {
 			clickSomething(screen, true);
 		}
@@ -653,7 +666,7 @@ public final class RobotTest implements FabricClientGameTest {
 
 	/** Clicks a random button or box. */
 	private void clickSomething(Screen screen, boolean onlySafe) {
-		int which = random.nextInt(1 << 20), button = random.nextInt(5) / 4;
+		int which = random.nextInt(1 << 20), button = random.nextInt(5) < 4 ? LEFT : RIGHT;
 		double fx = random.nextDouble(), fy = random.nextDouble();
 		Object[] target = context.computeOnClient(mc -> {
 			List<AbstractWidget> widgets = widgets(screen).stream().filter(w -> !onlySafe || safe(screen, w)).toList();
@@ -667,7 +680,7 @@ public final class RobotTest implements FabricClientGameTest {
 			input.pressKey(InputConstants.KEY_ESCAPE);
 			return;
 		}
-		say("click \"" + target[0] + "\" on " + screen.getClass().getSimpleName() + " with button " + button);
+		say("click \"" + target[0] + "\" on " + screen.getClass().getSimpleName() + " with the " + (button == LEFT ? "left" : "right") + " button");
 		input.setCursorPos((double) target[1], (double) target[2]);
 		context.waitTick();
 		input.pressMouse(button);
@@ -833,6 +846,9 @@ public final class RobotTest implements FabricClientGameTest {
 		for (String command : new String[] {"tick unfreeze", "tick rate 20", "gamemode survival @a", "gamemode creative @a", "effect clear @a", "clear @a", "weather clear", "time set noon",
 				"scoreboard objectives remove robot", "team remove robot", "bossbar remove pneumono:robot", "title @a clear",
 				"worldborder set 59999968", "dialog clear @a", "ride @p dismount"}) server.runCommand(command);
+		// The player may just have died from a fall.
+		context.waitTicks(3);
+		closeScreens();
 		// More than once, because a portal may still have the player, and animals in the room push.
 		for (int i = 0; i < 3; i++) {
 			server.runCommand("execute in minecraft:overworld run tp @a 8.5 250 5.5 0 0");

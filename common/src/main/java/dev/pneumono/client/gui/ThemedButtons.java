@@ -43,7 +43,8 @@ public final class ThemedButtons {
 		boolean lit = button.active && (hovered || button.isFocused());
 		draw.fill(x, y, right, bottom, lit ? theme.accent : button.active ? theme.hover : theme.panel);
 		draw.fill(x, bottom - 1, right, bottom, lit ? theme.lavaCool : button.active ? theme.dim : theme.hover);
-		Component label = button.getMessage();
+		// The game makes the text of a switched-off button gray itself, which does not go with every theme.
+		Component label = button.active ? button.getMessage() : Component.literal(button.getMessage().getString());
 		int width = draw.textWidth(label);
 		int color = lit ? theme.onAccent : button.active ? theme.text : theme.dim;
 		int textY = y + (button.getHeight() - 8) / 2;

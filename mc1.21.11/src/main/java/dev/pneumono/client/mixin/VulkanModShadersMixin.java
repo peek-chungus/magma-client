@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.ShaderSource;
 import dev.pneumono.client.PneumonoClient;
+import net.fabricmc.loader.api.FabricLoader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -70,7 +72,24 @@ abstract class VulkanModShadersMixin {
 		Object old = PneumonoClient.BASELINE ? null : pneumono$call(pipeline, "getPipeline");
 		set.call(pipeline, compiled);
 		// VulkanMod waits until no frame uses it any more
-		if (old != null) pneumono$call(old, "scheduleCleanUp");
+		if (old != null && pneumono$replaceInBeryl(pipeline, compiled)) pneumono$call(old, "scheduleCleanUp");
+	}
+
+	/**
+	 * Beryl draws the world with pipelines of its own, and after every frame it puts back the ones it remembers, so it must not
+	 * remember an old one. Returns whether the old one can go.
+	 */
+	@Unique
+	private static boolean pneumono$replaceInBeryl(Object pipeline, Object compiled) {
+		if (!FabricLoader.getInstance().isModLoaded("beryl")) return true;
+		try {
+			Field remembered = pipeline.getClass().getDeclaredField("storedPipeline");
+			remembered.setAccessible(true);
+			if (remembered.get(pipeline) != null) remembered.set(pipeline, compiled);
+			return true;
+		} catch (ReflectiveOperationException e) {
+			return false; // Another version, which may still need the old one.
+		}
 	}
 
 	/** By name, because VulkanMod is not there when this compiles. */

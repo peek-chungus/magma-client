@@ -7,9 +7,12 @@ import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.TitleBase;
 import dev.pneumono.core.Theme;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -51,10 +54,27 @@ public final class ClientTitleScreen extends TitleBase {
 		return screen;
 	}
 
-	/** The game's own title screen gets a way to the settings too, or turning this one off could not be undone from there. */
+	/**
+	 * The game's own title screen gets a way to the settings too, or turning this one off could not be undone from there. So
+	 * does the pause menu, for players who do not know the key.
+	 */
 	public static void addSettingsButton(Screen screen) {
-		if (screen.getClass() != TitleScreen.class) return;
-		Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
+		if (screen.getClass() == TitleScreen.class) Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
+		else if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) addAboveLast(pause);
+	}
+
+	/** Takes the place of the button that leaves the world and moves that one down, so it stays the last. */
+	private static void addAboveLast(PauseScreen screen) {
+		Button last = null;
+		for (GuiEventListener child : screen.children()) {
+			if (child instanceof Button button && (last == null || button.getY() > last.getY())) last = button;
+		}
+		if (last == null || last.getBottom() + 4 + last.getHeight() > screen.height) return;
+		Button.Builder settings = settingsButton(screen).bounds(last.getX(), last.getY(), last.getWidth(), last.getHeight());
+		KeyMapping key = PneumonoClient.MENU_KEY;
+		if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.empty().append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
+		Game.addWidget(screen, settings.build());
+		last.setY(last.getBottom() + 4);
 	}
 
 	private static Button.Builder settingsButton(Screen parent) {
@@ -101,13 +121,13 @@ public final class ClientTitleScreen extends TitleBase {
 		}
 		left = Math.max(12, width / 20);
 		wordTop = Math.max(4, (room - wordHeight() - 10 - rows * row) / 2);
-		int top = wordTop + wordHeight() + 10;
+		int top = wordTop + wordHeight() + 10, column = Math.min(COLUMN, (width - left - 7) / 2);
 		for (int i = 0; i < grid.size(); i++) {
 			boolean alone = i == grid.size() - 1 && i % 2 == 0;
 			Button button = grid.get(i);
-			button.setX(left + i % 2 * (COLUMN + 3));
+			button.setX(left + i % 2 * (column + 3));
 			button.setY(top + i / 2 * row);
-			button.setSize(alone ? COLUMN * 2 + 3 : COLUMN, row - 3);
+			button.setSize(alone ? column * 2 + 3 : column, row - 3);
 		}
 		swatchLeft = left + font.width(PneumonoClient.MINECRAFT) + 10;
 	}
@@ -132,7 +152,7 @@ public final class ClientTitleScreen extends TitleBase {
 		draw.pop();
 
 		int footer = height - 11;
-		draw.plainText(PneumonoClient.MINECRAFT, left, footer, 0xFFFFFFFF);
+		if (fits(swatchLeft - 6)) draw.plainText(PneumonoClient.MINECRAFT, left, footer, 0xFFFFFFFF);
 		if (!swatchesFit()) return;
 		Theme hovered = swatchAt(mouseX, mouseY);
 		for (Theme t : Theme.values()) {
@@ -154,8 +174,13 @@ public final class ClientTitleScreen extends TitleBase {
 
 	/** On a narrow window the copyright line needs the space. The theme can still be picked in the client settings. */
 	private boolean swatchesFit() {
+		return fits(swatchLeft + Theme.values().length * (SWATCH + 4) + 6);
+	}
+
+	/** Whether the copyright line leaves this much of the bottom row free. */
+	private boolean fits(int right) {
 		for (GuiEventListener child : children()) {
-			if (child instanceof PlainTextButton line && line.getX() < swatchLeft + Theme.values().length * (SWATCH + 4) + 6) return false;
+			if (child instanceof PlainTextButton line && line.getX() < right) return false;
 		}
 		return true;
 	}

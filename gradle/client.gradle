@@ -66,11 +66,21 @@ jar {
 // -Probot=1,2,3 lets a robot play instead, one game per seed. -ProbotSteps=200 is how long, and 180-200 plays only those steps.
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 	property 'pneumono.askToTune', 'false'
-	if (project.hasProperty('extraMods')) property 'fabric.addMods', project.property('extraMods')
+	// The second part is how our install packs load the shader mod.
+	property 'fabric.addMods', [project.findProperty('extraMods'), '@config/pneumono-shader-mod.txt'].findAll().join(File.pathSeparator)
 	if (project.hasProperty('worldLoadSeeds')) property 'pneumono.worldLoadSeeds', project.property('worldLoadSeeds')
 	if (project.hasProperty('firstWorld')) property 'pneumono.firstWorld', project.property('firstWorld')
 	if (project.hasProperty('robot')) property 'pneumono.robot', project.property('robot')
 	if (project.hasProperty('robotSteps')) property 'pneumono.robotSteps', project.property('robotSteps')
 	if (project.hasProperty('robotControl')) property 'pneumono.robotControl', 'true'
 	if (project.hasProperty('worldLoadControl')) property 'pneumono.worldLoadControl', 'true'
+}
+
+// Stands in for a shader mod that is there but not loaded. It stays an empty file, because no test starts the game twice.
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+	def folder = file('build/run/clientGameTest/shader-mod')
+	doFirst {
+		folder.mkdirs()
+		new File(folder, 'waiting.jar').createNewFile()
+	}
 }

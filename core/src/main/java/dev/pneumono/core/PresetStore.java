@@ -83,14 +83,14 @@ public final class PresetStore {
 
 	/** Whether there is a layout to go back to that differs from this one. */
 	public boolean canUndo(HudPreset now) {
-		return undo.stream().anyMatch(p -> !p.equals(now));
+		return undo.stream().anyMatch(p -> p.changes(now));
 	}
 
 	/** Takes back the newest remembered layout that differs from this one, or null when there is none. */
 	public HudPreset undo(HudPreset now) throws IOException {
 		if (!canUndo(now)) return null;
 		HudPreset back = undo.removeFirst();
-		while (back.equals(now)) back = undo.removeFirst();
+		while (!back.changes(now)) back = undo.removeFirst();
 		save();
 		return back;
 	}

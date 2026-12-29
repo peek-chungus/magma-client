@@ -8,6 +8,7 @@ import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,6 +23,10 @@ public final class HudEditorScreen extends ClientScreen {
 	private HudItem dragging;
 	private double grabX;
 	private double grabY;
+	/** What the wheel resizes. A box that gets smaller can slip away from under the mouse, so it stays the one until the mouse moves. */
+	private HudItem resizing;
+	private double wheelX;
+	private double wheelY;
 
 	public HudEditorScreen(Screen parent) {
 		super(Component.literal("Edit HUD"), parent);
@@ -49,7 +54,7 @@ public final class HudEditorScreen extends ClientScreen {
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
 		draw.centeredText("Drag to move, scroll to resize, right-click to reset", width / 2, height / 2 - 24, 0xFFFFFFFF);
 		if (Modules.HUD.stream().noneMatch(item -> item.on() && item.hasTile())) draw.centeredText("Turn on some HUD features first", width / 2, height / 2 - 38, 0xFFFFAB91);
-		for (HudItem item : Modules.HUD) if (item.on()) HudRenderer.drawItem(draw, item, true);
+		HudRenderer.OWN.draw(draw, width, height, true);
 	}
 
 	/** Outlines go over the buttons, so a box that lies under one can still be found. */
@@ -58,20 +63,16 @@ public final class HudEditorScreen extends ClientScreen {
 		Theme theme = Theme.current();
 		HudItem hovered = dragging != null ? dragging : at(mouseX, mouseY);
 		for (HudItem item : Modules.HUD) {
-			if (!item.on() || item.width() == 0) continue;
-			draw.outline(HudRenderer.x(width, height, item) - 1, HudRenderer.y(width, height, item) - 1, HudRenderer.scaledWidth(item) + 2, HudRenderer.scaledHeight(item) + 2,
-					item == hovered ? theme.accent : 0x80FFFFFF);
+			HudLayout.Box box = HudRenderer.OWN.box(item);
+			if (box.shown()) draw.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, item == hovered ? theme.accent : 0x80FFFFFF);
 		}
 	}
 
 	private HudItem at(double x, double y) {
 		List<HudItem> items = Modules.HUD;
 		for (int i = items.size() - 1; i >= 0; i--) {
-			HudItem item = items.get(i);
-			if (!item.on()) continue;
-			int left = HudRenderer.x(width, height, item);
-			int top = HudRenderer.y(width, height, item);
-			if (x >= left && y >= top && x < left + HudRenderer.scaledWidth(item) && y < top + HudRenderer.scaledHeight(item)) return item;
+			HudLayout.Box box = HudRenderer.OWN.box(items.get(i));
+			if (box.shown() && x >= box.x() && y >= box.y() && x < box.x() + box.width() && y < box.y() + box.height()) return items.get(i);
 		}
 		return null;
 	}
@@ -87,8 +88,8 @@ public final class HudEditorScreen extends ClientScreen {
 			item.scale.reset();
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			dragging = item;
-			grabX = event.x() - HudRenderer.x(width, height, item);
-			grabY = event.y() - HudRenderer.y(width, height, item);
+			grabX = event.x() - HudRenderer.OWN.box(item).x();
+			grabY = event.y() - HudRenderer.OWN.box(item).y();
 		}
 		return true;
 	}
@@ -96,8 +97,7 @@ public final class HudEditorScreen extends ClientScreen {
 	@Override
 	protected boolean dragged(MouseButtonEvent event, double dx, double dy) {
 		if (dragging == null) return super.dragged(event, dx, dy);
-		dragging.position.moveTo((int) (event.x() - grabX), (int) (event.y() - grabY), width, height,
-				HudRenderer.scaledWidth(dragging), HudRenderer.scaledHeight(dragging), SNAP);
+		HudRenderer.OWN.drag(dragging, (int) (event.x() - grabX), (int) (event.y() - grabY), width, height, SNAP);
 		return true;
 	}
 
@@ -109,9 +109,11 @@ public final class HudEditorScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		HudItem item = at(x, y);
-		if (item == null) return false;
-		item.scale.set(item.scale.get() + Math.signum(scrollY) * 0.1);
+		if (x != wheelX || y != wheelY) resizing = at(x, y);
+		wheelX = x;
+		wheelY = y;
+		if (resizing == null) return false;
+		resizing.scale.set(resizing.scale.get() + Math.signum(scrollY) * 0.1);
 		return true;
 	}
 

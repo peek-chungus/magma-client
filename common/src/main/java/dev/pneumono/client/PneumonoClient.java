@@ -58,12 +58,15 @@ public final class PneumonoClient implements ClientModInitializer {
 			EarlyWorld.tick();
 			Modules.SERVER_LOCK.tick(minecraft);
 			AutoTune.tick();
+			Modules.SHADERS.tick();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null) Game.setScreen(new MenuScreen(null));
 			}
 		});
+		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop(minecraft);
+			Modules.SHADERS.gameStops();
 			save();
 		});
 	}
