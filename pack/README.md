@@ -73,7 +73,8 @@ Its version is pinned in `build_pack.py`, and it is told not to update itself.
 It takes about two seconds even if nothing changed, so Prism does not run it before every start. It runs the small program in
 [`../updater`](../updater), which only starts packwiz-installer if there is something to do. And so that no start has to wait
 for the internet either, the client looks at `pack.toml` while the game runs and leaves a note for the next start in
-`.pneumono/newest-pack.txt`. Without that note, for example because the client crashed, packwiz-installer runs.
+`.pneumono/newest-pack.txt`. Without that note, for example because the client crashed, the program looks there itself. If that
+fails, the game starts with what is installed, because packwiz-installer would end with an error and Prism would not start it.
 
 That program also looks after Java's class archive, which makes every start but the first one faster. The Java options name the
 archive, so Java opens it before the client can check anything. If the last game that used it ended badly, the program deletes

@@ -2,12 +2,17 @@ package dev.pneumono.updater;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigInteger;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +28,7 @@ public final class Updater {
 	private static final String NOTE = ".pneumono/newest-pack.txt";
 	/** Java's class archive and the files next to it, see ClassArchive in the client. */
 	private static final String ARCHIVE = ".pneumono/classes.jsa", IN_USE = ".pneumono/classes.in-use", FAILED = ".pneumono/classes.failed";
+	private static final int TIMEOUT_MILLIS = 10_000;
 	private static final Pattern PACK = Pattern.compile("\"packFileHash\":\\{\"type\":\"sha256\",\"value\":\"([0-9a-f]{64})\"}");
 	private static final Pattern FILE = Pattern.compile("\"cachedLocation\":\"((?:[^\"\\\\]|\\\\.)*)\"");
 	private static final Pattern ESCAPED = Pattern.compile("\\\\(?:u([0-9a-f]{4})|(.))");
@@ -75,7 +81,7 @@ public final class Updater {
 		try {
 			String installed = Files.readString(game.resolve(INSTALLED));
 			Matcher version = PACK.matcher(installed);
-			if (!version.find() || !version.group(1).equals(newest(game, pack))) return false;
+			if (!version.find() || !version.group(1).equals(newest(game, pack, version.group(1)))) return false;
 			for (Matcher file = FILE.matcher(installed); file.find(); ) if (!Files.exists(game.resolve(plain(file.group(1))))) return false;
 			return true;
 		} catch (IOException | RuntimeException e) {
@@ -85,16 +91,27 @@ public final class Updater {
 	}
 
 	/**
-	 * The checksum of the newest pack.toml. If that is on a website, no start waits for it: the client looks there while the
-	 * player plays, and leaves a note for the next start.
+	 * The checksum of the newest pack.toml. If that is on a website, starts don't have to wait for it: the client looks there
+	 * while the player plays, and leaves a note for the next start. Only without a note, or if it says that there is a new
+	 * version, this looks there itself. If that fails, packwiz-installer would fail too and Prism would not start the game, but
+	 * what is installed works without the internet.
 	 */
-	private static String newest(Path game, String pack) throws IOException {
+	private static String newest(Path game, String pack, String installed) throws IOException {
 		if (!pack.startsWith("http")) return checksum(Files.readAllBytes(game.resolve(pack)));
 		Path note = game.resolve(NOTE);
-		String newest = Files.readString(note);
+		boolean same = Files.exists(note) && Arrays.equals(Files.readAllBytes(note), installed.getBytes(StandardCharsets.UTF_8));
 		// It is good for one start. If the client never gets to leave another one, perhaps an update can repair it.
-		Files.delete(note);
-		return newest;
+		Files.deleteIfExists(note);
+		if (same) return installed;
+		HttpURLConnection connection = (HttpURLConnection) URI.create(pack).toURL().openConnection();
+		connection.setConnectTimeout(TIMEOUT_MILLIS);
+		connection.setReadTimeout(TIMEOUT_MILLIS);
+		try (InputStream in = connection.getInputStream()) {
+			return checksum(in.readAllBytes());
+		} catch (IOException e) {
+			System.out.println("Could not look for an update: " + e);
+			return installed;
+		}
 	}
 
 	/** Names in JSON have some characters written in another way. */
