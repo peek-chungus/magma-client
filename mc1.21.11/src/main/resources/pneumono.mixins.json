@@ -24,6 +24,7 @@
 		"CrosshairMixin",
 		"DeltaTrackerTimerMixin",
 		"DimensionDataStorageMixin",
+		"DownloadedPackSourceMixin",
 		"FolderRepositorySourceMixin",
 		"FramerateLimitTrackerMixin",
 		"GameRendererMixin",
@@ -106,11 +107,14 @@
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin",
 		"vulkan.CloudRendererMixin",
+		"vulkan.DrawParametersMixin",
+		"vulkan.GpuDeviceMixin",
 		"vulkan.GraphicsPipelineMixin",
 		"vulkan.PipelineStateMixin",
 		"vulkan.PostPassMixin",
 		"vulkan.RendererMixin",
-		"vulkan.SectionGraphMixin"
+		"vulkan.SectionGraphMixin",
+		"vulkan.WorldRendererMixin"
 	],
 	"injectors": {"defaultRequire": 1}
 }
