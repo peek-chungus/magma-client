@@ -1,7 +1,7 @@
 package dev.pneumono.client.vulkan;
 
 import dev.pneumono.client.InputDelay;
-import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.core.Watcher;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -41,9 +41,12 @@ public final class VulkanScreen implements InputDelay.Screen {
 
 	private VulkanScreen() {}
 
-	/** Turns on what tells when a picture is on the screen, if the graphics card has that. */
+	/**
+	 * Turns on what tells when a picture is on the screen, if the graphics card has that. Also with the feature off, because the player may
+	 * turn it on later, and this is the only time when the game can ask for it. As long as it is off, nothing uses this.
+	 */
 	public static int createDevice(VkPhysicalDevice card, VkDeviceCreateInfo wanted, IntSupplier create) {
-		tells = Modules.LOW_LATENCY.on() && has(card);
+		tells = !PneumonoClient.BASELINE && has(card);
 		if (!tells) return create.getAsInt();
 		PointerBuffer old = wanted.ppEnabledExtensionNames();
 		int count = old == null ? 0 : old.remaining();

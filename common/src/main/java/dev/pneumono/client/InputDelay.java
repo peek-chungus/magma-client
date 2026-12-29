@@ -71,7 +71,7 @@ public final class InputDelay {
 		if (screen != null) screen.waitForPlace();
 		waitedBefore = waited;
 		long now = System.nanoTime();
-		boolean plan = screen != null && Modules.LOW_LATENCY.on() && Minecraft.getInstance().options.enableVsync().get();
+		boolean plan = screen != null && Modules.LOW_LATENCY.on() && vsync();
 		if (plan && (!planning || !PLAN.on() && now - nextLook > 0)) {
 			nextLook = now + 2_000_000_000;
 			float current = screen.refreshRate();
@@ -84,6 +84,11 @@ public final class InputDelay {
 		if (!planning) return false;
 		screen.look();
 		return sleepUntil(PLAN.begin(picture, now, held));
+	}
+
+	/** A benchmark runs without VSync, whatever the player has set. */
+	private static boolean vsync() {
+		return Minecraft.getInstance().options.enableVsync().get() && !Benchmark.running();
 	}
 
 	/** An FPS limit made the game wait this long. */
@@ -116,7 +121,7 @@ public final class InputDelay {
 		if (planning) {
 			screen.look();
 			if (sleepUntil(PLAN.mouse(System.nanoTime(), waited - waitedBefore, playing))) screen.look();
-		} else if (playing && !Minecraft.getInstance().options.enableVsync().get()) {
+		} else if (playing && !vsync()) {
 			sleepUntil(ready + START.next(inLine, Frames.length()));
 		}
 		waited = inLine = 0;
