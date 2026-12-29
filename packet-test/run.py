@@ -11,7 +11,7 @@ modded client. setup.py writes these files. --server takes "main",
 "classpath" and "mods", for a server with an anticheat.
 """
 import argparse, hashlib, http.server, io, json, math, os, pathlib, shutil, signal, struct, subprocess, tempfile, threading, time, uuid, zipfile
-from recorder import BREAKS, Recorder
+from recorder import BREAKS, Recorder, varint
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--mc", required=True); ap.add_argument("--packets", required=True)
@@ -22,11 +22,14 @@ ap.add_argument("--fps", type=int, default=60, help="frame rate limit of the gam
 ap.add_argument("--size", default="480x270", help="window size; small is fast without a graphics card")
 ap.add_argument("--freeze", nargs="*", type=int, default=[], metavar="MS", help="also stop the game this long while walking")
 ap.add_argument("--ping", type=int, default=0, metavar="MS", help="how far away the server seems to be")
+ap.add_argument("--wait", type=int, default=0, metavar="S", help="how long the server takes to answer at first, so that the game has settled before it joins")
 ap.add_argument("--unfocused", action="store_true", help="also spend 30 seconds with the window in the background, being dropped from 6 blocks up every 5 seconds")
 ap.add_argument("--toggle", action="store_true", help="also play with the sprint and sneak keys set to Toggle")
 ap.add_argument("--more", action="store_true", help="also swim, climb, fly, ride, bridge, get hit, use a chest, visit the End and be moved to another server")
-ap.add_argument("--pack", action="store_true", help="the server has its own resource pack, which the player accepts while joining")
+ap.add_argument("--rare", action="store_true", help="also ride a horse and a minecart, get blown and pushed around, climb, throw, sleep, die, write a sign and use the creative inventory")
+ap.add_argument("--pack", action="store_true", help="the server has its own resource pack, which the player accepts while joining, and sends another one while they walk")
 ap.add_argument("--crowd", action="store_true", help="also fight between dropped items, item displays, stained glass and thousands of particles")
+ap.add_argument("--mobs", action="store_true", help="also use items on every kind of mob that thinks with a brain")
 ap.add_argument("--duel", action="store_true", help="also fight a player-like target that runs around the player")
 ap.add_argument("--zoom", action="store_true", help="also look around while holding C, our zoom key")
 ap.add_argument("--break", dest="fault", choices=BREAKS, help="damage the packets on purpose, to test the checks")
@@ -54,12 +57,19 @@ elif os.cpu_count() >= 4:
 procs = []
 
 
-def wait(what, test, limit=120):
+def give_up(why):
+    """Ends the run and shows how both logs end, because nobody can look into them on GitHub."""
+    for log in sorted(work.glob("*.log")):
+        print(f"--- the end of {log.name}:", *log.read_text(errors="replace").splitlines()[-12:], sep="\n")
+    raise SystemExit(f"{why}; logs in {work}")
+
+
+def wait(what, test, limit=180):   # enough for a slow machine that plays two games
     end = time.time() + limit
     while time.time() < end:
         if test(): return
         time.sleep(.1)
-    raise SystemExit(f"timed out waiting for {what}; logs in {work}")
+    give_up(f"timed out waiting for {what}")
 
 
 def x(*args):
@@ -67,7 +77,7 @@ def x(*args):
 
 
 def resource_pack():
-    """Offers a tiny resource pack for download on this machine, and returns the settings that make the server send it."""
+    """Offers a tiny resource pack for download on this machine. Returns where, and its checksum."""
     number = json.load(open(mc / "client-version.json"))["pack_version"]["resource_major"]
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:
@@ -80,10 +90,11 @@ def resource_pack():
         def log_message(self, *args): pass
     web = http.server.ThreadingHTTPServer(("127.0.0.1", 28000 + a.slot), Download)
     threading.Thread(target=web.serve_forever, daemon=True).start()
-    return (f"resource-pack=http\\://127.0.0.1\\:{28000 + a.slot}/pack.zip\nresource-pack-id={uuid.UUID(int=1)}\n"
-            f"resource-pack-sha1={hashlib.sha1(data).hexdigest()}\nrequire-resource-pack=true\n")
+    return f"http://127.0.0.1:{28000 + a.slot}/pack.zip", hashlib.sha1(data).hexdigest()
 
 
+pack, pack_hash = resource_pack() if a.pack else ("", "")
+pack_setting = pack.replace(":", "\\:")
 (srv / "eula.txt").write_text("eula=true\n")
 (srv / "server.properties").write_text(f"""server-port={port}
 server-ip=127.0.0.1
@@ -99,7 +110,11 @@ spawn-protection=0
 view-distance=4
 simulation-distance=4
 accepts-transfers=true
-""" + (resource_pack() if a.pack else ""))
+require-resource-pack=true
+resource-pack-id={uuid.UUID(int=1)}
+resource-pack={pack_setting}
+resource-pack-sha1={pack_hash}
+""")
 try:
     java_server = [java, "-Xmx2G", "-DMC_DEBUG_ENABLED", "-DMC_DEBUG_DEV_COMMANDS"]   # for its /debugconfig command
     cmd = [*java_server, "-jar", str(mc / "server.jar"), "nogui"]
@@ -118,8 +133,8 @@ try:
     procs.append(subprocess.Popen(["Xvfb", display, "-screen", "0", "854x480x24", "+extension", "GLX"],
                                   stderr=subprocess.DEVNULL))
     wait("server", lambda: "Done (" in slog() or server.poll() is not None)
-    if server.poll() is not None: raise SystemExit(f"server stopped; logs in {work}")
-    rec = Recorder(front, port, a.packets, a.fault, a.ping)
+    if server.poll() is not None: give_up("server stopped")
+    rec = Recorder(front, port, a.packets, a.fault, a.ping, a.wait)
     alert_times = []   # to the millisecond, which the server's log does not give
     target = []        # when and where the server put the target of --duel
     def watch():
@@ -173,18 +188,18 @@ rawMouseInput:true
     procs.append(client)
     try:
         if a.pack:
-            wait("the resource pack", lambda: rec.count("resource_pack_push", "clientbound") or client.poll() is not None, 60)
+            wait("the resource pack", lambda: rec.count("resource_pack_push", "clientbound") or client.poll() is not None, 180 + a.wait)
             for _ in range(10):
                 time.sleep(1.5)
                 if rec.count("resource_pack") or client.poll() is not None: break
                 x("key", "Tab"); time.sleep(.2); x("key", "Return")   # "Proceed" is the first button
-        wait("client to join", lambda: rec.count("player_loaded") or rec.count("login_disconnect", "clientbound") or client.poll() is not None, 60)
+        wait("client to join", lambda: rec.count("player_loaded") or rec.count("login_disconnect", "clientbound") or client.poll() is not None, 180 + a.wait)
     except SystemExit:
         rec.save(a.out + ".failed", {"version": vid, "finished": False})
         subprocess.run(["import", "-window", "root", a.out + ".failed.png"], env=env)
         raise
     if client.poll() is not None:
-        raise SystemExit(f"client stopped; logs in {work}")
+        give_up("client stopped")
     x("mousemove", *(int(n) // 2 for n in a.size.split("x")))
     time.sleep(3)
 
@@ -243,17 +258,19 @@ rawMouseInput:true
     offline_id = uuid.UUID(bytes=hashlib.md5(b"OfflinePlayer:Tester").digest(), version=3)   # as the server calls the player
     def output(*args): return subprocess.run([str(v) for v in args], env=env, check=True, capture_output=True, text=True).stdout
     def window(): return output("xdotool", "getwindowfocus").strip()
+    def point(width, height, dx, dy):
+        """Points at a spot in an open menu of this size, counted from its corner."""
+        size = dict(l.split("=") for l in output("xdotool", "getwindowgeometry", "--shell", window()).split())   # 26.4.1 makes small windows taller
+        x("mousemove", "--window", window(), (int(size["WIDTH"]) - width) // 2 + dx, (int(size["HEIGHT"]) - height) // 2 + dy); time.sleep(.15)
     def slot(i):
         """Points at a slot of an open chest: 0 to 26 are the chest's, 100 to 108 the player's hotbar."""
-        size = dict(l.split("=") for l in output("xdotool", "getwindowgeometry", "--shell", window()).split())   # 26.4.1 makes small windows taller
-        left, top = (int(size["WIDTH"]) - 176) // 2, (int(size["HEIGHT"]) - 168) // 2
         row, col = (0, i - 100) if i >= 100 else divmod(i, 9)
-        x("mousemove", "--window", window(), left + 16 + 18 * col, top + (151 if i >= 100 else 26 + 18 * row)); time.sleep(.15)
+        point(176, 168, 16 + 18 * col, 151 if i >= 100 else 26 + 18 * row)
     def away_and_back(*commands):
         """Has the server send the player away, and waits until the game has loaded the world again."""
         before = rec.count("player_loaded")
         for c in commands: say(c); time.sleep(1)
-        wait("the player to come back", lambda: rec.count("player_loaded") > before or client.poll() is not None, 60)
+        wait("the player to come back", lambda: rec.count("player_loaded") > before or client.poll() is not None)
         time.sleep(1); hold("w", t=.7)
     if a.more:
         built = [
@@ -292,6 +309,53 @@ rawMouseInput:true
             # The two ways in which a big server moves players between its lobby and its games
             "switch_server": lambda: away_and_back("debugconfig config Tester", f"debugconfig unconfig {offline_id}"),
             "transfer": lambda: away_and_back(f"transfer 127.0.0.1 {front} Tester"),
+        }
+    if a.rare:
+        built += [
+            "fill 18 -63 0 22 -61 30 water", "fill 38 -60 0 40 -59 10 stone", "fill 39 -60 1 39 -59 9 air", "setblock 39 -60 1 water",   # flows away from the player
+            "fill 43 -60 0 45 -53 2 glass", "fill 44 -60 1 44 -53 1 water", "setblock 44 -61 1 soul_sand",   # and one that flows up
+            "fill 48 -60 4 50 -60 4 oak_stairs[facing=south]", "fill 48 -60 5 50 -60 7 stone", "fill 48 -59 5 50 -59 5 oak_stairs[facing=south]", "fill 48 -59 6 50 -59 7 stone",
+            "fill 48 -59 14 50 -59 18 stone_slab[type=top]",   # too low to stand
+            "fill 52 -60 3 54 -60 4 sweet_berry_bush[age=1]", "fill 52 -61 6 54 -61 7 powder_snow", "fill 53 -60 12 53 -55 12 scaffolding",
+            "fill 60 -61 0 60 -61 14 redstone_block", "fill 60 -60 0 60 -60 14 powered_rail[shape=north_south]",
+            "setblock 36 -60 20 piston[facing=east]", "setblock 34 -60 -6 red_bed[facing=south,part=head]", "setblock 34 -60 -7 red_bed[facing=south,part=foot]",
+        ]
+        def give(slot, item): say(f"item replace entity Tester hotbar.{slot - 1} with {item}"); x("key", slot); time.sleep(.3)
+        def ride(mob, act):
+            say(f"summon {mob}"); time.sleep(.5); say("ride Tester mount @e[tag=ride,limit=1]"); time.sleep(.5)
+            act(); hold("shift", t=.2); time.sleep(.3); say("kill @e[tag=ride]")
+        def blow(): say("execute at Tester run summon wind_charge ~ ~2 ~1 {Motion:[0.0,-1.0,0.0]}"); time.sleep(1.4)
+        def death_screen():
+            before = rec.count("player_loaded")
+            say("gamerule immediate_respawn false"); time.sleep(.3); say("kill Tester"); time.sleep(2)   # the button can't be pressed in the first second
+            x("key", "Tab"); time.sleep(.2); x("key", "Return")
+            wait("the player to respawn", lambda: rec.count("player_loaded") > before or client.poll() is not None)
+            time.sleep(1); hold("w", t=.5); say("gamerule immediate_respawn true")
+        steps |= {
+            "explosion": lambda: (blow(), x("keydown", "w"), blow(), blow(), x("keyup", "w")),
+            "current": lambda: (say("tp Tester 39.5 -60 2.5 180 0"), time.sleep(1.5), hold("w", t=1)),
+            "bubbles": lambda: (say("tp Tester 44.5 -60 1.5"), time.sleep(3)),
+            "stairs": lambda: (say("tp Tester 49.5 -60 2.5 0 0"), time.sleep(.5), hold("ctrl", "w", t=1.8)),
+            "low_roof": lambda: (say("tp Tester 49.5 -60 12.5 0 0"), time.sleep(.5), hold("shift", "w", t=1.5), hold("w", t=1.5)),
+            "snags": lambda: (say("tp Tester 53.5 -60 1.5 0 0"), time.sleep(.5), hold("w", t=2.5), hold("w", "space", t=2)),
+            "scaffolding": lambda: (say("tp Tester 53.5 -60 12.5"), time.sleep(.5), hold("space", t=1.2), hold("shift", t=.8), time.sleep(.5)),
+            "pushed": lambda: ([say("summon cow %s {NoAI:1b,Silent:1b,Tags:[\"push\"]}" % at) for at in ("56.9 -60 3.2", "57.9 -60 3.8", "57.4 -60 5")],
+                               say("tp Tester 57.5 -60 3.5 0 0"), time.sleep(1.5), hold("w", t=1), say("kill @e[tag=push]")),
+            "piston": lambda: (say("tp Tester 37.5 -60 20.5"), time.sleep(.5), [(say(f"setblock 35 -60 20 {b}"), time.sleep(.6)) for b in ("redstone_block", "air", "redstone_block", "air")]),
+            "horse": lambda: ride('horse 57.5 -60 12.5 {Tame:1b,Silent:1b,Tags:["ride"],equipment:{saddle:{id:"saddle",count:1}},attributes:[{id:"movement_speed",base:.2d},{id:"jump_strength",base:.7d}]}',
+                                  lambda: (hold("w", t=1), hold("w", "space", t=.6), time.sleep(1))),
+            "minecart": lambda: ride('minecart 60.5 -60 2 {Tags:["ride"]}', lambda: hold("w", t=1.5)),
+            "effects": lambda: (say("effect give Tester speed 9 1"), say("effect give Tester jump_boost 9 1"), hold("ctrl", "w", "space", t=1.5), say("effect give Tester levitation 1 4"), time.sleep(1),
+                                say("effect give Tester slow_falling 9"), hold("w", t=1.5), say("effect clear Tester"), time.sleep(.5)),
+            "riptide": lambda: (say("tp Tester 20.5 -62 2.5 0 -20"), give(5, "trident[enchantments={riptide:3}]"), x("mousedown", 3), time.sleep(1), x("mouseup", 3), time.sleep(2)),
+            "pearl": lambda: (say("tp Tester 0.5 -60 0.5 0 -20"), give(5, "ender_pearl"), click(3), time.sleep(2)),
+            "crossbow": lambda: (say("give Tester arrow 4"), give(5, "crossbow"), x("mousedown", 3), time.sleep(1.6), x("mouseup", 3), time.sleep(.3), click(3)),
+            "spear": lambda: (say("tp Tester -7.5 -60 -10.5 0 15"), give(5, "iron_spear"), click(1), time.sleep(1), click(1), time.sleep(1), x("mousedown", 3), time.sleep(.5), hold("w", t=.4), x("mouseup", 3)),
+            "sign": lambda: (say("tp Tester 4.5 -60 -4.5 0 60"), give(5, "oak_sign"), click(3), time.sleep(.5), x("type", "--delay", 30, "hello"), x("key", "Escape"), time.sleep(.3)),
+            "bed": lambda: (say("time set midnight"), say("tp Tester 32.5 -60 -5.5 -90 35"), time.sleep(.5), click(3), time.sleep(1.5), x("key", "Escape"), time.sleep(.5), say("time set noon")),
+            "creative": lambda: (say("gamemode creative Tester"), time.sleep(1.5), x("key", "e"), time.sleep(1), point(195, 136, 35, 26), click(1), point(195, 136, 107, 120), click(1),
+                                 x("key", "e"), time.sleep(.3), say("gamemode survival Tester"), time.sleep(.3)),
+            "death_screen": death_screen,
         }
     # Every step presses each key an even number of times, so that it ends with nothing switched on
     if a.toggle: steps |= {
@@ -367,6 +431,30 @@ rawMouseInput:true
         for k in "adws": x("keyup", k)
         say("kill @e[tag=foe]")
     if a.duel: steps["duel"] = duel
+    def late_pack():
+        before = rec.count("resource_pack")
+        x("keydown", "w"); time.sleep(.5)
+        text = lambda s: varint(len(s)) + s.encode()
+        rec.push("resource_pack_push", uuid.UUID(int=2).bytes + text(pack) + text(pack_hash) + bytes(2))   # not required, and no message
+        # The game answers that it accepts, has downloaded and now uses the pack
+        wait("the second resource pack", lambda: rec.count("resource_pack") >= before + 3 or client.poll() is not None)
+        time.sleep(2); x("keyup", "w")
+    if a.pack: steps["late_pack"] = late_pack
+    def use_on(mob, away, *items):
+        """The game decides from its own copy of a mob whether to swing the arm, so that copy has to know the same as the server's."""
+        say(f'summon {mob} 0.5 -60 {.5 + away} {{NoAI:1b,Silent:1b,PersistenceRequired:1b,Tags:["mob"]}}'); x("key", "1"); time.sleep(.6)
+        for item in items:
+            say(f"item replace entity Tester hotbar.0 with {item}")
+            say("execute anchored eyes run tp Tester 0.5 -60 0.5 facing entity @e[tag=mob,limit=1] eyes"); time.sleep(.5); click(3); time.sleep(.2)
+        say("kill @e[tag=mob]"); say("item replace entity Tester hotbar.0 with air")
+    if a.mobs:
+        for mob, away, *items in (
+                ("villager", 2.2, "air", "bread"), ("piglin", 2.2, "gold_ingot", "dirt"), ("piglin_brute", 2.2, "gold_ingot"), ("allay", 2, "dirt", "air"),
+                ("axolotl", 2, "tropical_fish_bucket", "dirt"), ("goat", 2.3, "bucket", "wheat"), ("frog", 2, "slime_ball", "dirt"), ("tadpole", 1.8, "slime_ball", "dirt"),
+                ("camel", 2.9, "cactus", "dirt"), ("sniffer", 3.1, "torchflower_seeds", "dirt"), ("armadillo", 2, "spider_eye", "brush"), ("happy_ghast", 4.5, "snowball", "dirt"),
+                ("copper_golem", 2, "honeycomb", "air"), ("hoglin", 2.7, "crimson_fungus", "dirt"), ("zoglin", 2.7, "dirt"), ("warden", 2.4, "dirt"), ("breeze", 2.2, "dirt"),
+                ("creaking", 2.4, "dirt"), ("nautilus", 2.4, "dirt", "pufferfish_bucket")):
+            steps[f"use_on_{mob}"] = lambda args=(mob, away, *items): use_on(*args)
     def unfocused():
         game_window = window()
         root = output("xwininfo", "-root").split("Window id: ")[1].split()[0]
@@ -382,13 +470,14 @@ rawMouseInput:true
               'summon minecraft:cow -7.5 -60 -7.5 {NoAI:1b,Silent:1b,Health:1000f,attributes:[{id:"minecraft:max_health",base:1000d}]}'):
         say(c)
     for c in built: say(c)
+    if a.mobs: say("difficulty easy")   # half of them can't be in a peaceful world
     time.sleep(4 if built else 1)   # drawing the new blocks takes a moment
     def stopped():   # a server that transfers a player elsewhere loses the connection on purpose
         return client.poll() is not None or slog().count("Tester lost connection") > slog().count("Transferring Tester to")
     def alerts_in(step, text): return [f"{step}: {l}" for l in text.splitlines() if "Tester" in l and "failed" in l]
     seen = len(slog()); alerts = alerts_in("join", slog()[:seen])
     for name, act in steps.items():
-        if a.only and name not in a.only and not name.startswith(("freeze_", "unfocused")): continue
+        if a.only and name not in a.only and not name.startswith(("freeze_", "unfocused", "use_on_")): continue
         look(); rec.mark(name); act(); time.sleep(.7)
         text = slog()
         alerts += alerts_in(name, text[seen:])
