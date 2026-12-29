@@ -16,6 +16,8 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.network.chat.Component;
 
 import javax.imageio.ImageIO;
@@ -44,6 +46,8 @@ public final class VulkanModTest implements FabricClientGameTest {
 			Chunks.waitFor(world);
 			terrainThreadHearsSignals(context);
 			closedMenu(context);
+			fullUploadBuffer(context);
+			improvedTransparency(context);
 			glowOutline(context, world);
 			bannersInOneColor(context, world);
 			waterUnderIce(context, world);
@@ -208,6 +212,37 @@ public final class VulkanModTest implements FabricClientGameTest {
 			context.waitTicks(ticks);
 			context.runOnClient(mc -> checkForgotten());
 		}
+	}
+
+	/**
+	 * A sharp texture pack fills VulkanMod's upload buffer. Then it starts a new list of commands in the middle of a frame, and the texture
+	 * sheets that came next were drawn without a pipeline, which crashed the game. This draws a sheet twice, and in between the buffer is full.
+	 */
+	private static void fullUploadBuffer(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			try {
+				Object buffer = Class.forName("net.vulkanmod.vulkan.Vulkan").getMethod("getStagingBuffer").invoke(null);
+				Class<?> type = Class.forName("net.vulkanmod.vulkan.memory.buffer.Buffer");
+				Method draw = TextureAtlas.class.getDeclaredMethod("uploadInitialContents");
+				draw.setAccessible(true);
+				Object sheet = mc.getTextureManager().getTexture(Sheets.CHEST_SHEET);
+				draw.invoke(sheet);
+				field(type, "usedBytes").set(buffer, type.getMethod("getBufferSize").invoke(buffer));
+				draw.invoke(sheet);
+				if ((long) type.getMethod("getUsedBytes").invoke(buffer) > 1 << 24) throw new AssertionError("the upload buffer was not emptied");
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("VulkanMod changed inside, so check that the fix for its upload buffer is still needed and still works", e);
+			}
+		});
+		context.waitTicks(3);
+	}
+
+	/** VulkanMod can't draw this, and the game crashed. It can be on when the settings come from another game folder. */
+	private static void improvedTransparency(ClientGameTestContext context) {
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(true));
+		context.waitTicks(10);
+		context.takeScreenshot("vulkan-improved-transparency");
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(false));
 	}
 
 	/**
