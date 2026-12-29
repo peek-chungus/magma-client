@@ -46,6 +46,8 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
   player moves and gets hit. From the hits, the comparison works out how late the game shows others. An anticheat on the
   server checks every hit too. With `--break late-targets` the game sees others half a second too late, and both must
   complain.
+- `--foe` lets a second player join, who runs normal Minecraft on the cores of the other slot, and adds 12 fights between the
+  two: trading hits, moving sideways, jumping, clicking fast, chasing and fleeing, pushing each other, shields and arrows.
 - `--zoom` adds looking around while zoomed, which turns the camera in smaller steps than the normal game does.
 - `--ping 50` makes the server seem 50 ms away. `--ping 80 --bad-connection` makes that 80 to 160 ms by chance, and lets nothing
   through for up to 0.8 seconds every few seconds.
@@ -117,6 +119,6 @@ Minecraft too.
 
 ## Not covered
 
-Fights between two real players, high frame rates on a real graphics card, server plugins, and other anticheats. One of
-those, Intave 15, was tried by hand on a Paper server with its default settings, once with each version. It found nothing in
-the client that it does not also find in normal Minecraft.
+High frame rates on a real graphics card, server plugins, and other anticheats. One of those, Intave 15, was tried by hand on
+a Paper server with its default settings, once with each version. It found nothing in the client that it does not also find
+in normal Minecraft.
