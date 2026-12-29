@@ -1,0 +1,107 @@
+package dev.pneumono.test;
+
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.early.EarlyServer;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.test.server.CreateWorldScreenAccess;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
+import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
+import net.fabricmc.fabric.impl.client.gametest.world.TestWorldSaveImpl;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Small things that have to be as usual when the player presses Create and the early world becomes the real one. */
+public final class EarlyTakeOverTest implements FabricClientGameTest {
+	private static final String PACK = "left-off";
+	/** In ticks. Making a world takes a while on a slow computer. */
+	private static final int TIMEOUT = 1200;
+
+	private final List<String> problems = new ArrayList<>();
+	private EarlyServer early;
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (WorldLoadTest.requested()) return;
+		Modules.FAST_WORLD_LOAD.enabled.set(true);
+		EarlyWorlds.allow(true);
+		try {
+			context.waitFor(minecraft -> !ThreadingImpl.isServerRunning);
+			context.runOnClient(minecraft -> CreateWorldScreen.openFresh(minecraft, () -> Game.setScreen(new TitleScreen())));
+			context.runOnClient(minecraft -> {
+				addPack();
+				settings().setAllowCommands(true);
+				settings().setWorldType(new WorldCreationUiState.WorldTypeEntry(settings().getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)));
+			});
+			context.waitFor(minecraft -> EarlyWorlds.chunksReady() > 0, TIMEOUT);
+			early = context.computeOnClient(minecraft -> EarlyWorlds.server());
+			Path folder = context.computeOnClient(minecraft -> minecraft.getLevelSource().getBaseDir().resolve(settings().getTargetFolder()));
+			context.clickScreenButton("selectWorld.create");
+			try (TestSingleplayerContext world = playing(context, folder)) {
+				check(context.computeOnClient(minecraft -> minecraft.getSingleplayerServer() == early), "the world was not made early, so this tested nothing");
+				switchOnPack(context, world);
+			}
+		} finally {
+			early = null;
+			EarlyWorlds.allow(false);
+			Modules.FAST_WORLD_LOAD.enabled.reset();
+		}
+		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** The player added a data pack on the Create World screen, but left it off. */
+	private void switchOnPack(ClientGameTestContext context, TestSingleplayerContext world) {
+		boolean known = world.getServer().computeOnServer(server -> {
+			server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "datapack enable \"file/" + PACK + "\"");
+			return server.getPackRepository().isAvailable("file/" + PACK);
+		});
+		check(known, "the game does not know the data pack that is in the world's folder");
+		if (known) context.waitFor(minecraft -> minecraft.getSingleplayerServer().getPackRepository().getSelectedIds().contains("file/" + PACK), TIMEOUT);
+	}
+
+	/** What the screen with the data packs does when a pack is dropped on it and the player presses Done. */
+	private static void addPack() {
+		var screen = (CreateWorldScreenAccess) Game.screen();
+		var packs = screen.pneumono$packs(settings().getSettings().dataConfiguration());
+		int format = SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA).major();
+		try {
+			Path pack = Files.createDirectory(packs.getFirst().resolve(PACK));
+			Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"left off\",\"min_format\":" + format + ",\"max_format\":" + format + "}}");
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		packs.getSecond().reload();
+		screen.pneumono$usePacks(packs.getSecond(), true, config -> {});
+	}
+
+	private static WorldCreationUiState settings() {
+		return ((CreateWorldScreen) Game.screen()).getUiState();
+	}
+
+	private static TestSingleplayerContext playing(ClientGameTestContext context, Path folder) {
+		context.waitFor(minecraft -> minecraft.level != null && !(Game.screen() instanceof LevelLoadingScreen), TIMEOUT);
+		TestSingleplayerContext world = new TestSingleplayerContextImpl(context, new TestWorldSaveImpl(context, folder), context.computeOnClient(Minecraft::getSingleplayerServer));
+		Chunks.waitFor(world);
+		return world;
+	}
+
+	private void check(boolean ok, String problem) {
+		if (!ok) problems.add(problem);
+	}
+}

@@ -109,6 +109,8 @@ public final class EarlyServer extends EarlyServerBase {
 		}
 		((MinecraftServerAccess) (Object) this).pneumono$setStorageSource(request.folder);
 		GameData.copySettings(request.world, getWorldData());
+		// Data packs that the player added but left off came into the world's folder with it.
+		if (getWorldData().getDataConfiguration().dataPacks().getDisabled().stream().anyMatch(pack -> pack.startsWith("file/"))) getPackRepository().reload();
 		GameProfile host = getSingleplayerProfile();
 		String name = getWorldData().getLevelName();
 		setMotd(host != null ? host.name() + " - " + name : name);
