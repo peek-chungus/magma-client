@@ -8,6 +8,7 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -92,12 +93,20 @@ public final class EarlyFolder {
 		try (var folders = Files.list(parent)) {
 			for (Path folder : folders.toList()) {
 				if (Files.isDirectory(folder.resolve(WORLD)) && DirectoryLock.isLocked(folder.resolve(WORLD))) continue;
-				Path note = folder.resolve(BELONGS_TO);
-				Path real = Files.isRegularFile(note) ? Path.of(Files.readString(note)) : null;
-				clear(folder, real != null && Files.isDirectory(real) ? real : null);
+				clear(folder, owner(folder.resolve(BELONGS_TO)));
 			}
 		} catch (IOException e) {
 			PneumonoClient.LOGGER.warn("Could not clean up {}", parent, e);
+		}
+	}
+
+	/** The world that a left-over folder belongs to, or null. After a power cut, the note may be empty or full of zeros. */
+	private static Path owner(Path note) {
+		try {
+			Path real = Files.isRegularFile(note) ? Path.of(Files.readString(note)) : null;
+			return real != null && real.isAbsolute() && Files.isDirectory(real) ? real : null;
+		} catch (IOException | InvalidPathException e) {
+			return null;
 		}
 	}
 
