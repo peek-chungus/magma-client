@@ -8,7 +8,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -106,9 +105,6 @@ public final class PresetStore {
 			last.add("undo", codes);
 			root.add(UNDO, last);
 		}
-		Files.createDirectories(file.toAbsolutePath().getParent());
-		Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-		Files.write(tmp, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
-		Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+		WholeFile.save(file, GSON.toJson(root));
 	}
 }

@@ -46,6 +46,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested() || !FabricLoader.getInstance().isModLoaded("vulkanmod")) return;
+		unreadableSettings(context);
 		frameWhileResizing(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
@@ -68,6 +69,24 @@ public final class VulkanModTest implements FabricClientGameTest {
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("VulkanMod changed inside, so check that our fixes for it are still needed and still work", e);
 		}
+	}
+
+	/** A PC that goes down right after the settings were saved leaves a file with nothing or only zeros in it. */
+	private static void unreadableSettings(ClientGameTestContext context) {
+		Path file = FabricLoader.getInstance().getGameDir().resolve("vulkanmod_settings.json"), old = file.resolveSibling("vulkanmod_settings.json.broken");
+		context.runOnClient(mc -> {
+			try {
+				Method load = Class.forName("net.vulkanmod.config.Config").getMethod("load", Path.class);
+				for (String text : new String[] {"", "\0\0\0\0\0\0\0\0", "{\"device\": "}) {
+					Files.writeString(file, text);
+					if (load.invoke(null, file) == null || Files.size(file) < 100 || !Files.readString(old).equals(text)) throw new AssertionError("VulkanMod did not start over with settings that it can't read: " + text);
+				}
+				// It remembers where to save them
+				load.invoke(null, FabricLoader.getInstance().getConfigDir().resolve("vulkanmod_settings.json"));
+			} catch (ReflectiveOperationException | IOException e) {
+				throw new AssertionError("the game does not start when VulkanMod can't read its settings", e);
+			}
+		});
 	}
 
 	/**
