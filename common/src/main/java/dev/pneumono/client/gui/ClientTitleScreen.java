@@ -70,7 +70,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private static void addAboveLast(PauseScreen screen) {
 		Button last = null;
 		for (GuiEventListener child : screen.children()) {
-			if (child instanceof Button button && (last == null || button.getY() > last.getY())) last = button;
+			// Other mods put small buttons lower down, such as Essential under the player's picture.
+			if (child instanceof Button button && button.getWidth() >= COLUMN && (last == null || button.getY() > last.getY())) last = button;
 		}
 		if (last == null || last.getBottom() + 4 + last.getHeight() > screen.height) return;
 		Button.Builder settings = settingsButton(screen).bounds(last.getX(), last.getY(), last.getWidth(), last.getHeight());

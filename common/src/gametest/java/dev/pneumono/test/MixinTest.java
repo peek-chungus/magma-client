@@ -10,7 +10,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -44,6 +47,7 @@ public final class MixinTest implements FabricClientGameTest {
 				Chunks.waitFor(world);
 				chat(context);
 				hiddenCape(context, world);
+				pauseMenu(context);
 			}
 			Modules.FAST_WORLD_LOAD.enabled.set(true);
 			// EarlyWorldTest has this part.
@@ -90,6 +94,30 @@ public final class MixinTest implements FabricClientGameTest {
 		check(OtherMod.drawnOver == title, "another mod draws something on every screen, but it is missing on our title screen");
 		Modules.LOOK.enabled.set(false);
 		context.setScreen(TitleScreen::new);
+	}
+
+	/** Our button goes above the one that leaves the world and is as wide, whatever small buttons are further down. */
+	private void pauseMenu(ClientGameTestContext context) {
+		OtherMod.smallButton = true;
+		context.setScreen(() -> new PauseScreen(true));
+		context.waitTicks(3);
+		String where = context.computeOnClient(mc -> {
+			AbstractWidget ours = null, leave = null, small = null;
+			for (GuiEventListener child : Game.screen().children()) {
+				if (!(child instanceof AbstractWidget w)) continue;
+				switch (w.getMessage().getString()) {
+					case "Client settings" -> ours = w;
+					case "Save and Quit to Title" -> leave = w;
+					case "W" -> small = w;
+					default -> {}
+				}
+			}
+			if (ours == null || leave == null || small == null) return "is missing";
+			return ours.getWidth() == leave.getWidth() && ours.getX() == leave.getX() && ours.getBottom() + 4 == leave.getY() ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
+		});
+		check(where.isEmpty(), "another mod has a small button at the bottom of the pause menu, and our button there " + where);
+		OtherMod.smallButton = false;
+		context.setScreen(() -> null);
 	}
 
 	private static double fadeSeconds(ClientGameTestContext context) {
