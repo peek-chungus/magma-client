@@ -24,6 +24,7 @@
 		"CreativeModeTabMixin",
 		"CrosshairMixin",
 		"D3D12GpuSurfaceMixin",
+		"DarkEdgeMixin",
 		"DeltaTrackerTimerMixin",
 		"DownloadedPackSourceMixin",
 		"FolderRepositorySourceMixin",
