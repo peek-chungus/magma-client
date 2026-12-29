@@ -17,7 +17,6 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
@@ -102,13 +101,11 @@ public final class EarlyServer extends EarlyServerBase {
 
 	private void becomePlayers() {
 		long start = System.nanoTime();
-		try {
-			folder.moveTo(request.folder.getLevelDirectory().path());
-		} catch (IOException e) {
-			throw new RuntimeException("Could not move the world into " + request.folder.getLevelId(), e);
-		}
+		folder.moveTo(request.folder.getLevelDirectory().path());
 		((MinecraftServerAccess) (Object) this).pneumono$setStorageSource(request.folder);
 		GameData.copySettings(request.world, getWorldData());
+		// Data packs that the player added but left off came into the world's folder with it.
+		if (getWorldData().getDataConfiguration().dataPacks().getDisabled().stream().anyMatch(pack -> pack.startsWith("file/"))) getPackRepository().reload();
 		GameProfile host = getSingleplayerProfile();
 		String name = getWorldData().getLevelName();
 		setMotd(host != null ? host.name() + " - " + name : name);
@@ -226,7 +223,8 @@ public final class EarlyServer extends EarlyServerBase {
 
 	@Override
 	public Path getServerDirectory() {
-		return taken || folder == null ? super.getServerDirectory() : folder.path();
+		// Once the player waits for this world, a crash is reported as usual.
+		return taken || folder == null || thread.chosen() ? super.getServerDirectory() : folder.path();
 	}
 
 	@Override

@@ -287,7 +287,7 @@ public final class RobotTest implements FabricClientGameTest {
 	}
 
 	/** So that two games can be tested on one computer. */
-	private static Properties onFreePort() {
+	static Properties onFreePort() {
 		Properties properties = new Properties();
 		try (ServerSocket socket = new ServerSocket(0)) {
 			properties.setProperty("server-port", Integer.toString(socket.getLocalPort()));
@@ -845,6 +845,9 @@ public final class RobotTest implements FabricClientGameTest {
 	/** Lets go of everything, and checks that the game notices. */
 	private void calmDown() {
 		releaseEverything();
+		// Whoever dies in lava just now gets another screen in the way.
+		command("gamemode creative @a");
+		context.waitTicks(2);
 		closeScreens();
 		context.waitFor(mc -> Math.abs(ZoomState.turnScale() - 1) < 0.01, 200);
 		context.runOnClient(mc -> {

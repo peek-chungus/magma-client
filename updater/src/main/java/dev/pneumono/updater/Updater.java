@@ -1,5 +1,6 @@
 package dev.pneumono.updater;
 
+import java.io.File;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
@@ -38,7 +39,16 @@ public final class Updater {
 
 	private static int install(String[] command) throws IOException, InterruptedException {
 		command[0] = ProcessHandle.current().info().command().orElse("java");
+		for (int i = 1; i < command.length; i++) command[i] = find(command[i]);
 		return new ProcessBuilder(command).inheritIO().start().waitFor();
+	}
+
+	/**
+	 * Java on Windows only gets the letters of its arguments that the system's old character set has. With others in the name of
+	 * the folder that Prism puts everything in, the jars are still there as seen from the game's folder, which is right inside it.
+	 */
+	private static String find(String argument) {
+		return argument.endsWith(".jar") && !new File(argument).exists() ? "../" + argument.substring(argument.lastIndexOf('/') + 1) : argument;
 	}
 
 	/**

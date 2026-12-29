@@ -11,6 +11,13 @@
 EntityCulling starts with `tickCulling` off. When it is on, hidden mobs and minecarts update less often, so one can briefly be in an old
 position when you turn around. Turning it off costs some speed near big mob farms.
 
+## Mods that players add
+
+The `1.21.11` pack draws with VulkanMod, and a mod that draws with OpenGL itself can't run there. These were tried and crash the game: Xaero's
+Minimap, Xaero's World Map, Physics Mod and Cubes Without Borders at the start, Flashback and Distant Horizons when a world opens, and Essential
+as soon as it shows something of its own. The client stops before that and says in a window what to do. All of them work in the `1.21.11-sodium`
+pack. The list is in `VulkanClash`. To try a newer version of one, add `-Dpneumono.allowClashes=true` to the Java options.
+
 ## Shaders
 
 A line in `mods.json` such as `shader-mod/iris` puts that mod in the `shader-mod` folder instead of `mods`, where nothing loads it.

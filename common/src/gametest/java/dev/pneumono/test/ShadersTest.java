@@ -57,6 +57,8 @@ public final class ShadersTest implements FabricClientGameTest {
 			openMenu(context);
 			clickTile(context);
 			check(Modules.SHADERS.on(), "the tile did not turn shaders on");
+			// Shader packs and Beryl work out the light themselves.
+			check(context.computeOnClient(mc -> TruthTest.describe(Modules.FULLBRIGHT)).contains("while shaders are on"), "the menu does not say that Fullbright does little while shaders are on");
 			context.takeScreenshot("shaders-tile-on");
 			context.setScreen(() -> null);
 			BufferedImage shaded = shot(context, world, "shaders-on");
