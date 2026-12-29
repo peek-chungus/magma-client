@@ -2,6 +2,7 @@ package dev.pneumono.client.platform;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.pneumono.client.Frames;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.mixin.PostChainAccessor;
@@ -22,7 +23,8 @@ import java.util.Set;
 /**
  * A pipeline is everything the graphics card needs to know for one way of drawing. The game makes its own while it loads, but
  * not the ones for blur and glowing outlines. So the picture stopped for those when the first menu opened and when the first
- * glowing mob came on screen. This makes them on the title screen, one in each tick.
+ * glowing mob came on screen. This makes them on the title screen, one in each tick. When a server sends its own resources, the
+ * game loads everything again just before it enters the world, so then this waits until the world is there and moves smoothly.
  */
 public final class Pipelines {
 	/** One step of blur or outlines, and whether it draws to the screen or to a picture that the next step needs. */
@@ -45,7 +47,7 @@ public final class Pipelines {
 
 	/** Called on the render thread in every tick, also on the title screen. */
 	public static void tick() {
-		if (!KNOWN || Game.loading()) return;
+		if (!KNOWN || Game.loading() || !Frames.calm()) return;
 		if (shadersLoaded) {
 			shadersLoaded = false;
 			made = 0;

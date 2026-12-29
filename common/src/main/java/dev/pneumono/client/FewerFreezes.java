@@ -40,7 +40,7 @@ public final class FewerFreezes extends Module {
 		if (!on()) return;
 		// Waits for the title screen, so that the game does not start any later because of this
 		if (!Game.loading()) Preload.start();
-		if (minecraft.player != null && !loadingWorld()) fillCreativeTab(minecraft, minecraft.player);
+		if (minecraft.player != null && !loadingWorld() && Frames.calm()) fillCreativeTab(minecraft, minecraft.player);
 	}
 
 	/** Behind a loading screen it only matters how fast the work gets done. */
@@ -89,6 +89,11 @@ public final class FewerFreezes extends Module {
 	/** Whether this tab has just been filled with the same, also if the inventory opens before the other tabs are done. */
 	public boolean isFull(CreativeModeTab tab, CreativeModeTab.ItemDisplayParameters contents) {
 		return contents.equals(tabContents) && contents.holders() != tabsDone && !emptyTabs.contains(tab);
+	}
+
+	/** For tests: whether all tabs are filled for this world. */
+	public boolean tabsDone(LocalPlayer player) {
+		return player.level().registryAccess() == tabsDone;
 	}
 
 	/** For tests: starts over with the creative inventory. */

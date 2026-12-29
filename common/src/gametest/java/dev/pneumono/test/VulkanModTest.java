@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -342,9 +343,15 @@ public final class VulkanModTest implements FabricClientGameTest {
 	private static void clouds(ClientGameTestContext context, TestSingleplayerContext world) {
 		if (!(boolean) ours("KnownVersionOnly", "MATCHES")) throw new AssertionError("this is a new VulkanMod, so check that our fixes in mixin/vulkan are still right for it");
 		CloudStatus clouds = context.computeOnClient(mc -> mc.options.cloudStatus().get());
+		// Tests start without clouds. Players have them from the start, and after each reload we see to it that there is room for them.
+		context.runOnClient(mc -> {
+			mc.options.cloudStatus().set(CloudStatus.FANCY);
+			mc.reloadResourcePacks();
+		});
+		context.waitTick();
+		context.waitFor(mc -> !Game.loading() && Pipelines.done(), 1200);
 		Object room = roomForCorners();
 		for (Module m : Modules.ALL) m.enabled.set(false);
-		context.runOnClient(mc -> mc.options.cloudStatus().set(CloudStatus.FANCY));
 		context.getInput().pressKey(InputConstants.KEY_F1);
 		world.getServer().runCommand("fill -4 106 -4 4 114 4 air");
 		world.getServer().runCommand("tick freeze");
