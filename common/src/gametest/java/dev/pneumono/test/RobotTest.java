@@ -856,9 +856,12 @@ public final class RobotTest implements FabricClientGameTest {
 		input.pressKey(PneumonoClient.MENU_KEY);
 		context.waitTick();
 		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "the menu key does not open the menu");
-		input.pressKey(PneumonoClient.MENU_KEY);
+		// A letter goes to the search instead. Escape always closes the menu.
+		boolean letter = context.computeOnClient(mc -> PneumonoClient.MENU_KEY.getTranslatedKeyMessage().getString().length() == 1);
+		if (letter) input.pressKey(InputConstants.KEY_ESCAPE);
+		else input.pressKey(PneumonoClient.MENU_KEY);
 		context.waitTick();
-		check(context.computeOnClient(mc -> Game.screen() == null), "the menu key does not close the menu");
+		check(context.computeOnClient(mc -> Game.screen() == null), (letter ? "Escape" : "the menu key") + " does not close the menu");
 		check();
 		// Opening the menu also ended it.
 		benchmarkStopped();
