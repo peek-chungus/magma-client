@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Says in a few words what suits this PC, with the full list behind a button. Undo has its own corner, so that a double
- * click on another button cannot press it.
+ * Says in a few words what suits this PC, with the full list behind a button. Undo has its own corner, with and without the
+ * list, so that a double click on another button cannot press it.
  */
 public final class TuneScreen extends ClientScreen {
 	private static final int ROW = 12;
@@ -103,7 +103,7 @@ public final class TuneScreen extends ClientScreen {
 		if (!changed && !lines.isEmpty()) button("Use these settings", left() + 112, y, 108, 20, () -> AutoTune.tune(pick.level()));
 		addRenderableWidget(Button.builder(Component.literal(changed || lines.isEmpty() ? "Done" : "Not now"), b -> onClose()).bounds(right() - 80, y, 80, 20).build());
 		button(details ? "Hide details" : "Details", right() - 72, top() + 4, 72, 16, () -> details = !details);
-		if (changed) button("Undo everything", right() - 96, textTop() + 20, 96, 16, AutoTune::undoAll);
+		if (changed) button("Undo everything", details ? right() - 172 : right() - 96, details ? top() + 4 : textTop() + 20, 96, 16, AutoTune::undoAll);
 	}
 
 	private void button(String label, int x, int y, int width, int height, Runnable action) {

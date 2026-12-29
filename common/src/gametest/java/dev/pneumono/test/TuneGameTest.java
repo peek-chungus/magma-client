@@ -16,7 +16,6 @@ import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.data.AtlasIds;
@@ -62,7 +61,11 @@ public final class TuneGameTest implements FabricClientGameTest {
 		context.setScreen(() -> new TuneScreen(null, SLOW_PC));
 		context.waitTicks(5);
 		context.takeScreenshot("tune-1-suggestion");
-		doubleClick(context);
+		for (String label : List.of("Details", "Hide details", "Use these settings")) doubleClick(context, label);
+		check(context.computeOnClient(mc -> AutoTune.tuned()), "the button did nothing");
+		context.takeScreenshot("tune-1a-tuned");
+		for (String label : List.of("Details", "Hide details")) doubleClick(context, label);
+		context.clickScreenButton("Undo everything");
 		same(original, settings(context), "undo after a double click");
 		context.clickScreenButton("Details");
 		context.waitTicks(2);
@@ -117,18 +120,16 @@ public final class TuneGameTest implements FabricClientGameTest {
 		return context.computeOnClient(mc -> Game.screen().children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getMessage().getString().equals(label)));
 	}
 
-	/** The second click of a double click must not press the button that takes the first one's place. */
-	private static void doubleClick(ClientGameTestContext context) {
+	/** The second click of a double click must not press a button that takes the first one's place. */
+	private static void doubleClick(ClientGameTestContext context, String label) {
 		double[] at = context.computeOnClient(mc -> Game.screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-				.filter(w -> w.getMessage().getString().equals("Use these settings"))
-				.map(w -> new double[]{w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0}).findFirst().orElseThrow());
-		context.clickScreenButton("Use these settings");
-		check(context.computeOnClient(mc -> AutoTune.tuned()), "the button did nothing");
-		context.runOnClient(mc -> {
-			for (GuiEventListener child : Game.screen().children()) check(!child.isMouseOver(at[0], at[1]), "a double click would press another button");
-		});
-		context.takeScreenshot("tune-1a-tuned");
-		context.clickScreenButton("Undo everything");
+				.filter(w -> w.getMessage().getString().equals(label))
+				.map(w -> new double[]{w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight()}).findFirst().orElseThrow());
+		context.clickScreenButton(label);
+		String covers = context.computeOnClient(mc -> Game.screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+				.filter(w -> w.getX() < at[2] && at[0] < w.getX() + w.getWidth() && w.getY() < at[3] && at[1] < w.getY() + w.getHeight())
+				.map(w -> w.getMessage().getString()).findFirst().orElse(null));
+		check(covers == null, "a double click on \"" + label + "\" would also press \"" + covers + "\"");
 	}
 
 	/** Compares the whole options file, so that nothing the preset covers can be missed. */

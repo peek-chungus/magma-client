@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -68,6 +69,7 @@ public final class DrawingTest implements FabricClientGameTest {
 			mustShow(context, world, "items", "kill @e[type=item_display]");
 			mustShow(context, world, "pots", "fill -6 100 2 6 100 2 air");
 			changedWhileMoving(context, world);
+			turnedAround(context, world);
 			changedWhileLoading(context, world);
 			context.runOnClient(Air::check);
 		} finally {
@@ -176,6 +178,38 @@ public final class DrawingTest implements FabricClientGameTest {
 			if (last != null && Pictures.differences(last, moved) < 500) throw new AssertionError("the glass was never on screen");
 			last = moved;
 		}
+	}
+
+	/** VulkanMod only gave a new order to what was in view while the player moved. So after turning around, parts of the glass there were missing. */
+	private static void turnedAround(ClientGameTestContext context, TestSingleplayerContext world) {
+		Block[] blocks = {Blocks.ICE, Blocks.TINTED_GLASS, Blocks.HONEY_BLOCK};
+		context.runOnClient(mc -> {
+			for (BlockPos pos : BlockPos.betweenClosed(0, 160, 0, 15, 175, 15)) {
+				int i = pos.getX() + pos.getY() + pos.getZ();
+				if (i % 4 == 0) mc.level.setBlock(pos, blocks[i / 4 % blocks.length].defaultBlockState(), 19, 512);
+			}
+		});
+		look(context, 8, -36, 0);
+		redraw(context, world);
+		BufferedImage before = Pictures.take(context, "drawing-turned-around-before");
+		look(context, 52, 8, -90);
+		context.waitTicks(10);
+		look(context, 52, 8, 90);
+		context.waitTicks(20);
+		BufferedImage turned = Pictures.take(context, "drawing-turned-around");
+		redraw(context, world);
+		int different = Pictures.differences(turned, Pictures.take(context, "drawing-turned-around-redrawn"));
+		if (different > 0) throw new AssertionError("see-through blocks are drawn wrong after turning around: " + different + " pixels");
+		if (Pictures.differences(before, turned) < 500) throw new AssertionError("the see-through blocks were never on screen");
+	}
+
+	private static void look(ClientGameTestContext context, double x, double z, float yaw) {
+		context.runOnClient(mc -> {
+			mc.player.setPos(x, 166, z);
+			mc.player.setYRot(yaw);
+			mc.player.setXRot(0);
+			mc.player.setOldPosAndRot();
+		});
 	}
 
 	/**

@@ -7,6 +7,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 
 final class Pictures {
 	private Pictures() {}
@@ -16,6 +17,24 @@ final class Pictures {
 		context.runOnClient(Overlay::clearPopups);
 		try {
 			return ImageIO.read(context.takeScreenshot(name).toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** The average brightness, from 0 to 255, of a part of a screenshot. The edges are fractions of its width and height. */
+	static double brightness(Path screenshot, double left, double top, double right, double bottom) {
+		try {
+			BufferedImage image = ImageIO.read(screenshot.toFile());
+			long sum = 0, count = 0;
+			for (int y = (int) (top * image.getHeight()); y < bottom * image.getHeight(); y++) {
+				for (int x = (int) (left * image.getWidth()); x < right * image.getWidth(); x++) {
+					int p = image.getRGB(x, y);
+					sum += (p >> 16 & 255) + (p >> 8 & 255) + (p & 255);
+					count += 3;
+				}
+			}
+			return (double) sum / count;
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
@@ -38,7 +57,7 @@ final class Pictures {
 		return true;
 	}
 
-	/** Counts pixels that are clearly different. */
+	/** Counts pixels that are clearly different. The brightness of the sky drifts by an invisible amount. */
 	static int differences(BufferedImage a, BufferedImage b) {
 		int count = 0, left = a.getWidth(), top = a.getHeight(), right = 0, bottom = 0;
 		for (int y = 0; y < a.getHeight(); y++) {

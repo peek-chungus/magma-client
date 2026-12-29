@@ -2,6 +2,7 @@ package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.visual.FullbrightChanged;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.effect.MobEffects;
@@ -12,15 +13,25 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LightTexture.class)
 abstract class LightTextureMixin {
 	@Shadow @Final private Minecraft minecraft;
+	@Shadow private boolean updateLightTexture;
+	@Unique private final FullbrightChanged pneumono$changed = new FullbrightChanged();
 	/** The raised ambient light, or 0 when the game's own is used. */
 	@Unique private float pneumono$raised;
 	@Unique private float pneumono$darkness;
 	@Unique private final Vector3f pneumono$color = new Vector3f();
+
+	/** The game asks for new light once per tick, and never while it is paused. */
+	@Inject(method = "updateLightTexture", at = @At("HEAD"))
+	private void pneumono$switchWhilePaused(float partialTicks, CallbackInfo info) {
+		if (pneumono$changed.getAsBoolean()) updateLightTexture = true;
+	}
 
 	/** Raises the ambient light. */
 	@ModifyExpressionValue(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/DimensionType;ambientLight()F"))

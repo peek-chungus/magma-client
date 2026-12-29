@@ -151,7 +151,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setSaturation(3.5F));
 		context.waitTicks(20);
 		context.takeScreenshot("features-2-many-items");
-		check(shown(Modules.FOOD).getFirst().equals("Saturation 3.5"), "the food box says " + shown(Modules.FOOD) + " when it is 3.5");
+		check(shown(Modules.FOOD).contains("Saturation 3.5"), "the food box says " + shown(Modules.FOOD) + " when it is 3.5");
 		List<String> lines = context.computeOnClient(mc -> new ItemStack(Items.COOKED_BEEF)
 				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList());
 		check(lines.contains("+8 food, +12.8 saturation"), "steak says " + lines);
@@ -294,7 +294,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		check(Modules.FOOD.on(), "food info should work on other servers");
 		context.waitTicks(5);
-		check(shown(Modules.FOOD).getFirst().startsWith("Saturation up to "), "on a server the food box says " + shown(Modules.FOOD));
+		check(shown(Modules.FOOD).stream().anyMatch(line -> line.startsWith("Saturation up to ")), "on a server the food box says " + shown(Modules.FOOD));
 		context.takeScreenshot("features-5-food-on-a-server");
 		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");

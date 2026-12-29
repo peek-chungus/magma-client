@@ -1,6 +1,7 @@
 package dev.pneumono.test;
 
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.WorldLoadTimer;
 import dev.pneumono.client.platform.Game;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -29,7 +30,7 @@ public final class WorldLoadTest implements FabricClientGameTest {
 
 	/** The same for the tests of the start. */
 	public static boolean special() {
-		return SEEDS != null || RobotTest.requested();
+		return SEEDS != null || PneumonoClient.BASELINE || RobotTest.requested();
 	}
 
 	@Override

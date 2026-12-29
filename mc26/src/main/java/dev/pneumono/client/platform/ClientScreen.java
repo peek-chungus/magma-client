@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 
 /** Base for the client's screens, drawn at the client's own size. Subclasses draw under and over the buttons. */
 public abstract class ClientScreen extends Screen {
+	/** The size of the widgets that are being drawn right now, next to the game's own GUI. */
+	private static float widgetScale = 1;
 	private final Screen parent;
 	private float scale = 1;
 
@@ -53,11 +55,20 @@ public abstract class ClientScreen extends Screen {
 		int mouseY = (int) (graphics.mouseY() / scale);
 		Draw draw = new Draw(graphics).scaled(scale);
 		drawUnder(draw, mouseX, mouseY);
-		// The widgets would compare themselves with the unscaled mouse, so they get none.
-		graphics.extractWithoutMouse(() -> super.extractRenderState(graphics));
+		widgetScale = scale;
+		try {
+			super.extractRenderState(graphics);
+		} finally {
+			widgetScale = 1;
+		}
 		ThemedButtons.paint(draw, children(), mouseX, mouseY);
 		drawOver(draw, mouseX, mouseY);
 		draw.pop();
+	}
+
+	/** Where the mouse is for the widgets that are being drawn. The game reads its narrator texts and the shape of the pointer from it. */
+	public static int widgetMouse(int position) {
+		return widgetScale == 1 ? position : (int) (position / widgetScale);
 	}
 
 	private MouseButtonEvent scaled(MouseButtonEvent event) {
@@ -106,9 +117,10 @@ public abstract class ClientScreen extends Screen {
 		Game.setScreen(parent);
 	}
 
+	/** Opened from the Esc menu, it keeps the world paused as it was there. */
 	@Override
 	public boolean isPauseScreen() {
-		return false;
+		return parent != null && parent.isPauseScreen();
 	}
 
 	/** Like the game's own settings. Otherwise the menu would shut itself at once while the player stands in a nether portal. */

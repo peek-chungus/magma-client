@@ -3,6 +3,8 @@ package dev.pneumono.client;
 import dev.pneumono.core.Smooth;
 import dev.pneumono.client.platform.Game;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 
 public final class ZoomState {
 	private static final Smooth SMOOTH = new Smooth(1);
@@ -21,6 +23,16 @@ public final class ZoomState {
 		return held() && PneumonoClient.ZOOM_KEY.same(other);
 	}
 
+	/**
+	 * A number pressed while zooming picks that slot and nothing else. A creative player who wanted to save the hotbar has to
+	 * hear that, because loading one that was never saved empties the hotbar.
+	 */
+	public static void slotPicked(Minecraft minecraft) {
+		boolean saves = uses(minecraft.options.keySaveHotbarActivator);
+		if (!minecraft.player.hasInfiniteMaterials() || !saves && !uses(minecraft.options.keyLoadHotbarActivator)) return;
+		Game.showStatus("Hotbar not " + (saves ? "saved" : "loaded") + ": " + PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString() + " also zooms. You can change that in Controls");
+	}
+
 	/** Called once per frame by the camera. */
 	public static float apply(float fov) {
 		boolean held = held();
@@ -34,11 +46,18 @@ public final class ZoomState {
 		return lastFov;
 	}
 
-	public static boolean scroll(double amount) {
+	/**
+	 * Takes a turn of the wheel while zooming, and says whether it did. Reads it the way the hotbar does: with the game's two
+	 * scroll options, with touchpads that send many small steps, and sideways, which is what Shift does to the wheel on a Mac.
+	 */
+	public static boolean scroll(double x, double y) {
+		double amount = y == 0 ? -x : y;
 		if (!held() || !Modules.ZOOM.scroll.get() || amount == 0) return false;
+		Options options = Minecraft.getInstance().options;
+		double notches = (options.discreteMouseScroll().get() ? Math.signum(amount) : amount) * options.mouseWheelSensitivity().get();
 		// Stops where the zoom stops, so that scrolling back works right away.
 		double factor = Modules.ZOOM.factor.get();
-		scrolled = Math.clamp(scrolled * (amount > 0 ? 1.15 : 1 / 1.15), 1 / factor, MAX / factor);
+		scrolled = Math.clamp(scrolled * Math.pow(1.15, notches), 1 / factor, MAX / factor);
 		return true;
 	}
 

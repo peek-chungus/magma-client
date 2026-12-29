@@ -10,7 +10,8 @@ this machine only. --launch takes {"main": class, "classpath": [jars],
 modded client. setup.py writes these files. --server takes "main",
 "classpath" and "mods", for a server with an anticheat.
 """
-import argparse, hashlib, http.server, io, json, math, os, pathlib, shutil, signal, struct, subprocess, tempfile, threading, time, uuid, zipfile
+import argparse, ctypes, hashlib, http.server, io, json, math, os, pathlib, shutil, signal, struct, subprocess, tempfile, threading, time, uuid, zipfile
+from fight import Player, fights
 from recorder import BREAKS, Recorder, varint
 
 ap = argparse.ArgumentParser()
@@ -22,6 +23,8 @@ ap.add_argument("--fps", type=int, default=60, help="frame rate limit of the gam
 ap.add_argument("--size", default="480x270", help="window size; small is fast without a graphics card")
 ap.add_argument("--freeze", nargs="*", type=int, default=[], metavar="MS", help="also stop the game this long while walking")
 ap.add_argument("--ping", type=int, default=0, metavar="MS", help="how far away the server seems to be")
+ap.add_argument("--bad-connection", action="store_true", help="with --ping: up to twice as far away by chance, and nothing gets through for a moment every few seconds")
+ap.add_argument("--again", action="store_true", help="start the game and close it, then play in its second start. Ours keeps some of its work from the first one")
 ap.add_argument("--wait", type=int, default=0, metavar="S", help="how long the server takes to answer at first, so that the game has settled before it joins")
 ap.add_argument("--unfocused", action="store_true", help="also spend 30 seconds with the window in the background, being dropped from 6 blocks up every 5 seconds")
 ap.add_argument("--toggle", action="store_true", help="also play with the sprint and sneak keys set to Toggle")
@@ -31,6 +34,7 @@ ap.add_argument("--pack", action="store_true", help="the server has its own reso
 ap.add_argument("--crowd", action="store_true", help="also fight between dropped items, item displays, stained glass and thousands of particles")
 ap.add_argument("--mobs", action="store_true", help="also use items on every kind of mob that thinks with a brain")
 ap.add_argument("--duel", action="store_true", help="also fight a player-like target that runs around the player")
+ap.add_argument("--foe", action="store_true", help="also fight a second player, with normal Minecraft on the cores of the other slot")
 ap.add_argument("--zoom", action="store_true", help="also look around while holding C, our zoom key")
 ap.add_argument("--break", dest="fault", choices=BREAKS, help="damage the packets on purpose, to test the checks")
 ap.add_argument("--slot", type=int, default=0, help="separates parallel runs")
@@ -41,7 +45,6 @@ mc = pathlib.Path(a.mc).resolve(); java = str(mc / "jre/bin/java")
 version = json.load(open(mc / "version.json")); vid = version["id"]
 work = pathlib.Path(tempfile.mkdtemp(prefix=f"pt-{vid}-"))
 game, srv = work / "game", work / "server"
-game.mkdir()
 srv.mkdir()
 modded = json.load(open(a.server)) if a.server else None
 port, front, display = 26000 + a.slot, 27000 + a.slot, f":{70 + a.slot}"
@@ -75,6 +78,16 @@ def wait(what, test, limit=180):   # enough for a slow machine that plays two ga
 def x(*args):
     subprocess.run(["xdotool", *map(str, args)], env=env, check=True)
 
+
+def close_window():
+    """Asks the game to stop, as the X of a window does. xdotool can only destroy the window, which looks like a crash."""
+    x11 = ctypes.CDLL("libX11.so.6"); x11.XOpenDisplay.restype = ctypes.c_void_p
+    screen = ctypes.c_void_p(x11.XOpenDisplay(display.encode()))
+    window = int(subprocess.run(["xdotool", "getwindowfocus"], env=env, check=True, capture_output=True, text=True).stdout)
+    protocols, delete = (x11.XInternAtom(screen, name, 0) for name in (b"WM_PROTOCOLS", b"WM_DELETE_WINDOW"))
+    message = struct.pack("iLiPLLi5l", 33, 0, 1, 0, window, protocols, 32, delete, 0, 0, 0, 0)   # an XClientMessageEvent
+    x11.XSendEvent(screen, ctypes.c_ulong(window), 0, ctypes.c_long(0), message.ljust(192, b"\0"))
+    x11.XCloseDisplay(screen)
 
 def resource_pack():
     """Offers a tiny resource pack for download on this machine. Returns where, and its checksum."""
@@ -134,7 +147,7 @@ try:
                                   stderr=subprocess.DEVNULL))
     wait("server", lambda: "Done (" in slog() or server.poll() is not None)
     if server.poll() is not None: give_up("server stopped")
-    rec = Recorder(front, port, a.packets, a.fault, a.ping, a.wait)
+    rec = Recorder(front, port, a.packets, a.fault, a.ping, a.wait, a.bad_connection)
     alert_times = []   # to the millisecond, which the server's log does not give
     target = []        # when and where the server put the target of --duel
     def watch():
@@ -148,7 +161,14 @@ try:
                 part = ""
     threading.Thread(target=watch, daemon=True).start()
 
-    (game / "options.txt").write_text("""version:%d
+    launch = json.load(open(a.launch)) if a.launch else {}
+    ours = any("pneumono" in pathlib.Path(m).name for m in launch.get("mods", []))
+    libs = [str(mc / "libraries" / l["downloads"]["artifact"]["path"]) for l in version["libraries"]
+            if (mc / "libraries" / l["downloads"]["artifact"]["path"]).exists()]
+    def prepare(game, launch, player):
+        """Makes a game folder and returns the command that starts the game in it."""
+        game.mkdir()
+        (game / "options.txt").write_text("""version:%d
 onboardAccessibility:false
 skipMultiplayerWarning:true
 joinedFirstServer:true
@@ -163,29 +183,34 @@ soundCategory_master:0.0
 autoJump:false
 rawMouseInput:true
 """ % (json.load(open(mc / "client-version.json"))["world_version"], a.fps))
-    launch = json.load(open(a.launch)) if a.launch else {}
-    ours = any("pneumono" in pathlib.Path(m).name for m in launch.get("mods", []))
+        if launch.get("mods"):
+            (game / "mods").mkdir()
+            for m in launch["mods"]: shutil.copy(m, game / "mods")
+        for name, value in launch.get("files", {}).items():
+            (game / name).parent.mkdir(parents=True, exist_ok=True); (game / name).write_text(json.dumps(value))
+        cp = launch.get("classpath", []) + libs + [str(mc / "client.jar")]
+        return [java, "-Xmx3G", "--enable-native-access=ALL-UNNAMED", "--add-exports",
+                "java.base/jdk.internal.misc=ALL-UNNAMED",
+                "-Drenderpearl.vulkan.allowcpudevice=true",   # software Vulkan, for machines with no graphics card
+                *launch.get("jvm", []), "-cp", ":".join(cp),
+                launch.get("main", version["mainClass"]), "--username", player, "--version", vid,
+                "--gameDir", str(game), "--assetsDir", str(mc / "assets"), "--assetIndex", version["assetIndex"]["id"],
+                "--uuid", "0" * 32, "--accessToken", "0", "--versionType", "release", "--width", a.size.split("x")[0], "--height", a.size.split("x")[1],
+                *launch.get("game", [])]
+    def start(command, game, log="client.log", env=env):
+        procs.append(subprocess.Popen(command, cwd=game, env=env, stdout=open(work / log, "w"), stderr=subprocess.STDOUT))
+        return procs[-1]
+    command = prepare(game, launch, "Tester")
     if a.toggle and not ours:   # our client has its own switch for this, in the launch file
         with open(game / "options.txt", "a") as f: f.write("toggleSprint:true\ntoggleCrouch:true\n")
-    libs = [str(mc / "libraries" / l["downloads"]["artifact"]["path"]) for l in version["libraries"]
-            if (mc / "libraries" / l["downloads"]["artifact"]["path"]).exists()]
-    if launch.get("mods"):
-        (game / "mods").mkdir()
-        for m in launch["mods"]: shutil.copy(m, game / "mods")
-    for name, value in launch.get("files", {}).items():
-        (game / name).parent.mkdir(parents=True, exist_ok=True); (game / name).write_text(json.dumps(value))
-    cp = launch.get("classpath", []) + libs + [str(mc / "client.jar")]
-    client = subprocess.Popen(
-        [java, "-Xmx3G", "--enable-native-access=ALL-UNNAMED", "--add-exports",
-         "java.base/jdk.internal.misc=ALL-UNNAMED",
-         "-Drenderpearl.vulkan.allowcpudevice=true",   # software Vulkan, for machines with no graphics card
-         *launch.get("jvm", []), "-cp", ":".join(cp),
-         launch.get("main", version["mainClass"]), "--username", "Tester", "--version", vid,
-         "--gameDir", str(game), "--assetsDir", str(mc / "assets"), "--assetIndex", version["assetIndex"]["id"],
-         "--uuid", "0" * 32, "--accessToken", "0", "--versionType", "release", "--width", a.size.split("x")[0], "--height", a.size.split("x")[1],
-         "--quickPlayMultiplayer", f"127.0.0.1:{front}", *launch.get("game", [])],
-        cwd=game, env=env, stdout=open(work / "client.log", "w"), stderr=subprocess.STDOUT)
-    procs.append(client)
+    clog = lambda: (work / "client.log").read_text(errors="replace")
+    if a.again:
+        client = start(command, game)
+        wait("the first start", lambda: "atlas/blocks" in clog() or client.poll() is not None)
+        time.sleep(3); close_window()
+        try: client.wait(60)
+        except subprocess.TimeoutExpired: give_up("the game did not close")
+    client = start([*command, "--quickPlayMultiplayer", f"127.0.0.1:{front}"], game)
     try:
         if a.pack:
             wait("the resource pack", lambda: rec.count("resource_pack_push", "clientbound") or client.poll() is not None, 180 + a.wait)
@@ -461,6 +486,18 @@ rawMouseInput:true
         for _ in range(6): say("tp Tester 0.5 -54 0.5"); time.sleep(5)
         x("windowfocus", game_window); time.sleep(.5)
     if a.unfocused: steps["unfocused"] = unfocused
+    pair = []
+    def foe_joins():
+        """Only now, so that nobody is in the way of the steps before."""
+        screen, folder, rest = f":{80 + a.slot}", work / "foe", set(range(os.cpu_count())) - os.sched_getaffinity(0)
+        procs.append(subprocess.Popen(["Xvfb", screen, "-screen", "0", "854x480x24", "+extension", "GLX"], stderr=subprocess.DEVNULL))
+        foe = Player("Foe", Recorder(front + 2000, port, a.packets), env | {"DISPLAY": screen})
+        cores = ["taskset", "-c", ",".join(map(str, rest))] if rest else []
+        start([*cores, *prepare(folder, {}, "Foe"), "--quickPlayMultiplayer", f"127.0.0.1:{front + 2000}"], folder, "foe.log", foe.env)
+        wait("the second player to join", lambda: foe.rec.count("player_loaded"))
+        pair.extend((Player("Tester", rec, env), foe))
+        time.sleep(3)
+    if a.foe: steps |= {"foe_joins": foe_joins} | fights(say, pair)
     # An animal that wanders by would push the player around, which looks like extra movement packets
     for c in ("gamerule spawn_mobs false", "gamerule mob_drops false", "kill @e[type=!player]",
               "gamerule immediate_respawn true", "gamerule keep_inventory true",
@@ -476,7 +513,7 @@ rawMouseInput:true
     def alerts_in(step, text): return [f"{step}: {l}" for l in text.splitlines() if "Tester" in l and "failed" in l]
     seen = len(slog()); alerts = alerts_in("join", slog()[:seen])
     for name, act in steps.items():
-        if a.only and name not in a.only and not name.startswith(("freeze_", "unfocused", "use_on_")): continue
+        if a.only and name not in a.only and not name.startswith(("freeze_", "unfocused", "use_on_", "foe_")): continue
         look(); rec.mark(name); act(); time.sleep(.7)
         text = slog()
         alerts += alerts_in(name, text[seen:])
@@ -488,6 +525,7 @@ rawMouseInput:true
     rec.mark("end")
     rec.save(a.out, {"version": vid, "client": a.launch or "vanilla", "break": a.fault, "server": a.server or "vanilla", "alerts": alerts, "alert_times": alert_times, "target": target, "fps": a.fps, "size": a.size, "ping": a.ping, "finished": not stopped(),
                      "server_warnings": [l for l in slog().splitlines() if "WARN" in l or "lost connection" in l or "moved" in l]})
+    if a.again: print(*(l for l in clog().splitlines() if "Quick start:" in l), sep="\n")   # says whether ours used what it kept
     print("saved", a.out, len(rec.events), "events,", len(alerts), "anticheat alerts; logs in", work)
 finally:
     for p in reversed(procs):
