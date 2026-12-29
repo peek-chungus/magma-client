@@ -49,7 +49,7 @@ public final class SearchTest implements FabricClientGameTest {
 
 	/** A mod that draws the world. */
 	private interface Searcher {
-		/** Does what the mod does in each frame to know what to draw. False if it is still searching in the background. */
+		/** Does what the mod does in each frame to know what to draw. False if it is still searching in the background, or has to search again. */
 		boolean frame(Walk walk) throws ReflectiveOperationException;
 
 		/** The parts of the world that it draws now. */
@@ -257,7 +257,7 @@ public final class SearchTest implements FabricClientGameTest {
 		private final Object renderer, manager, regions, fog, regular, local, level = Minecraft.getInstance().level;
 		private final Class<?> visitor = Class.forName(PACKAGE + "chunk.lists.CoordinateSectionVisitor"), numbers = Class.forName("net.caffeinemc.mods.sodium.client.util.iterator.ByteIterator");
 		private final Class<?> task = Class.forName(PACKAGE + "chunk.async.CullTask");
-		private final Method frame, distance, distanceFor, exact, traverse, regionAt, flags, hasNext, next;
+		private final Method frame, builtMore, distance, distanceFor, exact, traverse, regionAt, flags, hasNext, next;
 
 		Sodium() throws ReflectiveOperationException {
 			Class<?> type = Class.forName(PACKAGE + "SodiumWorldRenderer");
@@ -269,6 +269,7 @@ public final class SearchTest implements FabricClientGameTest {
 			regular = kind.getField("REGULAR").get(null);
 			local = kind.getField("LOCAL").get(null);
 			frame = method(type, "setupTerrain");
+			builtMore = method(manager.getClass(), "needsUpdate");
 			distance = method(manager.getClass(), "getSearchDistance");
 			distanceFor = method(manager.getClass(), "getSearchDistanceForCullType");
 			exact = method(Class.forName(PACKAGE + "chunk.async.CullResult"), "getCullTreeLocal");
@@ -286,7 +287,8 @@ public final class SearchTest implements FabricClientGameTest {
 			while (true) {
 				frame.invoke(renderer, walk, viewport(walk), fog, true, false, ((FrustumAccessor) walk.getCullFrustum()).pneumono$matrix());
 				Object search = background.get(manager);
-				if (search == null) return true;
+				// A part that got ready in this frame is found by the next search. That is the same without us.
+				if (search == null) return !(boolean) builtMore.invoke(manager);
 				// Until the search is done, Sodium draws what it found before, and that can lack something. Now and then the eyes stay until it is.
 				if (walk.random.nextInt(3) > 0) return false;
 				task.getMethod("getResult").invoke(search);
