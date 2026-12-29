@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Blocks;
@@ -34,7 +33,6 @@ public final class FeatureTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
-			frameQueue();
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				Chunks.waitFor(world);
 				for (String command : List.of("time set noon", "gamemode creative @a", "fill -5 99 -5 5 106 5 stone", "fill -2 100 -2 2 104 2 air", "tp @a 0.5 100 0.5 0 60")) {
@@ -61,13 +59,6 @@ public final class FeatureTest implements FabricClientGameTest {
 			}
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
-	}
-
-	/** A setting that does nothing with this graphics setup must not be offered. */
-	private void frameQueue() {
-		boolean works = !FabricLoader.getInstance().isModLoaded("vulkanmod")
-				&& (PneumonoClient.MINECRAFT.contains("1.21.11") || System.getProperty("os.name").startsWith("Windows"));
-		check(Modules.LOW_LATENCY.settings().isEmpty() == !works, "the frame queue setting is " + (works ? "missing" : "shown, but does nothing here"));
 	}
 
 	/** Attack can be on a keyboard key, and use on the left mouse button. */

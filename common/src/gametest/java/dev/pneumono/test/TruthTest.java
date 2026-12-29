@@ -20,7 +20,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.multiplayer.LevelLoadTracker;
@@ -86,7 +85,7 @@ public final class TruthTest implements FabricClientGameTest {
 		boolean old = PneumonoClient.MINECRAFT.contains("1.21.11");
 		String smooth = context.computeOnClient(mc -> describe(Modules.SMOOTH_MOTION));
 		check(smooth.contains("FPS limit") == old, "the client spaces the frames under an FPS limit on 1.21.11 only, but the menu says: " + smooth);
-		boolean shorter = old && !FabricLoader.getInstance().isModLoaded("vulkanmod");
+		boolean shorter = old || System.getProperty("os.name").startsWith("Windows");
 		String delay = context.computeOnClient(mc -> describe(Modules.LOW_LATENCY));
 		check(delay.contains("frames waiting") == shorter, (shorter ? "fewer" : "as many") + " finished frames wait with this on, but the menu says: " + delay);
 	}

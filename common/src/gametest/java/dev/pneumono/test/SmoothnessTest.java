@@ -1,14 +1,16 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.InputDelay;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
-/** Measures the age of the mouse reading with the feature off and on, and checks that turning still works. */
+/** Measures the age of the mouse reading with the feature off and on, checks that turning still works, and lets the game wait for a screen. */
 public final class SmoothnessTest implements FabricClientGameTest {
 	private static final int TICKS = 60;
 
@@ -38,8 +40,47 @@ public final class SmoothnessTest implements FabricClientGameTest {
 			if (focused && normal == 0) throw new AssertionError("the test could not turn the player");
 			if (Math.abs(normal - smooth) > 1e-3) throw new AssertionError("mouse movement was lost or counted twice");
 			context.takeScreenshot("6-smoothness");
+			// With OpenGL, nobody tells when pictures are shown.
+			if (!PneumonoClient.MINECRAFT.contains("1.21.11") || FabricLoader.getInstance().isModLoaded("vulkanmod")) waitForScreen(context);
 		}
 		for (Module m : Modules.ALL) m.enabled.reset();
+	}
+
+	/** With VSync, the game must wait before it reads the mouse, so that no finished picture stands in line. */
+	private static void waitForScreen(ClientGameTestContext context) {
+		boolean vsync = context.computeOnClient(mc -> mc.options.enableVsync().get());
+		context.runOnClient(mc -> {
+			Modules.LOW_LATENCY.enabled.set(true);
+			mc.options.enableVsync().set(true);
+		});
+		context.waitTicks(5);
+		MadeUpScreen screen = new MadeUpScreen();
+		context.runOnClient(mc -> InputDelay.screen(screen));
+		try {
+			String plan;
+			int tries = 0;
+			do {
+				// It learns for some seconds, and then shortens the line slowly. If too many frames were late, it leaves them alone for a while
+				context.waitFor(mc -> InputDelay.describe().startsWith("on"), 600);
+				context.waitTicks(80);
+				context.runOnClient(mc -> {
+					screen.age();
+					MouseAge.take();
+				});
+				context.waitTicks(30);
+				plan = context.computeOnClient(mc -> InputDelay.describe());
+			} while (!plan.startsWith("on") && ++tries < 3);
+			double age = context.computeOnClient(mc -> screen.age()), mouse = context.computeOnClient(mc -> MouseAge.take());
+			PneumonoClient.LOGGER.info(String.format("A made-up screen shows mouse movement after %.1f ms. The reading is %.2f ms old when drawing starts. %s", age, mouse, plan));
+			// With a picture in line it is almost 200
+			if (!(age < 120)) throw new AssertionError("finished pictures stand in line, so the mouse movement on the screen is " + age + " ms old: " + plan);
+			if (!(mouse < 10)) throw new AssertionError("the game waits after it read the mouse, for " + mouse + " ms");
+		} finally {
+			context.runOnClient(mc -> {
+				InputDelay.screen(null);
+				mc.options.enableVsync().set(vsync);
+			});
+		}
 	}
 
 	private static double measure(ClientGameTestContext context, boolean on) {

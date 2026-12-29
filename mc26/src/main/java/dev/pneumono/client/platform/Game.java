@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Monitor;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.core.UiScale;
@@ -20,12 +21,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
+import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.SDL_DisplayMode;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** Game calls that are named differently between Minecraft versions. */
 public final class Game {
+	/** Whether the client keeps finished frames from standing in line. This version lets only one wait for the graphics card, but more for the screen, and only Windows tells about those. */
+	public static final boolean SHORTENS_LINE = System.getProperty("os.name").startsWith("Windows");
 	/** Whether the client itself waits between frames for the FPS limit. This version of the game does that well enough. */
 	public static final boolean SPACES_FRAMES = false;
 
@@ -74,6 +79,13 @@ public final class Game {
 	public static float uiScale() {
 		Window window = Minecraft.getInstance().getWindow();
 		return UiScale.of(window.getGuiScale(), window.getWidth(), window.getHeight());
+	}
+
+	/** How many pictures per second the monitor with the window shows. Zero if it doesn't tell. */
+	public static float refreshRate() {
+		Monitor monitor = Minecraft.getInstance().getWindow().findBestMonitor();
+		SDL_DisplayMode mode = monitor == null ? null : SDLVideo.SDL_GetCurrentDisplayMode(monitor.id());
+		return mode == null ? 0 : mode.refresh_rate();
 	}
 
 	/** Adds a widget to a screen that isn't the client's. */
