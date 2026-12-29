@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import dev.pneumono.client.BackgroundJobs;
+import dev.pneumono.client.Frames;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.mixin.PipelineCacheAccessor;
@@ -93,7 +94,7 @@ public final class Pipelines {
 		// On OpenGL most of the work is still to come here, so there may be time for one only
 		long end = System.nanoTime() + 1_000_000;
 		for (Made made; System.nanoTime() < end && (made = MADE.poll()) != null; ) keep(made);
-		if (effectsLoaded || Game.loading()) return;
+		if (effectsLoaded || Game.loading() || !Frames.calm()) return;
 		effectsLoaded = true;
 		if (!Modules.FEWER_FREEZES.on()) return;
 		if (Minecraft.getInstance().options.getMenuBackgroundBlurriness() > 0) makeEffect("blur", LevelTargetBundle.MAIN_TARGETS);

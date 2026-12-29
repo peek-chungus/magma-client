@@ -168,8 +168,7 @@ public final class FreezeTest implements FabricClientGameTest {
 	}
 
 	private static void creativeInventory(ClientGameTestContext context) {
-		// At least one tab in each tick
-		context.waitTicks(CreativeModeTabs.allTabs().size() + 2);
+		context.waitFor(mc -> Modules.FEWER_FREEZES.tabsDone(mc.player), 1200);
 		boolean ready = context.computeOnClient(mc -> !CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), operatorTab(mc), mc.player.level().registryAccess()));
 		if (!ready) throw new AssertionError("the creative inventory was not filled after the world had loaded");
 		int empty = context.computeOnClient(mc -> (int) CreativeModeTabs.allTabs().stream().filter(tab -> tab.getType() == CreativeModeTab.Type.CATEGORY && tab.getDisplayItems().isEmpty()).count());

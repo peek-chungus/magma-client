@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.pneumono.client.BackgroundJobs;
+import dev.pneumono.client.Frames;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Pipelines;
@@ -88,6 +89,7 @@ public final class VulkanPipelines {
 	/** Called on the render thread, before anything is drawn. */
 	public static void newFrame() {
 		for (Made made; (made = MADE.poll()) != null; ) keep(made);
+		if (effectLoads == Pipelines.loads() || !Frames.calm()) return;
 		if (loads != Pipelines.loads()) {
 			loads = Pipelines.loads();
 			if (Modules.FEWER_FREEZES.on()) {
@@ -95,7 +97,7 @@ public final class VulkanPipelines {
 				makeRoomForClouds();
 			}
 		}
-		if (effectLoads != Pipelines.loads() && Pipelines.passes() != null) {
+		if (Pipelines.passes() != null) {
 			effectLoads = Pipelines.loads();
 			if (Modules.FEWER_FREEZES.on()) JOBS.add(blurAndOutlines());
 		}
