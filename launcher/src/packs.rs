@@ -1,0 +1,143 @@
+//! Which resource packs and which shader pack the game uses. The game has that in two settings files of its own.
+
+use crate::files;
+use std::fs;
+use std::io;
+use std::path::Path;
+
+const OPTIONS: &str = "options.txt";
+const PACKS: &str = "resourcePacks:";
+/// Packs that say they are made for another version. The game drops them, unless they are in this list too.
+const FORCED: &str = "incompatibleResourcePacks:";
+const SHADERS: &str = "config/iris.properties";
+const SHADER_PACK: &str = "shaderPack=";
+
+fn read(folder: &Path, name: &str) -> String {
+	fs::read_to_string(folder.join(name)).unwrap_or_default()
+}
+
+fn list(options: &str, key: &str) -> Vec<String> {
+	options.lines().find_map(|line| line.strip_prefix(key)).and_then(|list| serde_json::from_str(list).ok()).unwrap_or_default()
+}
+
+/// The file names of the resource packs that are on.
+pub fn resource_packs(folder: &Path) -> Vec<String> {
+	list(&read(folder, OPTIONS), PACKS).iter().filter_map(|pack| pack.strip_prefix("file/")).map(str::to_owned).collect()
+}
+
+/// A pack that is switched on goes over all others, as it does in the game.
+pub fn set_resource_pack(folder: &Path, file: &str, on: bool) -> io::Result<()> {
+	let mut options = read(folder, OPTIONS);
+	let name = format!("file/{file}");
+	for (key, nothing) in [(PACKS, vec!["vanilla".to_owned()]), (FORCED, vec![])] {
+		let mut packs = list(&options, key);
+		if packs.is_empty() {
+			packs = nothing;
+		}
+		packs.retain(|pack| *pack != name);
+		if on {
+			packs.push(name.clone());
+		}
+		options = with_line(&options, key, &serde_json::json!(packs).to_string());
+	}
+	files::save(&folder.join(OPTIONS), options.as_bytes())
+}
+
+/// For a new version of a pack. It takes the place of the old one between the others.
+pub fn rename_resource_pack(folder: &Path, old: &str, new: &str) -> io::Result<()> {
+	let mut options = read(folder, OPTIONS);
+	let (old, new) = (format!("file/{old}"), format!("file/{new}"));
+	for key in [PACKS, FORCED] {
+		let packs = list(&options, key);
+		if packs.contains(&old) {
+			let packs: Vec<&String> = packs.iter().filter(|pack| **pack != new).map(|pack| if *pack == old { &new } else { pack }).collect();
+			options = with_line(&options, key, &serde_json::json!(packs).to_string());
+		}
+	}
+	files::save_change(&folder.join(OPTIONS), options.as_bytes()).map(drop)
+}
+
+/// The file name of the shader pack that Iris uses once shaders are on.
+pub fn shader_pack(folder: &Path) -> Option<String> {
+	let settings = read(folder, SHADERS);
+	settings.lines().find_map(|line| line.strip_prefix(SHADER_PACK)).map(unescaped)
+}
+
+pub fn set_shader_pack(folder: &Path, file: &str) -> io::Result<()> {
+	files::save(&folder.join(SHADERS), with_line(&read(folder, SHADERS), SHADER_PACK, &escaped(file)).as_bytes())
+}
+
+fn with_line(text: &str, key: &str, value: &str) -> String {
+	let mut lines: Vec<String> = text.lines().filter(|line| !line.starts_with(key)).map(str::to_owned).collect();
+	lines.push(format!("{key}{value}"));
+	lines.join("\n") + "\n"
+}
+
+/// Java's way to write letters into such a file.
+fn escaped(text: &str) -> String {
+	let mut units = String::new();
+	for letter in text.chars() {
+		match letter {
+			'\\' | ':' | '=' | '#' | '!' => units.extend(['\\', letter]),
+			' '..='~' => units.push(letter),
+			_ => units.extend(letter.encode_utf16(&mut [0; 2]).iter().map(|unit| format!("\\u{unit:04X}"))),
+		}
+	}
+	units
+}
+
+fn unescaped(text: &str) -> String {
+	let (mut units, mut letters) = (Vec::new(), text.chars());
+	while let Some(letter) = letters.next() {
+		let code = match (letter, letters.as_str().strip_prefix('u')) {
+			('\\', Some(rest)) => rest.get(..4).and_then(|code| u16::from_str_radix(code, 16).ok()),
+			_ => None,
+		};
+		match (letter, code) {
+			(_, Some(code)) => {
+				units.push(code);
+				letters.nth(4);
+			}
+			('\\', None) => units.extend(letters.next().into_iter().flat_map(|letter| letter.encode_utf16(&mut [0; 2]).to_vec())),
+			_ => units.extend_from_slice(letter.encode_utf16(&mut [0; 2])),
+		}
+	}
+	String::from_utf16_lossy(&units)
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::files::tests::Folder;
+
+	#[test]
+	fn switches_resource_packs() {
+		let folder = Folder::new("packs");
+		set_resource_pack(&folder.0, "New.zip", true).unwrap();
+		assert_eq!(read(&folder.0, OPTIONS), "resourcePacks:[\"vanilla\",\"file/New.zip\"]\nincompatibleResourcePacks:[\"file/New.zip\"]\n");
+		fs::write(folder.0.join(OPTIONS), "version:4000\nresourcePacks:[\"vanilla\",\"fabric\",\"file/A \\\"b\\\".zip\"]\nincompatibleResourcePacks:[]\nfov:0.5\n").unwrap();
+		assert_eq!(resource_packs(&folder.0), ["A \"b\".zip"]);
+		set_resource_pack(&folder.0, "Б.zip", true).unwrap();
+		assert_eq!(resource_packs(&folder.0), ["A \"b\".zip", "Б.zip"]);
+		set_resource_pack(&folder.0, "A \"b\".zip", false).unwrap();
+		assert_eq!(resource_packs(&folder.0), ["Б.zip"]);
+		set_resource_pack(&folder.0, "Top.zip", true).unwrap();
+		rename_resource_pack(&folder.0, "Б.zip", "Б2.zip").unwrap();
+		assert_eq!(resource_packs(&folder.0), ["Б2.zip", "Top.zip"]);
+		let options = read(&folder.0, OPTIONS);
+		assert!(options.starts_with("version:4000\nfov:0.5\n") && options.contains("\"fabric\""));
+	}
+
+	#[test]
+	fn chooses_a_shader_pack() {
+		let folder = Folder::new("shaders");
+		files::save(&folder.0.join(SHADERS), b"#Iris\nenableShaders=true\nshaderPack=MakeUp - Ultra Fast.zip\n").unwrap();
+		assert_eq!(shader_pack(&folder.0).unwrap(), "MakeUp - Ultra Fast.zip");
+		for name in ["Solas V2.zip", "ü = a\\b!.zip", "C:u0041.zip", "🌋.zip"] {
+			set_shader_pack(&folder.0, name).unwrap();
+			assert_eq!(shader_pack(&folder.0).unwrap(), name);
+			assert!(read(&folder.0, SHADERS).is_ascii());
+		}
+		assert!(read(&folder.0, SHADERS).starts_with("#Iris\nenableShaders=true\n"));
+	}
+}

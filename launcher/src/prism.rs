@@ -1,0 +1,215 @@
+//! Starts the game through the Prism Launcher that the player has installed, with the account that is signed in there. Our launcher
+//! makes a game in Prism whose folder is a link to our own one, and then asks Prism to start it. It never looks at Prism's accounts.
+//!
+//! This is the only file that knows about Prism, so that a start without it can take its place one day.
+
+use crate::problem::{Doing, Result, problem};
+use crate::{files, ini, system};
+use serde_json::{Value, json};
+use std::fs;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::thread;
+use std::time::Duration;
+
+pub const DOWNLOAD: &str = "https://prismlauncher.org/download/";
+pub const PROGRAM: &str = if cfg!(windows) { "prismlauncher.exe" } else { "prismlauncher" };
+const INSTANCE: &str = "instance.cfg";
+const COMPONENTS: &str = "mmc-pack.json";
+/// Prism looks for the game's files there, inside the folder of each game.
+const GAME: &str = "minecraft";
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Prism {
+	program: PathBuf,
+	/// Where Prism has its settings and games.
+	data: PathBuf,
+}
+
+/// What Prism has to know about a game.
+pub struct Start<'a> {
+	/// The version of Minecraft.
+	pub minecraft: &'a str,
+	pub loader: &'a str,
+	pub java_options: String,
+	/// In megabytes.
+	pub memory: u32,
+	/// The folder with the worlds, mods and settings.
+	pub folder: &'a Path,
+}
+
+impl Prism {
+	/// Finds an installed Prism. The player can show where it is if this doesn't find it.
+	pub fn find(shown: Option<&Path>) -> Option<Prism> {
+		let installed = system::registry("Software\\PrismLauncher", "InstallDir").map(PathBuf::from);
+		let usual = system::local_data().map(|data| data.join("Programs/PrismLauncher"));
+		let scoop = std::env::var_os("USERPROFILE").map(|home| Path::new(&home).join("scoop/apps/prismlauncher/current"));
+		let folders = [installed, usual, scoop].into_iter().flatten().map(|folder| folder.join(PROGRAM));
+		shown.map(Path::to_owned).into_iter().chain(folders).find_map(|program| Prism::at(&program))
+	}
+
+	pub fn at(program: &Path) -> Option<Prism> {
+		if !program.is_file() || !program.file_name()?.eq_ignore_ascii_case(PROGRAM) {
+			return None;
+		}
+		let folder = program.parent()?;
+		// The same places, in the same order, as where Prism itself looks.
+		let data = if let Some(data) = std::env::var_os("PRISMLAUNCHER_DATA_DIR").filter(|data| !data.is_empty()) {
+			data.into()
+		} else if folder.join("UserData").is_dir() {
+			folder.join("UserData")
+		} else if folder.join("portable.txt").is_file() {
+			folder.to_owned()
+		} else {
+			PathBuf::from(std::env::var_os("APPDATA")?).join("PrismLauncher")
+		};
+		Some(Prism { program: program.to_owned(), data })
+	}
+
+	/// Where Prism keeps its games. The player can choose another folder there.
+	fn games(&self) -> PathBuf {
+		let settings = fs::read_to_string(self.data.join("prismlauncher.cfg")).unwrap_or_default();
+		self.data.join(ini::get(&settings, "InstanceDir").filter(|folder| !folder.is_empty()).unwrap_or_else(|| "instances".to_owned()))
+	}
+
+	/// Tells Prism about the game and starts it.
+	pub fn start(&self, start: &Start) -> Result<()> {
+		let id = format!("pneumono-{}", start.minecraft);
+		let place = self.games().join(&id);
+		let new = !place.exists();
+		let changed = if new { self.make(&place, start)? } else { write(&place, start)? };
+		if system::is_running(PROGRAM) {
+			if new {
+				// Prism looks for new games by itself, a moment after there is one.
+				thread::sleep(Duration::from_secs(2));
+			} else if changed {
+				return problem("Prism Launcher is open and still has the old settings of this game. Close its window, then press Play again.");
+			}
+		}
+		crate::log::write(&format!("Prism starts {id}"));
+		Command::new(&self.program).args(["--launch", &id]).spawn().doing("Could not start Prism Launcher").map(drop)
+	}
+
+	/// Puts everything together under another name first, because Prism only looks once when a new folder appears.
+	fn make(&self, place: &Path, start: &Start) -> Result<bool> {
+		let new = files::ending(place, ".new");
+		match fs::remove_dir_all(&new) {
+			Err(error) if error.kind() != ErrorKind::NotFound => return Err(error).doing("Could not tidy up Prism's folder"),
+			_ => write(&new, start)?,
+		};
+		files::replace(&new, place).doing("Could not add the game to Prism").map(|()| true)
+	}
+}
+
+/// Returns whether anything is different from the last time. Prism writes into these files too, so only our own values are looked at.
+fn write(place: &Path, start: &Start) -> Result<bool> {
+	const FAILED: &str = "Could not add the game to Prism";
+	fs::create_dir_all(place).doing(FAILED)?;
+	let settings = place.join(INSTANCE);
+	let old = fs::read_to_string(&settings).unwrap_or_default();
+	let values = [
+		("ConfigVersion", "1.3".to_owned()),
+		("InstanceType", "OneSix".to_owned()),
+		("OverrideJavaArgs", "true".to_owned()),
+		("JvmArgs", start.java_options.clone()),
+		("OverrideMemory", "true".to_owned()),
+		("MinMemAlloc", "512".to_owned()),
+		("MaxMemAlloc", start.memory.to_string()),
+	];
+	let mut changed = values.iter().any(|(key, value)| ini::get(&old, key).as_ref() != Some(value));
+	if changed {
+		let mut values = values.to_vec();
+		if old.is_empty() {
+			values.push(("name", format!("Pneumono Client {}", start.minecraft)));
+			values.push(("notes", format!("This game belongs to the Pneumono launcher. Its worlds, mods and settings are in {}", start.folder.display())));
+		}
+		files::save(&settings, ini::set(&old, &values).as_bytes()).doing(FAILED)?;
+	}
+
+	let components = place.join(COMPONENTS);
+	let wanted = [("net.minecraft", start.minecraft), ("net.fabricmc.fabric-loader", start.loader)];
+	let old: Value = fs::read(&components).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
+	let has = |uid, version| old["components"].as_array().is_some_and(|all| all.iter().any(|one| one["uid"] == uid && one["version"] == version));
+	if !wanted.iter().all(|(uid, version)| has(*uid, *version)) {
+		let list = wanted.map(|(uid, version)| json!({"uid": uid, "version": version, "important": uid == "net.minecraft"}));
+		files::save(&components, format!("{:#}\n", json!({"formatVersion": 1, "components": list})).as_bytes()).doing(FAILED)?;
+		changed = true;
+	}
+
+	let game = place.join(GAME);
+	if system::linked_to(&game).is_none_or(|target| target != start.folder) {
+		match fs::symlink_metadata(&game) {
+			Err(_) => {}
+			// Only an empty folder or an old link goes away like this. A folder with something in it stays.
+			Ok(_) => remove_link(&game).doing("There is something else where Prism should find the game")?,
+		}
+		fs::create_dir_all(start.folder).doing(FAILED)?;
+		system::link(start.folder, &game).doing("Could not show Prism where the game is")?;
+		changed = true;
+	}
+	Ok(changed)
+}
+
+fn remove_link(link: &Path) -> std::io::Result<()> {
+	if cfg!(windows) || !link.is_symlink() { fs::remove_dir(link) } else { fs::remove_file(link) }
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::files::tests::Folder;
+
+	fn start<'a>(folder: &'a Path, options: &str) -> Start<'a> {
+		Start { minecraft: "26.4.1", loader: "0.20.1", java_options: options.to_owned(), memory: 4096, folder }
+	}
+
+	#[test]
+	fn adds_a_game_and_keeps_what_prism_writes() {
+		let folder = Folder::new("prism");
+		let (place, game) = (folder.0.join("instances/pneumono-26.4.1"), folder.0.join("games/26.4.1"));
+		assert!(write(&place, &start(&game, "-Da=@b;@c")).unwrap());
+		fs::write(game.join("options.txt"), "fov:1").unwrap();
+		assert_eq!(fs::read_to_string(place.join("minecraft/options.txt")).unwrap(), "fov:1");
+		assert!(!write(&place, &start(&game, "-Da=@b;@c")).unwrap());
+
+		let settings = place.join(INSTANCE);
+		let played = fs::read_to_string(&settings).unwrap() + "totalTimePlayed=5\n";
+		fs::write(&settings, played).unwrap();
+		fs::write(place.join(COMPONENTS), r#"{"components": [{"uid": "net.minecraft", "version": "26.4.1", "cachedName": "Minecraft"}, {"uid": "org.lwjgl3", "version": "3"},
+			{"uid": "net.fabricmc.fabric-loader", "version": "0.20.1"}], "formatVersion": 1}"#)
+		.unwrap();
+		assert!(!write(&place, &start(&game, "-Da=@b;@c")).unwrap());
+		assert!(write(&place, &start(&game, "-Da=@d")).unwrap());
+		let text = fs::read_to_string(&settings).unwrap();
+		assert_eq!(ini::get(&text, "JvmArgs").unwrap(), "-Da=@d");
+		assert_eq!(ini::get(&text, "totalTimePlayed").unwrap(), "5");
+		assert!(ini::get(&text, "name").unwrap().contains("26.4.1"));
+
+		assert!(write(&place, &Start { loader: "0.21.0", ..start(&game, "-Da=@d") }).unwrap());
+	}
+
+	#[test]
+	fn never_replaces_a_folder_with_something_in_it() {
+		let folder = Folder::new("prism-worlds");
+		let (place, game) = (folder.0.join("instances/pneumono-26.4.1"), folder.0.join("games/26.4.1"));
+		fs::create_dir_all(place.join("minecraft/saves/World")).unwrap();
+		assert!(write(&place, &start(&game, "")).is_err());
+		assert!(place.join("minecraft/saves/World").is_dir());
+	}
+
+	#[test]
+	fn finds_its_folders() {
+		let folder = Folder::new("prism-find");
+		let program = folder.0.join(PROGRAM);
+		assert_eq!(Prism::at(&program), None);
+		fs::write(&program, "").unwrap();
+		fs::write(folder.0.join("portable.txt"), "").unwrap();
+		let prism = Prism::at(&program).unwrap();
+		assert_eq!(prism.games(), folder.0.join("instances"));
+		fs::write(folder.0.join("prismlauncher.cfg"), "[General]\nInstanceDir=My Games\n").unwrap();
+		assert_eq!(prism.games(), folder.0.join("My Games"));
+		fs::create_dir(folder.0.join("UserData")).unwrap();
+		assert_eq!(Prism::at(&program).unwrap().games(), folder.0.join("UserData/instances"));
+	}
+}
