@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +50,7 @@ public final class Config {
 		}
 		boolean savesOnlyChanges = root.has(VERSION);
 		if (!savesOnlyChanges) dropOldDefaults(root);
+		replaceAutoSprint(root);
 		read = root;
 		for (Module m : modules) {
 			if (!(root.get(m.id) instanceof JsonObject saved)) continue;
@@ -82,6 +84,11 @@ public final class Config {
 			if (!(root.get(module) instanceof JsonObject saved)) continue;
 			for (String key : List.copyOf(saved.keySet())) if (OldDefaults.matches(module, key, saved.get(key))) saved.remove(key);
 		}
+	}
+
+	/** Auto sprint held the sprint key all the time. The sprint toggle took its place, so who had the one on gets the other, once. */
+	private static void replaceAutoSprint(JsonObject root) {
+		if (root.remove("auto_sprint") instanceof JsonObject old && new JsonPrimitive(true).equals(old.get("enabled")) && !root.has("sprint_toggle")) root.add("sprint_toggle", old);
 	}
 
 	private static void read(List<String> problems, Module m, Setting<?> s, JsonElement json) {
