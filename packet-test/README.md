@@ -70,6 +70,18 @@ GitHub makes this comparison for both versions, with the mods of the packs and i
 on every pull request that changes the client. That is the "packets" check. The anticheat is left to runs by hand, for the
 reasons below.
 
+## Before a version goes out
+
+Play the pack's exact files with the anticheat on the server. This takes about 15 minutes for each version of the game, and as
+long again for normal Minecraft with the same options.
+
+```
+ours() { run --server LAB/grim-26.4.1.json --launch LAB/launch-ours-26.4.1.json --again "$@"; }
+ours --out LAB/ours-1.jsonl --more --pack --duel
+ours --out LAB/ours-2.jsonl --rare --mobs
+ours --out LAB/ours-3.jsonl --only idle --foe
+```
+
 ## What is compared
 
 | Check | What would fail it |
