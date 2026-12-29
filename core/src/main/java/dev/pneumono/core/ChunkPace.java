@@ -6,7 +6,7 @@ package dev.pneumono.core;
  * and with too many others at the same time they would come later.
  */
 public final class ChunkPace {
-	/** With more than this the land isn't there any sooner, because its last steps only run for one chunk at a time. */
+	/** With more than this the land isn't there any sooner, on fast processors either. */
 	private static final int MOST = 16;
 	private static final int MORE_PER_CHUNK_AWAY = 4;
 
