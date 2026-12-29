@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.fabric.impl.client.gametest.world.TestWorldSaveImpl;
@@ -83,6 +84,8 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	private static volatile boolean freeze;
 	/** How many chunks the last server was loading in its second tick, before a player could come in. */
 	private static volatile int loadingEarly;
+	/** The view distance that the server knew when it let the player in. */
+	private static volatile int viewDistance;
 
 	private final List<String> problems = new ArrayList<>();
 	private final Set<Long> seeds = new HashSet<>();
@@ -105,6 +108,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() == 2) loadingEarly = server.overworld().getChunkSource().getLoadedChunksCount();
 		});
+		ServerPlayConnectionEvents.JOIN.register((player, sender, server) -> viewDistance = server.getPlayerList().getViewDistance());
 		// Without a graphics card, blurring what is behind a menu takes a second per frame, and the server has to wait for every frame.
 		context.runOnClient(minecraft -> minecraft.options.menuBackgroundBlurriness().set(0));
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
@@ -464,8 +468,10 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		((CreateWorldScreenAccess) Game.screen()).pneumono$create();
 	}
 
-	private static TestSingleplayerContext playing(ClientGameTestContext context, Path folder) {
+	private TestSingleplayerContext playing(ClientGameTestContext context, Path folder) {
 		context.waitFor(minecraft -> minecraft.level != null && !(Game.screen() instanceof LevelLoadingScreen), TIMEOUT);
+		int wanted = context.computeOnClient(minecraft -> minecraft.options.renderDistance().get());
+		check(viewDistance == wanted, "the game was told a view distance of " + viewDistance + " first, and " + wanted + " later, so it started drawing the world twice");
 		MinecraftServer server = context.computeOnClient(Minecraft::getSingleplayerServer);
 		TestSingleplayerContext world = new TestSingleplayerContextImpl(context, new TestWorldSaveImpl(context, folder), server);
 		Chunks.waitFor(world);

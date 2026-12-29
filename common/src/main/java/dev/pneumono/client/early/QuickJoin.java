@@ -1,6 +1,7 @@
 package dev.pneumono.client.early;
 
 import com.mojang.authlib.GameProfile;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.Connection;
@@ -68,6 +69,10 @@ public final class QuickJoin {
 		// The player can only knock once the server is through with this.
 		if (!server.isReady()) return true;
 		askForChunks.run();
+		// The game says 10 to the player at first, and corrects that in its first tick with them. Their game then starts all over with
+		// drawing the world, just when the first chunks are there.
+		int viewDistance = Math.max(2, Minecraft.getInstance().options.renderDistance().get());
+		if (server.getPlayerList().getViewDistance() != viewDistance) server.getPlayerList().setViewDistance(viewDistance);
 		long lastLook = 0;
 		while (server.getPlayerList().getPlayerCount() == 0) {
 			long now = Util.getNanos();
