@@ -156,6 +156,7 @@
 		"VulkanModWaterMixin",
 		"VulkanModWindowMixin",
 		"VulkanModWorldIconMixin",
+		"WallBlockMixin",
 		"WeightedVariantsAccessor",
 		"WindowSizeMixin",
 		"WorldOpenFlowsMixin",

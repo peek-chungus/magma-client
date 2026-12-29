@@ -118,6 +118,7 @@
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"WallBlockMixin",
 		"WeightedVariantsAccessor",
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin"
