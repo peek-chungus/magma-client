@@ -11,10 +11,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 
@@ -22,6 +29,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,11 +38,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
  * The game writes every finished chunk again that it has just read. Our client leaves out the ones that did not change, but still has to write
- * a chunk with a new block in it, and one that comes from an older version of the game.
+ * a chunk with a new block in it, one that comes from an older version of the game, and one that new light has just come into.
  */
 public final class SavedLandTest implements FabricClientGameTest {
 	/** How far around the player the land has to be there, and how far it is compared. New land next to it can still change its light. */
@@ -74,10 +83,43 @@ public final class SavedLandTest implements FabricClientGameTest {
 			try (TestSingleplayerContext world = save.open()) {
 				loaded(context, world);
 				if (!world.getServer().computeOnServer(server -> server.overworld().getBlockState(changed).is(Blocks.DIAMOND_BLOCK))) throw new AssertionError("the new block is gone");
+				world.getServer().runOnServer(server -> lightOfTheLastMoment(server.overworld(), chunk(middle)));
 			}
 		} finally {
 			running = false;
 			Modules.FAST_WORLD_LOAD.enabled.reset();
+		}
+	}
+
+	/**
+	 * A lamp next to a chunk that leaves in this moment: its light is there, but the server's thread has not heard about it yet. The chunk
+	 * has to be saved with the light, or there would be a dark edge at the next visit.
+	 */
+	private static void lightOfTheLastMoment(ServerLevel level, ChunkPos place) {
+		LevelChunk chunk = level.getChunk(chunkX(place), chunkZ(place));
+		ChunkMap files = level.getChunkSource().chunkMap;
+		int height = 200;
+		try {
+			Method save = ChunkMap.class.getDeclaredMethod("save", ChunkAccess.class);
+			save.setAccessible(true);
+			save.invoke(files, chunk);
+			BlockPos lamp = new BlockPos(place.getMaxBlockX() + 1, height, place.getMinBlockZ() + 8);
+			level.setBlockAndUpdate(lamp, Blocks.GLOWSTONE.defaultBlockState());
+			ThreadedLevelLightEngine light = level.getChunkSource().getLightEngine();
+			CompletableFuture<?> done = light.waitForPendingTasks(chunkX(place), chunkZ(place));
+			for (int i = 0; i < 2000 && !done.isDone(); i++) {
+				light.tryScheduleUpdate();
+				Thread.sleep(10);
+			}
+			if (level.getBrightness(LightLayer.BLOCK, lamp.west()) != 14 || chunk.isUnsaved()) throw new AssertionError("not a good test: the light is not there, or the server knows about it already");
+			boolean saved = (boolean) save.invoke(files, chunk);
+			boolean lit = false;
+			for (Tag tag : files.read(place).join().orElseThrow().getListOrEmpty("sections")) {
+				if (tag instanceof CompoundTag section && section.getIntOr("Y", -100) == height >> 4) lit = section.contains("BlockLight");
+			}
+			if (!saved || !lit) throw new AssertionError("a chunk left without the light that had just come into it");
+		} catch (ReflectiveOperationException | InterruptedException e) {
+			throw new AssertionError("could not save a chunk", e);
 		}
 	}
 

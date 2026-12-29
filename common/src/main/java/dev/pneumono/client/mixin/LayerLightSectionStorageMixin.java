@@ -9,7 +9,9 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Tells light that spread or went away from light that was only read from a file, see {@link SavedLand}. */
 @Mixin(LayerLightSectionStorage.class)
 abstract class LayerLightSectionStorageMixin {
+	@Shadow @Final protected LightChunkGetter chunkSource;
 	/** The chunks whose light the engine has changed since it last told anybody. */
 	@Unique private final LongOpenHashSet pneumono$changed = new LongOpenHashSet();
 	/** The last one of them. This is asked for every single block. */
@@ -27,6 +30,13 @@ abstract class LayerLightSectionStorageMixin {
 	private void pneumono$change(long block, int level, CallbackInfo info) {
 		long chunk = SectionPos.getZeroNode(SectionPos.blockToSection(block));
 		if (chunk != pneumono$last) pneumono$changed.add(pneumono$last = chunk);
+	}
+
+	/** The new light can be seen, and saved, from here on. */
+	@Inject(method = "swapSectionMap", at = @At("HEAD"))
+	private void pneumono$note(CallbackInfo info) {
+		if (pneumono$changed.isEmpty() || !(chunkSource instanceof SavedLand.Chunks server) || !Modules.FAST_WORLD_LOAD.on()) return;
+		pneumono$changed.forEach(chunk -> server.pneumono$lightChanges(SectionPos.x(chunk), SectionPos.z(chunk)));
 	}
 
 	@WrapOperation(method = "swapSectionMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LightChunkGetter;onLightUpdate(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/SectionPos;)V"))
