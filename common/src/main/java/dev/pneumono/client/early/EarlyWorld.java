@@ -140,6 +140,8 @@ public final class EarlyWorld {
 			Supplier<CompletableFuture<R>> load) {
 		PreparedData data = next;
 		next = null;
+		// "Optimize World" loads a world too, and then comes back to the list. What is opened next needs data of its own.
+		prepared = false;
 		return PreparedData.finish(data, config, details, result, Minecraft.getInstance(), load);
 	}
 
