@@ -16,9 +16,9 @@ import java.util.zip.CRC32;
  */
 public record HudPreset(List<Box> boxes) {
 	public record Box(String id, boolean on, Anchor h, Anchor v, int dx, int dy, int scale, boolean background) {
-		/** Where this box goes, for drawing it without applying it. */
-		public HudPosition position() {
-			return new HudPosition(h, v, dx, dy);
+		/** Where this preset would put the box, for showing it without applying it. */
+		public HudPosition position(HudModule of) {
+			return of.position.at(h, v, dx, dy);
 		}
 	}
 
@@ -69,6 +69,15 @@ public record HudPreset(List<Box> boxes) {
 		return new HudPreset(out);
 	}
 
+	/** Whether applying this preset would change anything in that layout. Boxes that only one of them knows do not count. */
+	public boolean changes(HudPreset now) {
+		for (Box b : now.boxes) {
+			Box mine = box(b.id);
+			if (mine != null && !mine.equals(b)) return true;
+		}
+		return false;
+	}
+
 	private static int limit(int offset) {
 		return Math.clamp(offset, -MAX_OFFSET, MAX_OFFSET);
 	}
@@ -83,7 +92,7 @@ public record HudPreset(List<Box> boxes) {
 			Box box = box(m.id);
 			if (box == null) continue;
 			m.enabled.set(box.on);
-			m.position.load(box.h, box.v, box.dx, box.dy);
+			m.position.load(box.h, box.v, box.dx, box.dy, false);
 			m.scale.set(box.scale / 100.0);
 			m.background.set(box.background);
 		}

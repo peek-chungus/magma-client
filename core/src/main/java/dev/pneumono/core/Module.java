@@ -55,4 +55,9 @@ public class Module {
 	public final List<Setting<?>> settings() {
 		return Collections.unmodifiableList(settings);
 	}
+
+	/** The settings that do something right now, for the menu. */
+	public List<Setting<?>> shownSettings() {
+		return settings();
+	}
 }

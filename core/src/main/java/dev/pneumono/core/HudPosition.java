@@ -15,6 +15,8 @@ public final class HudPosition {
 	private Anchor v;
 	private int dx;
 	private int dy;
+	/** Whether the player put the box here. A box dropped right on its default place stays there too. */
+	private boolean picked;
 
 	public HudPosition(Anchor h, Anchor v, int dx, int dy) {
 		this.defaultH = this.h = h;
@@ -24,11 +26,12 @@ public final class HudPosition {
 	}
 
 	public void reset() {
-		load(defaultH, defaultV, defaultDx, defaultDy);
+		load(defaultH, defaultV, defaultDx, defaultDy, false);
 	}
 
+	/** True until the player moves the box. {@link HudLayout} then finds its place. */
 	public boolean isDefault() {
-		return h == defaultH && v == defaultV && dx == defaultDx && dy == defaultDy;
+		return !picked && h == defaultH && v == defaultV && dx == defaultDx && dy == defaultDy;
 	}
 
 	/** A separate position holding this box's default place. */
@@ -36,11 +39,19 @@ public final class HudPosition {
 		return new HudPosition(defaultH, defaultV, defaultDx, defaultDy);
 	}
 
-	void load(Anchor h, Anchor v, int dx, int dy) {
+	/** Another position with the same default place. */
+	HudPosition at(Anchor h, Anchor v, int dx, int dy) {
+		HudPosition out = defaults();
+		out.load(h, v, dx, dy, false);
+		return out;
+	}
+
+	void load(Anchor h, Anchor v, int dx, int dy, boolean picked) {
 		this.h = h;
 		this.v = v;
 		this.dx = dx;
 		this.dy = dy;
+		this.picked = picked;
 	}
 
 	public Anchor h() { return h; }
@@ -63,6 +74,7 @@ public final class HudPosition {
 		v = nearest(y, screenHeight, height);
 		dx = offset(h, x, screenWidth, width, snap);
 		dy = offset(v, y, screenHeight, height, snap);
+		picked = true;
 	}
 
 	private static int base(Anchor a, int screen, int size) {

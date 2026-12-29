@@ -3,29 +3,59 @@ package dev.pneumono.client.hud;
 import dev.pneumono.core.HudPosition.Anchor;
 import dev.pneumono.core.Setting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 /** The player's own saturation, which the game keeps but does not show, and what a food gives. */
 public final class FoodHud extends TextHud {
 	public final Setting.Bool tooltip = add(new Setting.Bool("tooltip", "Also in item descriptions", true));
 
+	/** The real value in a world that runs on this computer. Written by the server thread. */
+	private static volatile float hosted = Float.NaN;
+
 	public FoodHud() {
-		super("food", "Food", "Your saturation (the hidden hunger that is used up first), and what the food in your hand gives", false,
-				Anchor.CENTER, Anchor.END, -210, -4, List.of("Saturation 5", "+8 food, +12.8 sat."), FoodHud::lines);
+		super("food", "Food", "Your saturation (hidden hunger, used up first) and what held food gives. It says \"up to\" where the server rarely sends it", false,
+				Anchor.CENTER, Anchor.END, -210, -4, List.of("Saturation 5", "+8 food, +12.8 sat."), "Saturation up to 12.8", FoodHud::lines);
 	}
 
 	private static List<String> lines(Minecraft mc) {
-		if (mc.player == null) return List.of();
-		String now = "Saturation " + number(mc.player.getFoodData().getSaturationLevel());
+		if (mc.player == null || !mc.gameMode.canHurtPlayer()) return List.of();
 		FoodProperties held = food(mc.player.getMainHandItem());
 		if (held == null) held = food(mc.player.getOffhandItem());
-		return held == null ? List.of(now) : List.of(now, "+" + held.nutrition() + " food, +" + number(held.saturation()) + " sat.");
+		List<String> lines = new ArrayList<>();
+		String now = saturation(mc);
+		if (now != null) lines.add(now);
+		if (held != null) lines.add("+" + held.nutrition() + " food, +" + number(held.saturation()) + " sat.");
+		return lines;
+	}
+
+	/**
+	 * A server sends the value only when hearts or food change, or when it reaches zero. Until then it can only go down, except
+	 * on peaceful, where it fills up unseen and there is nothing true to say.
+	 */
+	private static String saturation(Minecraft mc) {
+		float sent = mc.player.getFoodData().getSaturationLevel();
+		IntegratedServer host = mc.getSingleplayerServer();
+		if (host != null) {
+			UUID id = mc.player.getUUID();
+			host.execute(() -> {
+				ServerPlayer player = host.getPlayerList().getPlayer(id);
+				if (player != null) hosted = player.getFoodData().getSaturationLevel();
+			});
+			return "Saturation " + number(Float.isNaN(hosted) ? sent : hosted);
+		}
+		if (mc.level.getDifficulty() == Difficulty.PEACEFUL) return null;
+		return sent == 0 ? "Saturation 0" : "Saturation up to " + number(sent);
 	}
 
 	/** Adds a line to the description of a food. */

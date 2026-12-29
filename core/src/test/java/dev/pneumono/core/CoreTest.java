@@ -3,6 +3,7 @@ package dev.pneumono.core;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -54,6 +55,23 @@ class CoreTest {
 		assertEquals(7, s.size.asInt());
 	}
 
+	@Test void onDemandModLoadsOnlyWhenAskedFor(@TempDir Path game) throws Exception {
+		OnDemandMod mod = new OnDemandMod(game);
+		String addMods = "elsewhere" + File.pathSeparator + "@" + OnDemandMod.LIST;
+		assertFalse(mod.available(addMods), "there is no mod yet");
+		Path folder = Files.createDirectories(game.resolve(OnDemandMod.FOLDER));
+		Files.writeString(folder.resolve("shaders.jar"), "");
+		assertTrue(mod.available(addMods));
+		assertFalse(mod.available("elsewhere"));
+		assertFalse(mod.available(null));
+		Path list = game.resolve(OnDemandMod.LIST);
+		mod.loadNext(true);
+		assertEquals(List.of(OnDemandMod.FOLDER), Files.readAllLines(list));
+		mod.loadNext(false);
+		mod.loadNext(false);
+		assertFalse(Files.exists(list));
+	}
+
 	private static HudModule coordinates() {
 		return new HudModule("coordinates", "c", "c", false, HudPosition.Anchor.START, HudPosition.Anchor.START, 4, 55);
 	}
@@ -82,7 +100,7 @@ class CoreTest {
 		Config config = new Config(dir.resolve("c.json"));
 		HudModule c = coordinates();
 		c.enabled.set(true);
-		c.position.load(HudPosition.Anchor.START, HudPosition.Anchor.START, 4, 32);
+		c.position.load(HudPosition.Anchor.START, HudPosition.Anchor.START, 4, 32, true);
 		for (int i = 0; i < 2; i++) {
 			config.save(List.of(c));
 			c = coordinates();
@@ -92,10 +110,46 @@ class CoreTest {
 		}
 	}
 
+	@Test void aBoxDroppedOnItsDefaultPlaceStaysThere(@TempDir Path dir) throws Exception {
+		Config config = new Config(dir.resolve("c.json"));
+		HudModule c = coordinates();
+		c.position.moveTo(4, 55, 1000, 600, 50, 20, 4);
+		assertEquals(4, c.position.dx());
+		assertFalse(c.position.isDefault(), "the player picked this place");
+		Snapshot change = Snapshot.of(List.of(c), c.position::reset);
+		assertTrue(c.position.isDefault());
+		change.restore();
+		assertFalse(c.position.isDefault());
+		config.save(List.of(c));
+		HudModule again = coordinates();
+		config.load(List.of(again));
+		assertFalse(again.position.isDefault());
+	}
+
+	/** The first test builds saved every value, so there it says nothing about what the player wants. */
+	@Test void aDefaultPlaceInAnOldFileWasNotPicked(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		Files.writeString(f, "{\"coordinates\":{\"position\":{\"h\":\"START\",\"v\":\"START\",\"dx\":4,\"dy\":55}}}");
+		HudModule c = coordinates();
+		new Config(f).load(List.of(c));
+		assertTrue(c.position.isDefault());
+	}
+
 	@Test void defaultsAreNotSaved(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("c.json");
 		new Config(f).save(List.of(coordinates(), new Sample()));
 		assertEquals("{\"version\":2}", Files.readString(f).replaceAll("\\s", ""));
+	}
+
+	@Test void oneSwitchCanBeReadBeforeTheModulesExist(@TempDir Path dir) throws Exception {
+		Path file = dir.resolve("config.json");
+		assertFalse(Config.turnedOff(file, "quick_start"));
+		for (String on : List.of("{}", "{\"quick_start\":{}}", "{\"quick_start\":{\"enabled\":true}}", "{\"other\":{\"enabled\":false}}", "[]", "", "{", "{\"quick_start\":{\"enabled\":[]}}")) {
+			Files.writeString(file, on);
+			assertFalse(Config.turnedOff(file, "quick_start"), on);
+		}
+		Files.writeString(file, "{\"version\":2,\"quick_start\":{\"enabled\":false}}");
+		assertTrue(Config.turnedOff(file, "quick_start"));
 	}
 
 	@Test void searchKnowsOtherWords() {
@@ -113,7 +167,7 @@ class CoreTest {
 		HudModule c = coordinates();
 		c.enabled.set(true);
 		c.scale.set(1.5);
-		c.position.load(HudPosition.Anchor.END, HudPosition.Anchor.START, -9, 7);
+		c.position.load(HudPosition.Anchor.END, HudPosition.Anchor.START, -9, 7, true);
 		Snapshot change = Snapshot.of(List.of(c), () -> {
 			c.enabled.set(false);
 			Snapshot.reset(c);

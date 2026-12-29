@@ -3,6 +3,8 @@ package dev.pneumono.test;
 import dev.pneumono.client.gui.TuneScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.tune.AutoTune;
+import dev.pneumono.core.tune.Hardware;
+import dev.pneumono.core.tune.Hardware.GpuType;
 import dev.pneumono.core.tune.Tuner.Level;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -32,6 +34,8 @@ import java.util.stream.Stream;
 /** Tunes the real game, turns low-end mode on and off, and checks that undo brings every setting back. */
 public final class TuneGameTest implements FabricClientGameTest {
 	private static final boolean VULKANMOD = FabricLoader.getInstance().isModLoaded("vulkanmod");
+	private static final Hardware SLOW_PC = new Hardware("Intel(R) UHD Graphics 620", GpuType.INTEGRATED, "OpenGL", 4, 8_000, 2_048, 1280 * 720);
+	private static final Hardware FAST_PC = new Hardware("NVIDIA GeForce RTX 3060", GpuType.DISCRETE, "OpenGL", 20, 32_000, 4_096, 1280 * 720);
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -39,7 +43,8 @@ public final class TuneGameTest implements FabricClientGameTest {
 		context.waitForScreen(TitleScreen.class);
 		context.runOnClient(mc -> AutoTune.askOnce());
 		context.waitForScreen(TuneScreen.class);
-		context.clickScreenButton("Not now");
+		// This one is about the real PC. When there is nothing to turn down, the button says "Done".
+		context.clickScreenButton(hasButton(context, "Not now") ? "Not now" : "Done");
 		context.waitForScreen(TitleScreen.class);
 		context.runOnClient(mc -> AutoTune.askOnce());
 		context.waitTicks(5);
@@ -50,7 +55,11 @@ public final class TuneGameTest implements FabricClientGameTest {
 			mc.options.cloudStatus().set(CloudStatus.FANCY);
 		});
 		List<Object> original = settings(context);
-		context.setScreen(() -> new TuneScreen(null));
+		context.setScreen(() -> new TuneScreen(null, FAST_PC));
+		context.waitTicks(5);
+		context.takeScreenshot("tune-0-fast-pc");
+		check(hasButton(context, "Done") && !hasButton(context, "Use these settings"), "a fast PC has nothing to turn down");
+		context.setScreen(() -> new TuneScreen(null, SLOW_PC));
 		context.waitTicks(5);
 		context.takeScreenshot("tune-1-suggestion");
 		doubleClick(context);
@@ -102,6 +111,10 @@ public final class TuneGameTest implements FabricClientGameTest {
 		}
 		context.runOnClient(mc -> AutoTune.undoAll());
 		same(original, settings(context), "undo everything");
+	}
+
+	private static boolean hasButton(ClientGameTestContext context, String label) {
+		return context.computeOnClient(mc -> Game.screen().children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getMessage().getString().equals(label)));
 	}
 
 	/** The second click of a double click must not press the button that takes the first one's place. */

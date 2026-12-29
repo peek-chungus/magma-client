@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
+import dev.pneumono.core.SidebarPlace;
 
 /** Moves and resizes what the server shows on the right, and makes the chat easier to live with. The text stays the same. */
 public final class SidebarAndChat extends Module {
@@ -15,6 +16,8 @@ public final class SidebarAndChat extends Module {
 	public final Setting.Num raise = add(new Setting.Num("raise_chat", "Raise chat (while not typing)", 0, 0, 100, 5));
 	public final Setting.Bool history = add(new Setting.Bool("long_chat", "Keep 1000 chat lines, not 100", true));
 
+	private int rows;
+
 	SidebarAndChat() {
 		super("sidebar_and_chat", "Sidebar and chat", "Shrink, move or hide the scoreboard on the right, raise the chat, and scroll further back in it", Category.VISUAL, false);
 	}
@@ -25,11 +28,15 @@ public final class SidebarAndChat extends Module {
 			return;
 		}
 		if (hidden.get()) return;
-		float scale = size.get().floatValue() / 100;
-		// The middle of the right edge stays where it is.
-		draw.push(Math.round(draw.screenWidth() * (1 - scale)) - left.asInt(), Math.round(draw.screenHeight() / 2F * (1 - scale)) + down.asInt(), scale);
+		SidebarPlace place = SidebarPlace.of(draw.screenWidth(), draw.screenHeight(), rows, size.get().floatValue() / 100, left.asInt(), down.asInt());
+		draw.push(place.x(), place.y(), place.scale());
 		original.run();
 		draw.pop();
+	}
+
+	/** Called while the game draws the sidebar, so the place of a frame goes by the rows of the one before. */
+	public void rows(int count) {
+		rows = count;
 	}
 
 	void drawChat(Draw draw, Runnable original) {

@@ -325,7 +325,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		return world;
 	}
 
-	private static boolean nothingLeft(Minecraft minecraft) {
+	static boolean nothingLeft(Minecraft minecraft) {
 		return files(minecraft.gameDirectory.toPath().resolve("pneumono").resolve("early-world")).isEmpty();
 	}
 

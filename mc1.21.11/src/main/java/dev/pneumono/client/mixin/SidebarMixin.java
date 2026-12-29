@@ -2,6 +2,7 @@ package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.TickCache;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
@@ -28,7 +29,9 @@ abstract class SidebarMixin {
 
 	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;toArray(Ljava/util/function/IntFunction;)[Ljava/lang/Object;"), require = 0)
 	private Object[] pneumono$rows(Stream<?> rows, IntFunction<?> array, Operation<Object[]> sort) {
-		return TickCache.get(TickCache.Kind.SIDEBAR, this, () -> sort.call(rows, array));
+		Object[] sorted = TickCache.get(TickCache.Kind.SIDEBAR, this, () -> sort.call(rows, array));
+		Modules.SIDEBAR_AND_CHAT.rows(sorted.length);
+		return sorted;
 	}
 
 	@WrapOperation(method = "displayScoreboardSidebar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/network/chat/FormattedText;)I"), require = 0)

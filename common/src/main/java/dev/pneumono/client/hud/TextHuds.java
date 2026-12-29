@@ -2,18 +2,12 @@ package dev.pneumono.client.hud;
 
 import dev.pneumono.client.Clicks;
 import dev.pneumono.client.Frames;
-import dev.pneumono.core.FrameStats;
 import dev.pneumono.core.HudPosition.Anchor;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffectUtil;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 public final class TextHuds {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
@@ -24,8 +18,8 @@ public final class TextHuds {
 	public static List<HudItem> create() {
 		return List.of(
 				new TextHud("fps", "FPS", "Average FPS, and how low it dips when the game stutters", true, Anchor.START, Anchor.START, 4, 4, List.of("120 FPS (90 low)"), mc -> {
-					FrameStats.Summary s = Frames.RECENT.summarize();
-					return List.of(String.format(Locale.ROOT, "%d FPS (%.0f low)", mc.getFps(), s.onePercentLow()));
+					long low = Math.round(Frames.LOW.get());
+					return List.of(low == 0 ? mc.getFps() + " FPS" : mc.getFps() + " FPS (" + low + " low)");
 				}),
 				new TextHud("cps", "CPS", "Clicks per second, left and right", false, Anchor.START, Anchor.START, 4, 21, List.of("0 | 0 CPS"), mc -> {
 					long now = System.nanoTime();
@@ -43,16 +37,6 @@ public final class TextHuds {
 				}),
 				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.END, -4, -4, List.of("12:00"),
 						mc -> List.of(LocalTime.now().format(CLOCK))),
-				new TextHud("effects", "Potion timers", "Your active effects and how long they last", false, Anchor.END, Anchor.END, -4, -22, List.of("Speed 2  1:30"), mc -> {
-					if (mc.player == null || mc.level == null) return List.of();
-					List<String> out = new ArrayList<>();
-					for (MobEffectInstance effect : mc.player.getActiveEffects()) {
-						out.add(effect.getEffect().value().getDisplayName().getString() + " " + (effect.getAmplifier() + 1) + "  "
-								+ MobEffectUtil.formatDuration(effect, 1, mc.level.tickRateManager().tickrate()).getString());
-					}
-					// The game keeps them in no fixed order, so without this they swap places.
-					Collections.sort(out);
-					return out;
-				}));
+				new EffectsHud());
 	}
 }

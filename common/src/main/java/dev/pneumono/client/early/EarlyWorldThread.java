@@ -54,6 +54,8 @@ final class EarlyWorldThread extends Thread {
 		this.parent = parent;
 		this.source = source;
 		this.previous = previous;
+		// Otherwise it would get that of the render thread, which has the highest, and could slow down the screen.
+		setPriority(NORM_PRIORITY);
 	}
 
 	/** Whether this world is still right for these settings, or can still be made with them. */

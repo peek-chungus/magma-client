@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -97,6 +98,12 @@ public final class MenuScreen extends ClientScreen {
 	private String message = "";
 	/** The key that opened the menu repeats while held, so it may close the menu only after it was let go. */
 	private boolean keyReleased;
+	/** The hint while nothing is chosen. */
+	private String idleHelp = HELP;
+	/** The feature that was described last, so that its text is not built again for each frame. */
+	private Module described;
+	private String describedLock;
+	private String description = "";
 	private String wrapped = "";
 	private List<String> wrappedLines = List.of();
 
@@ -152,10 +159,13 @@ public final class MenuScreen extends ClientScreen {
 	protected void build() {
 		rows = rows();
 		body = rows * (TILE_HEIGHT + GAP) - GAP;
+		idleHelp = menuKeyTypes() ? HELP + " Escape closes the menu." : HELP;
+		described = null;
 		// The panel may have another width now.
 		wrapped = "";
 		wrappedLines = List.of();
 		tabs.clear();
+		Modules.SHADERS.sync();
 		if (open == null) initTiles();
 		else initSettings(open);
 	}
@@ -231,6 +241,7 @@ public final class MenuScreen extends ClientScreen {
 
 	private void changePage() {
 		pageChanged = System.nanoTime();
+		dragging = null;
 		rebuildWidgets();
 	}
 
@@ -239,7 +250,7 @@ public final class MenuScreen extends ClientScreen {
 		addRenderableWidget(Button.builder(Component.literal("< Back"), b -> onClose()).bounds(left() + PAD, top() + 7, 44, 17).build());
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
-		if (m.category == Module.Category.HUD) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
+		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
 		footer(actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
 	}
 
@@ -287,7 +298,7 @@ public final class MenuScreen extends ClientScreen {
 					.createNarration(text -> Component.literal(m.name + (m.on() ? ", on. " : ", off. ") + describe(m))).bounds(x, y, w, TILE_HEIGHT).build();
 			tileButtons.add(addRenderableWidget(button));
 			Button dots = null;
-			if (!m.settings().isEmpty()) {
+			if (hasSettings(m)) {
 				// After its tile, so that Tab goes there second. clicked() gives it the mouse first.
 				dots = Button.builder(Component.literal(m.name + " settings"), b -> openSettings(m)).bounds(x + w - DOTS, y, DOTS, DOTS).build();
 				tileButtons.add(addRenderableWidget(dots));
@@ -302,11 +313,21 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	/** A server's rules decide about a locked feature, so a click must not change what the player picked for other servers. */
-	private static void toggle(Module m) {
-		if (m.lockedBy() == null) m.enabled.toggle();
+	private void toggle(Module m) {
+		if (m.lockedBy() != null) return;
+		m.enabled.toggle();
+		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
+	}
+
+	private static boolean hasSettings(Module m) {
+		return !m.settings().isEmpty() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
 	private void openSettings(Module m) {
+		if (m == Modules.SHADERS) {
+			Game.setScreen(Modules.SHADERS.screen(this));
+			return;
+		}
 		if (open == null) tilesRow = firstRow;
 		open = m;
 		firstRow = 0;
@@ -357,7 +378,7 @@ public final class MenuScreen extends ClientScreen {
 		}
 		// Not the box's own hint, because that one has a shadow, which smears on the light theme. Leaves room for the cursor.
 		if (!searching) draw.plainText("Type to search", searchLeft() + 12, top() + 12, theme.dim);
-		Module described = null;
+		Module chosen = null;
 		boolean overTile = tiles.stream().anyMatch(t -> t.button.isMouseOver(mouseX, mouseY));
 		for (int i = 0; i < tiles.size(); i++) {
 			Tile tile = tiles.get(i);
@@ -365,12 +386,12 @@ public final class MenuScreen extends ClientScreen {
 			boolean dotsChosen = tile.dots != null && byKeyboard(tile.dots);
 			boolean lit = hover || dotsChosen || byKeyboard(tile.button) || searching && i == 0 && !overTile;
 			drawTile(draw, theme, tile, lit, dotsChosen || tile.dots != null && tile.dots.isMouseOver(mouseX, mouseY));
-			if (hover || described == null && lit) described = tile.module;
+			if (hover || chosen == null && lit) chosen = tile.module;
 		}
 		if (tiles.isEmpty()) Backdrop.centered(draw, footer.isEmpty() ? "Nothing found" : "See the buttons below", width / 2, bodyTop() + body / 2 - 4, theme.dim);
 		scrollBar(draw, theme, (shown.size() + COLUMNS - 1) / COLUMNS, rows);
 		String help = footerHelp(mouseX, mouseY);
-		if (help == null) help = described != null ? describe(described) : tiles.isEmpty() ? "" : menuKeyTypes() ? HELP + " Escape closes the menu." : HELP;
+		if (help == null) help = chosen != null ? description(chosen) : tiles.isEmpty() ? "" : idleHelp;
 		drawHint(draw, help, theme);
 	}
 
@@ -444,8 +465,8 @@ public final class MenuScreen extends ClientScreen {
 		draw.plainText(m.name, left() + PAD + 54, top() + 12, theme.text);
 		drawSwitch(draw, theme, m.on(), switchLeft(), top() + 10);
 		if (m == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
-		List<Setting<?>> settings = m.settings();
-		String hint = describe(m);
+		List<Setting<?>> settings = m.shownSettings();
+		String hint = description(m);
 		firstRow = Math.clamp(firstRow, 0, extraRows(settings.size(), 1, settingRows()));
 		for (int i = 0; i < Math.min(settingRows(), settings.size() - firstRow); i++) {
 			int y = bodyTop() + i * SETTING_ROW;
@@ -512,6 +533,15 @@ public final class MenuScreen extends ClientScreen {
 		int x = right() - 6;
 		draw.fill(x, bodyTop(), x + 2, bodyTop() + body, theme.hover);
 		draw.fill(x, bodyTop() + body * firstRow / rows, x + 2, bodyTop() + body * (firstRow + visible) / rows, theme.dim);
+	}
+
+	private String description(Module m) {
+		if (m != described || !Objects.equals(m.lockedBy(), describedLock)) {
+			described = m;
+			describedLock = m.lockedBy();
+			description = describe(m);
+		}
+		return description;
 	}
 
 	private static String describe(Module m) {
@@ -596,8 +626,8 @@ public final class MenuScreen extends ClientScreen {
 			return true;
 		}
 		int row = (int) Math.floor((event.y() - bodyTop()) / SETTING_ROW);
-		if (row < 0 || row >= settingRows() || firstRow + row >= open.settings().size()) return false;
-		switch (open.settings().get(firstRow + row)) {
+		if (row < 0 || row >= settingRows() || firstRow + row >= open.shownSettings().size()) return false;
+		switch (open.shownSettings().get(firstRow + row)) {
 			case Setting.Bool b -> b.toggle();
 			case Setting.Choice<?> c when c.get() instanceof Theme -> {
 				for (Theme t : Theme.values()) {
@@ -628,12 +658,13 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected boolean released(MouseButtonEvent event) {
 		dragging = null;
+		if (PneumonoClient.MENU_KEY.matchesMouse(event)) keyReleased = true;
 		return super.released(event);
 	}
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		int last = open == null ? extraRows(shown.size(), COLUMNS, rows) : extraRows(open.settings().size(), 1, settingRows());
+		int last = open == null ? extraRows(shown.size(), COLUMNS, rows) : extraRows(open.shownSettings().size(), 1, settingRows());
 		int next = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, last);
 		if (next == firstRow) return true;
 		firstRow = next;
@@ -714,6 +745,8 @@ public final class MenuScreen extends ClientScreen {
 	public void removed() {
 		setFocused(null);
 		if (search != null) Game.typing(search, false);
+		// The next screen gets its release.
+		heldKey = -1;
 		PneumonoClient.save();
 	}
 }

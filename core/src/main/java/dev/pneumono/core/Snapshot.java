@@ -31,7 +31,7 @@ public final class Snapshot {
 		}
 	}
 
-	private record Place(HudPosition.Anchor h, HudPosition.Anchor v, int dx, int dy) {}
+	private record Place(HudPosition.Anchor h, HudPosition.Anchor v, int dx, int dy, boolean picked) {}
 
 	private final List<Value<?>> values = new ArrayList<>();
 
@@ -45,7 +45,7 @@ public final class Snapshot {
 			m.settings().forEach(snapshot::keep);
 			if (m instanceof HudModule hud) {
 				HudPosition p = hud.position;
-				snapshot.values.add(new Value<>(() -> new Place(p.h(), p.v(), p.dx(), p.dy()), to -> p.load(to.h, to.v, to.dx, to.dy)));
+				snapshot.values.add(new Value<>(() -> new Place(p.h(), p.v(), p.dx(), p.dy(), !p.isDefault()), to -> p.load(to.h, to.v, to.dx, to.dy, to.picked)));
 			}
 		}
 		change.run();

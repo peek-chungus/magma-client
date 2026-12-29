@@ -3,12 +3,10 @@ package dev.pneumono.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
-import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
-import dev.pneumono.core.HudPosition;
 import dev.pneumono.core.HudPosition.Anchor;
 import dev.pneumono.core.HudPreset;
 import dev.pneumono.core.PresetStore;
@@ -40,6 +38,7 @@ public final class HudPresetScreen extends ClientScreen {
 	/** Stays in the list until the game closes, so a friend's code is not lost by leaving the screen. */
 	private static Entry pasted;
 	private Entry selected;
+	private final HudRenderer preview = new HudRenderer();
 	private EditBox name;
 	private Button delete;
 	private Button use;
@@ -81,9 +80,11 @@ public final class HudPresetScreen extends ClientScreen {
 
 	private void fill() {
 		entries.clear();
-		entries.add(new Entry("Your HUD now", HudPreset.of(Modules.HUD), false));
+		HudPreset now = HudPreset.of(Modules.HUD);
+		entries.add(new Entry("Your HUD now", now, false));
 		builtIn().forEach((name, preset) -> entries.add(new Entry(name, preset, false)));
-		for (Map.Entry<String, HudPreset> e : STORE.all().entrySet()) entries.add(new Entry(e.getKey(), e.getValue(), true));
+		// One from before a box existed leaves that box as it is.
+		STORE.all().forEach((name, preset) -> entries.add(new Entry(name, preset.over(now), true)));
 		if (pasted != null) entries.add(pasted);
 	}
 
@@ -99,6 +100,10 @@ public final class HudPresetScreen extends ClientScreen {
 		return height - 56;
 	}
 
+	private int nameTop() {
+		return height - 50;
+	}
+
 	@Override
 	public boolean hidesHud() {
 		return true;
@@ -106,9 +111,11 @@ public final class HudPresetScreen extends ClientScreen {
 
 	@Override
 	protected void build() {
-		int y = height - 50;
-		name = new EditBox(font, left() + 1, y + 1, LIST - 2, 18, Component.literal("Preset name"));
-		name.setHint(Component.literal("Name"));
+		int y = nameTop();
+		name = new EditBox(font, left() + 5, y + 6, LIST - 10, 10, Component.literal("Preset name"));
+		name.setBordered(false);
+		name.setTextColor(Theme.current().text);
+		name.setTextShadow(false);
 		name.setMaxLength(24);
 		name.setValue(typed);
 		name.setResponder(text -> {
@@ -142,7 +149,7 @@ public final class HudPresetScreen extends ClientScreen {
 
 	private void refreshButtons() {
 		HudPreset now = HudPreset.of(Modules.HUD);
-		inUse = selected.preset.equals(now);
+		inUse = !selected.preset.changes(now);
 		delete.active = selected.saved;
 		use.active = !inUse;
 		undo.active = STORE.canUndo(now);
@@ -161,7 +168,7 @@ public final class HudPresetScreen extends ClientScreen {
 
 	private void use() {
 		HudPreset before = HudPreset.of(Modules.HUD);
-		if (selected.preset.equals(before)) return;
+		if (!selected.preset.changes(before)) return;
 		try {
 			STORE.remember(before);
 		} catch (IOException e) {
@@ -274,7 +281,11 @@ public final class HudPresetScreen extends ClientScreen {
 
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
+		Theme theme = Theme.current();
 		Backdrop.window(draw, left() - 6, 5, right() + 6, height - 3);
+		int y = nameTop();
+		draw.fill(left(), y, left() + LIST, y + 20, theme.hover);
+		draw.fill(left(), y + 19, left() + LIST, y + 20, getFocused() == name ? theme.accent : theme.dim);
 	}
 
 	private void clampScroll() {
@@ -285,6 +296,7 @@ public final class HudPresetScreen extends ClientScreen {
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
 		draw.plainText("HUD presets", left(), 14, theme.accent);
+		if (typed.isEmpty()) draw.plainText("Name", name.getX() + 7, name.getY(), theme.dim);
 		clampScroll();
 		draw.clip(left(), TOP, left() + LIST, bottom());
 		for (int i = 0; i < entries.size(); i++) {
@@ -332,19 +344,7 @@ public final class HudPresetScreen extends ClientScreen {
 		// The hotbar, so it is clear what a box would cover.
 		int hotbar = Math.round(91 / Game.uiScale());
 		draw.fill(width / 2 - hotbar, height - Math.round(22 / Game.uiScale()), width / 2 + hotbar, height, 0x90000000);
-		for (HudItem item : Modules.HUD) {
-			HudPreset.Box box = selected.preset.box(item.id);
-			if (box == null || !box.on()) continue;
-			item.prepare(true);
-			float scale = box.scale() / 100f;
-			int boxWidth = (int) Math.ceil(item.width() * scale);
-			int boxHeight = (int) Math.ceil(item.height() * scale);
-			HudPosition p = box.position();
-			draw.push(p.x(width, boxWidth), p.y(height, boxHeight), scale);
-			if (box.background()) draw.fill(0, 0, item.width(), item.height(), HudRenderer.BACKGROUND);
-			item.draw(draw);
-			draw.pop();
-		}
+		preview.draw(draw, width, height, selected.preset);
 		draw.pop();
 		draw.unclip();
 	}
@@ -357,6 +357,11 @@ public final class HudPresetScreen extends ClientScreen {
 
 	@Override
 	protected boolean clicked(MouseButtonEvent event, boolean doubleClick) {
+		// The box around the name is bigger than the line of text in it.
+		if (event.x() >= left() && event.x() < left() + LIST && event.y() >= nameTop() && event.y() < nameTop() + 20 && !name.isMouseOver(event.x(), event.y())) {
+			setFocused(name);
+			return true;
+		}
 		Entry entry = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? at(event.x(), event.y()) : null;
 		if (entry == null) return super.clicked(event, doubleClick);
 		// The game also calls two quick clicks on different rows a double click.

@@ -1,83 +1,86 @@
 package dev.pneumono.client.hud;
 
-import dev.pneumono.client.platform.ClientScreen;
-import dev.pneumono.client.platform.Game;
-import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.platform.ClientScreen;
+import dev.pneumono.client.platform.Draw;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.HudPosition;
+import dev.pneumono.core.HudPreset;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.world.entity.HumanoidArm;
 
+/** Draws the HUD boxes, each at the place that {@link HudLayout} finds for it. */
 public final class HudRenderer {
 	/** Behind a box whose background is on. */
-	public static final int BACKGROUND = 0x80000000;
+	private static final int BACKGROUND = 0x80000000;
 
-	private HudRenderer() {}
+	/** The player's own HUD, in the game and in the editor. */
+	public static final HudRenderer OWN = new HudRenderer();
+
+	private final HudLayout layout = new HudLayout(Modules.HUD.size());
+	private final boolean[] backgrounds = new boolean[Modules.HUD.size()];
 
 	public static void draw(Draw draw) {
 		if (Game.screen() instanceof ClientScreen screen && screen.hidesHud() || Game.debugScreen()) return;
 		Draw scaled = draw.scaled(Game.uiScale());
-		for (HudItem item : Modules.HUD) {
-			if (item.on()) drawItem(scaled, item, false);
-		}
+		OWN.draw(scaled, scaled.screenWidth(), scaled.screenHeight(), false);
 		scaled.pop();
 	}
 
-	public static void drawItem(Draw draw, HudItem item, boolean editing) {
-		item.prepare(editing);
-		if (item.width() == 0) return;
-		float scale = item.scale.get().floatValue();
-		draw.push(x(draw.screenWidth(), draw.screenHeight(), item), y(draw.screenWidth(), draw.screenHeight(), item), scale);
-		if (item.background.get()) draw.fill(0, 0, item.width(), item.height(), BACKGROUND);
-		item.draw(draw);
-		draw.pop();
+	/** Draws the boxes as the player has set them up. In the editor, a box with nothing to show gets a sample. */
+	public void draw(Draw draw, int screenWidth, int screenHeight, boolean editing) {
+		for (int i = 0; i < backgrounds.length; i++) {
+			HudItem item = Modules.HUD.get(i);
+			prepare(i, item.on(), item.position, item.scale.get(), item.background.get(), editing);
+		}
+		drawBoxes(draw, screenWidth, screenHeight);
 	}
 
-	public static int x(int screenWidth, int screenHeight, HudItem item) {
-		int x = item.position.x(screenWidth, scaledWidth(item));
-		return meetsArmor(screenWidth, screenHeight, item) ? besideArmor(screenWidth, item) : x;
+	/** Draws the boxes as a preset would set them up, without changing anything. */
+	public void draw(Draw draw, int screenWidth, int screenHeight, HudPreset preset) {
+		for (int i = 0; i < backgrounds.length; i++) {
+			HudItem item = Modules.HUD.get(i);
+			HudPreset.Box box = preset.box(item.id);
+			if (box == null) prepare(i, false, item.position, 1, false, true);
+			else prepare(i, box.on() && item.lockedBy() == null, box.position(item), box.scale() / 100.0, box.background(), true);
+		}
+		drawBoxes(draw, screenWidth, screenHeight);
 	}
 
-	public static int y(int screenWidth, int screenHeight, HudItem item) {
-		int y = item.position.y(screenHeight, scaledHeight(item));
-		if (item == Modules.SPRINT_STATUS && item.position.isDefault()) return above(Modules.ITEMS, above(Modules.FOOD, y, screenWidth, screenHeight), screenWidth, screenHeight);
-		if (!meetsArmor(screenWidth, screenHeight, item)) return y;
-		// Beside the armor box there may only be room above the hotbar, hearts and food.
-		boolean overHotbar = besideArmor(screenWidth, item) < screenWidth / 2 + 95 / Game.uiScale();
-		return overHotbar ? Math.max(0, Math.min(y, screenHeight - (int) (52 / Game.uiScale()) - scaledHeight(item))) : y;
+	private void prepare(int i, boolean shown, HudPosition position, double scale, boolean background, boolean editing) {
+		HudItem item = Modules.HUD.get(i);
+		if (shown) item.prepare(editing);
+		backgrounds[i] = background;
+		layout.box(i).set(position, shown, scale, item.width(), item.height(), item.fullWidth(), item.fullHeight());
 	}
 
-	/**
-	 * In a narrow window the armor box reaches into the bottom right corner, where the clock and potion timers start. Above it
-	 * is the server's sidebar, so they go to its left. Boxes the player moved stay where they are.
-	 */
-	private static boolean meetsArmor(int screenWidth, int screenHeight, HudItem item) {
-		HudItem armor = Modules.ARMOR;
-		if (item == armor || !armor.on() || armor.width() == 0 || !armor.position.isDefault() || !item.position.isDefault()) return false;
-		int x = item.position.x(screenWidth, scaledWidth(item));
-		int y = item.position.y(screenHeight, scaledHeight(item));
-		int armorX = armor.position.x(screenWidth, scaledWidth(armor));
-		int armorY = armor.position.y(screenHeight, scaledHeight(armor));
-		return x < armorX + scaledWidth(armor) && armorX < x + scaledWidth(item) && y < armorY + scaledHeight(armor) && armorY < y + scaledHeight(item);
+	private void drawBoxes(Draw draw, int screenWidth, int screenHeight) {
+		Options options = Minecraft.getInstance().options;
+		layout.place(screenWidth, screenHeight, 1 / Game.uiScale(), options.mainHand().get() == HumanoidArm.LEFT, options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR);
+		for (int i = 0; i < backgrounds.length; i++) {
+			HudItem item = Modules.HUD.get(i);
+			HudLayout.Box box = layout.box(i);
+			if (!box.shown()) continue;
+			item.limit((int) (box.room() / box.scale()));
+			draw.push(box.x(), box.y(), (float) box.scale());
+			if (backgrounds[i]) draw.fill(0, 0, item.width(), item.height(), BACKGROUND);
+			item.draw(draw);
+			draw.pop();
+		}
 	}
 
-	/** In a narrow window the food and item boxes reach into the bottom left corner, where the sprint status starts. */
-	private static int above(HudItem box, int y, int screenWidth, int screenHeight) {
-		HudItem status = Modules.SPRINT_STATUS;
-		if (!box.on() || box.width() == 0 || !box.position.isDefault()) return y;
-		int boxX = box.position.x(screenWidth, scaledWidth(box));
-		int boxY = box.position.y(screenHeight, scaledHeight(box));
-		boolean meets = boxX < status.position.x(screenWidth, scaledWidth(status)) + scaledWidth(status) && y + scaledHeight(status) > boxY;
-		return meets ? Math.max(0, boxY - HudPosition.MARGIN - scaledHeight(status)) : y;
+	/** Moves a box to where the player drags it, in line with a box or an edge that is within reach. */
+	public void drag(HudItem item, int x, int y, int screenWidth, int screenHeight, int reach) {
+		HudLayout.Box box = box(item);
+		int lined = layout.alongX(box, x, y, reach);
+		item.position.moveTo(lined, layout.alongY(box, lined, y, reach), screenWidth, screenHeight, box.width(), box.height(), reach);
 	}
 
-	private static int besideArmor(int screenWidth, HudItem item) {
-		return Math.max(0, Modules.ARMOR.position.x(screenWidth, scaledWidth(Modules.ARMOR)) - HudPosition.MARGIN - scaledWidth(item));
-	}
-
-	public static int scaledWidth(HudItem item) {
-		return (int) Math.ceil(item.width() * item.scale.get());
-	}
-
-	public static int scaledHeight(HudItem item) {
-		return (int) Math.ceil(item.height() * item.scale.get());
+	/** Where a box was drawn last. */
+	public HudLayout.Box box(HudItem item) {
+		return layout.box(Modules.HUD.indexOf(item));
 	}
 }

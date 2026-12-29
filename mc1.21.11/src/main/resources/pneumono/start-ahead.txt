@@ -1,0 +1,5753 @@
+net.minecraft.class_542$class_11396
+net.minecraft.class_4718
+net.minecraft.client.main.Main$1
+net.minecraft.client.main.Main$2
+net.minecraft.class_8561
+com.mojang.logging.LogUtils
+net.minecraft.class_7969
+com.mojang.serialization.Encoder
+com.mojang.serialization.Decoder
+com.mojang.serialization.Codec 7 8
+com.mojang.serialization.Keyable
+com.mojang.serialization.MapEncoder 10
+com.mojang.serialization.MapDecoder 10
+com.mojang.serialization.Codec$ResultFunction
+com.mojang.serialization.Compressable 10
+com.mojang.serialization.CompressorHolder 14
+com.mojang.serialization.MapCodec 15 12 11
+com.mojang.serialization.codecs.PairMapCodec 16
+com.mojang.serialization.codecs.EitherMapCodec 16
+com.mojang.serialization.codecs.OptionalFieldCodec 16
+com.mojang.serialization.codecs.PrimitiveCodec 9
+com.mojang.serialization.Codec$3 16
+com.mojang.serialization.Codec$9 20
+com.mojang.serialization.Codec$10 20
+com.mojang.serialization.Codec$11 20
+com.mojang.serialization.Codec$12 20
+com.mojang.serialization.Codec$13 20
+com.mojang.serialization.Codec$14 20
+com.mojang.serialization.Codec$15 20
+com.mojang.serialization.Codec$16 20
+com.mojang.serialization.Codec$17 20
+com.mojang.serialization.Codec$18 20
+com.mojang.serialization.Codec$19 20
+com.mojang.serialization.Codec$20 9
+com.mojang.datafixers.util.Unit
+com.mojang.serialization.MapLike
+com.mojang.serialization.RecordBuilder
+com.mojang.serialization.MapCodec$RecursiveMapCodec 16
+com.mojang.serialization.MapCodec$10 16
+com.mojang.serialization.MapCodec$ResultFunction
+com.mojang.serialization.MapCodec$Dependent 16
+com.mojang.serialization.MapCodec$3 16
+com.mojang.serialization.MapCodec$4 16
+com.mojang.serialization.codecs.KeyDispatchCodec 16
+com.mojang.serialization.MapCodec$1 16
+com.mojang.serialization.MapCodec$2 16
+net.minecraft.class_7969$class_7970
+com.mojang.authlib.minecraft.TelemetryPropertyContainer
+net.minecraft.class_4844
+net.minecraft.class_9141
+net.minecraft.class_9142
+net.minecraft.class_9139 49 50
+com.mojang.datafixers.kinds.App
+com.mojang.serialization.DataResult 52
+com.mojang.serialization.Encoder$1 7
+com.mojang.serialization.Decoder$1 8
+com.mojang.serialization.Codec$2 9
+com.mojang.serialization.codecs.ListCodec 9
+com.mojang.serialization.Decoder$2 8
+com.mojang.util.UndashedUuid
+com.mojang.serialization.codecs.EitherCodec 9
+com.mojang.datafixers.util.Either 52
+com.mojang.datafixers.util.Either$Left 61
+com.mojang.datafixers.util.Either$Right 61
+net.minecraft.class_4844$1 51
+net.minecraft.class_3542
+net.minecraft.class_7969$class_7972 65
+net.minecraft.class_3542$class_8808 9
+net.minecraft.class_3542$class_7292 67
+com.mojang.serialization.Encoder$2 7
+net.minecraft.class_5699
+com.mojang.datafixers.kinds.Kind1 52
+com.mojang.datafixers.kinds.Functor 71
+com.mojang.datafixers.kinds.Applicative 72
+net.minecraft.class_5699$3 16
+net.minecraft.class_5699$class_6866 16
+net.minecraft.class_5699$6 16
+com.mojang.serialization.DynamicOps
+com.mojang.serialization.JsonOps 77
+com.mojang.serialization.ListBuilder
+com.mojang.serialization.DynamicLike
+com.mojang.serialization.Dynamic 80
+com.mojang.serialization.JavaOps 77
+net.minecraft.class_2509 77
+net.minecraft.class_2520
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance 73
+com.mojang.serialization.codecs.RecordCodecBuilder 52
+com.mojang.serialization.codecs.RecordCodecBuilder$2 16
+com.mojang.serialization.MapEncoder$Implementation 15 11
+com.mojang.serialization.codecs.FieldEncoder 88
+com.mojang.serialization.MapDecoder$Implementation 15 12
+com.mojang.serialization.codecs.FieldDecoder 90
+com.mojang.datafixers.Products$P2
+com.mojang.serialization.Decoder$5 90
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$3 90
+com.mojang.serialization.MapCodec$MapCodecCodec 9
+net.minecraft.class_9848
+net.minecraft.class_5699$class_7476
+com.mojang.authlib.properties.Property
+com.mojang.datafixers.Products$P3
+com.mojang.datafixers.util.Function3
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$5 90
+com.mojang.serialization.codecs.BaseMapCodec
+com.mojang.serialization.codecs.UnboundedMapCodec 102 9
+com.mojang.authlib.properties.PropertyMap
+com.mojang.authlib.GameProfile
+com.mojang.serialization.MapEncoder$1 88
+com.mojang.serialization.MapDecoder$4 90
+net.minecraft.class_5699$2 9
+net.minecraft.class_7969$class_7971 65
+net.minecraft.class_8561$class_8562
+net.minecraft.class_155
+com.mojang.brigadier.exceptions.BuiltInExceptionProvider
+com.mojang.brigadier.exceptions.CommandSyntaxException
+com.mojang.brigadier.exceptions.BuiltInExceptions 112
+com.mojang.brigadier.Message
+com.mojang.brigadier.exceptions.CommandExceptionType
+com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType 116
+com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType$Function
+com.mojang.brigadier.exceptions.DynamicCommandExceptionType 116
+com.mojang.brigadier.exceptions.SimpleCommandExceptionType 116
+com.mojang.brigadier.LiteralMessage 115
+net.minecraft.class_2156 112
+net.minecraft.class_5348
+net.minecraft.class_2561 115 123
+net.minecraft.class_7417
+net.minecraft.class_2588 125
+net.minecraft.class_2590
+net.minecraft.class_8824
+net.minecraft.class_8824$class_8825 16
+net.minecraft.class_8824$class_8912 16
+com.mojang.serialization.Codec$RecursiveCodec 9
+net.minecraft.class_9135
+net.minecraft.class_2359
+net.minecraft.class_9135$1 51
+net.minecraft.class_9135$12 51
+net.minecraft.class_9139$14 51
+net.minecraft.class_9135$23 51
+net.minecraft.class_9135$30 51
+net.minecraft.class_9135$31 51
+net.minecraft.class_9135$32 51
+net.minecraft.class_9135$33 51
+net.minecraft.class_9135$34 51
+net.minecraft.class_9135$35 51
+net.minecraft.class_9135$2 51
+net.minecraft.class_9135$4 51
+net.minecraft.class_9135$5 51
+net.minecraft.class_9135$6 51
+net.minecraft.class_2505
+net.minecraft.class_8909
+net.minecraft.class_8801 149
+net.minecraft.class_9135$8 51
+net.minecraft.class_2487 84
+net.minecraft.class_9135$11 51
+net.minecraft.class_9135$13 51
+net.minecraft.class_9135$14 51
+net.minecraft.class_9135$15 51
+net.minecraft.class_9135$26 51
+net.minecraft.class_9139$19 51
+net.minecraft.class_9135$27 51
+net.minecraft.class_9135$10 51
+net.minecraft.class_9139$class_9140
+net.minecraft.class_9135$16 51
+net.minecraft.class_9135$9 51
+net.minecraft.class_3902
+com.mojang.serialization.MapCodec$11 9
+net.minecraft.class_9139$13 51
+net.minecraft.class_5348$1 123
+net.minecraft.class_5348$2 123
+net.minecraft.class_5250 124
+net.minecraft.class_2583
+net.minecraft.class_11719
+net.minecraft.class_5481
+net.minecraft.class_5224
+net.minecraft.class_3797
+net.minecraft.class_6489
+net.minecraft.class_6489$class_11175 175
+net.minecraft.class_6595
+net.minecraft.class_11555
+net.minecraft.class_3518
+com.mojang.jtracy.TracyClient
+net.minecraft.class_4284
+net.minecraft.class_1208
+com.mojang.datafixers.DSL$TypeReference
+net.minecraft.class_1208$1 183
+com.mojang.datafixers.DataFix
+net.minecraft.class_3599 185
+net.minecraft.class_1197 185
+net.minecraft.class_10120 187
+net.minecraft.class_1181 185
+net.minecraft.class_1183 185
+net.minecraft.class_1184 185
+net.minecraft.class_1198 185
+net.minecraft.class_1167 185
+net.minecraft.class_3605 193
+net.minecraft.class_1171 185
+net.minecraft.class_3600 185
+net.minecraft.class_3601 187
+net.minecraft.class_3606 185
+net.minecraft.class_1165 185
+net.minecraft.class_1166 185
+net.minecraft.class_1211 185
+net.minecraft.class_1173 201
+net.minecraft.class_3594 187
+net.minecraft.class_11536 187
+net.minecraft.class_7505 185
+net.minecraft.class_11537 205
+net.minecraft.class_3553 185
+net.minecraft.class_1174 187
+net.minecraft.class_1202 185
+net.minecraft.class_1212 193
+net.minecraft.class_3598 210
+net.minecraft.class_1168 210
+net.minecraft.class_1175 193
+net.minecraft.class_3602 193
+net.minecraft.class_3571 185
+net.minecraft.class_3603 185
+net.minecraft.class_1179 185
+net.minecraft.class_1190 185
+net.minecraft.class_1169 187
+net.minecraft.class_1185 185
+net.minecraft.class_3575 187
+net.minecraft.class_1203 185
+net.minecraft.class_1218 185
+net.minecraft.class_3557 185
+net.minecraft.class_3559 185
+net.minecraft.class_1201 185
+net.minecraft.class_1204 185
+net.minecraft.class_3581 185
+net.minecraft.class_3582 185
+net.minecraft.class_3566 187
+net.minecraft.class_3595 185
+net.minecraft.class_1186 185
+net.minecraft.class_3578 185
+net.minecraft.class_1188 185
+net.minecraft.class_7641 185
+net.minecraft.class_1189 185
+net.minecraft.class_1172 187
+net.minecraft.class_3564 187
+net.minecraft.class_1195 185
+net.minecraft.class_1214 185
+net.minecraft.class_3573 187
+net.minecraft.class_1219 185
+net.minecraft.class_3604 187
+net.minecraft.class_3597 185
+net.minecraft.class_1178 185
+net.minecraft.class_3567 185
+net.minecraft.class_3607 187
+net.minecraft.class_3591 185
+net.minecraft.class_3592 187
+net.minecraft.class_3608 201
+net.minecraft.class_1177 185
+net.minecraft.class_3596 201
+net.minecraft.class_8877 185
+net.minecraft.class_3551$1 253
+net.minecraft.class_3551$2 185
+net.minecraft.class_1176 185
+net.minecraft.class_3590 185
+net.minecraft.class_1187 185
+net.minecraft.class_1191 185
+net.minecraft.class_3574 187
+net.minecraft.class_4744 185
+net.minecraft.class_3555 261
+net.minecraft.class_7293 185
+net.minecraft.class_1196 185
+net.minecraft.class_1170 201
+net.minecraft.class_1213 185
+net.minecraft.class_10567 185
+net.minecraft.class_1199 185
+net.minecraft.class_1215 185
+net.minecraft.class_1180 185
+net.minecraft.class_3725 210
+net.minecraft.class_3589 185
+net.minecraft.class_3788 185
+net.minecraft.class_6858 187
+net.minecraft.class_3903 187
+net.minecraft.class_3845 187
+net.minecraft.class_3904 185
+net.minecraft.class_3970 185
+net.minecraft.class_3983 201
+net.minecraft.class_4092 185
+net.minecraft.class_4285 185
+net.minecraft.class_4294 205
+net.minecraft.class_4299 187
+net.minecraft.class_4300 185
+net.minecraft.class_4301 187
+net.minecraft.class_3755 185
+net.minecraft.class_5429 187
+net.minecraft.class_4541 185
+net.minecraft.class_4620 185
+net.minecraft.class_7507 289
+net.minecraft.class_4695 185
+net.minecraft.class_4731 185
+net.minecraft.class_4752 185
+net.minecraft.class_4754 185
+net.minecraft.class_4803 187
+net.minecraft.class_4846 201
+net.minecraft.class_4860 185
+net.minecraft.class_10679 187
+net.minecraft.class_4958 185
+net.minecraft.class_4960 299
+net.minecraft.class_4959 299
+net.minecraft.class_4963 299
+net.minecraft.class_4962 299
+net.minecraft.class_4964 299
+net.minecraft.class_4961 299
+net.minecraft.class_4976 187
+net.minecraft.class_4977 187
+net.minecraft.class_10560 185
+net.minecraft.class_4978 308
+net.minecraft.class_5129 185
+net.minecraft.class_5196 185
+net.minecraft.class_5256 187
+net.minecraft.class_5255 185
+net.minecraft.class_5273 187
+net.minecraft.class_5277 187
+net.minecraft.class_11342 185
+net.minecraft.class_8876 185
+net.minecraft.class_5299 185
+net.minecraft.class_12103 185
+net.minecraft.class_5396 185
+net.minecraft.class_5404 185
+net.minecraft.class_5528 185
+net.minecraft.class_6636 185
+net.minecraft.class_5947 185
+net.minecraft.class_5946 185
+net.minecraft.class_6503 185
+net.minecraft.class_6639 185
+net.minecraft.class_6637 185
+net.minecraft.class_6638 185
+net.minecraft.class_6740 185
+net.minecraft.class_6742 185
+net.minecraft.class_6909 185
+net.minecraft.class_6867 185
+net.minecraft.class_7046 185
+net.minecraft.class_7091 185
+net.minecraft.class_7371 187
+net.minecraft.class_7370 185
+net.minecraft.class_10372 187
+net.minecraft.class_7520 187
+net.minecraft.class_10565 205
+net.minecraft.class_7442 340
+net.minecraft.class_7503 205
+net.minecraft.class_7504 253
+net.minecraft.class_7508 187
+net.minecraft.class_7506 289
+net.minecraft.class_7589 185
+net.minecraft.class_7683 185
+net.minecraft.class_8004 185
+net.minecraft.class_8014 185
+net.minecraft.class_8079 185
+net.minecraft.class_8222 187
+net.minecraft.class_8221 253
+net.minecraft.class_8223 185
+net.minecraft.class_8504 185
+net.minecraft.class_8505 185
+net.minecraft.class_8525 185
+net.minecraft.class_8575 185
+net.minecraft.class_8625 185
+net.minecraft.class_8626 185
+net.minecraft.class_8627 185
+net.minecraft.class_8744 185
+net.minecraft.class_8878 253
+net.minecraft.class_8918 185
+net.minecraft.class_9106 185
+net.minecraft.class_9231 185
+net.minecraft.class_9183 253
+net.minecraft.class_9182 185
+net.minecraft.class_9229 187
+net.minecraft.class_9230 185
+net.minecraft.class_9265 185
+net.minecraft.class_9266 185
+net.minecraft.class_9264 187
+net.minecraft.class_9269 253
+net.minecraft.class_9650 185
+net.minecraft.class_9267 185
+net.minecraft.class_9263 187
+net.minecraft.class_9344 187
+net.minecraft.class_9342 185
+net.minecraft.class_9343 378
+net.minecraft.class_9452 185
+net.minecraft.class_9451 185
+net.minecraft.class_9453 253
+net.minecraft.class_9649 185
+net.minecraft.class_9687 253
+net.minecraft.class_9689 185
+net.minecraft.class_9774 185
+net.minecraft.class_9785 185
+net.minecraft.class_9786 187
+net.minecraft.class_9856 185
+net.minecraft.class_9853 185
+net.minecraft.class_9852 390
+net.minecraft.class_9854 185
+net.minecraft.class_10119 185
+net.minecraft.class_10163 187
+net.minecraft.class_10208 378
+net.minecraft.class_10246 185
+net.minecraft.class_10248 378
+net.minecraft.class_10247 185
+net.minecraft.class_10369 187
+net.minecraft.class_10390 185
+net.minecraft.class_10389 185
+net.minecraft.class_10391 185
+net.minecraft.class_10392 378
+net.minecraft.class_10553 187
+net.minecraft.class_10554 187
+net.minecraft.class_10571 185
+net.minecraft.class_10566 185
+net.minecraft.class_10570 185
+net.minecraft.class_10568 185
+net.minecraft.class_10563 185
+net.minecraft.class_10562 308
+net.minecraft.class_7090 185
+net.minecraft.class_10561 187
+net.minecraft.class_10564 185
+net.minecraft.class_10621 185
+net.minecraft.class_10624 185
+net.minecraft.class_10623 185
+net.minecraft.class_10620 185
+net.minecraft.class_10680 193
+net.minecraft.class_10682 185
+net.minecraft.class_10729 185
+net.minecraft.class_10767 185
+net.minecraft.class_10753 185
+net.minecraft.class_10768 185
+net.minecraft.class_11873 185
+net.minecraft.class_11707 187
+net.minecraft.class_11888 185
+net.minecraft.class_12063 185
+net.minecraft.class_12062 185
+net.minecraft.class_12106 378
+net.minecraft.class_12102 185
+net.minecraft.class_12104 185
+net.minecraft.class_12105 185
+net.minecraft.class_12256 185
+net.minecraft.class_12255 185
+net.minecraft.class_12341 185
+net.minecraft.class_156$2
+net.minecraft.class_2960
+net.minecraft.class_151
+com.mojang.brigadier.ImmutableStringReader
+com.mojang.serialization.Lifecycle
+com.mojang.serialization.Lifecycle$Deprecated 441
+com.mojang.serialization.Lifecycle$1 441
+com.mojang.serialization.Lifecycle$2 441
+com.mojang.serialization.Codec$1 9
+net.minecraft.class_9813
+net.minecraft.class_2966
+net.minecraft.class_7871
+net.minecraft.class_7225 448
+net.minecraft.class_7876
+net.minecraft.class_7225$class_7226 449 450
+net.minecraft.class_2378 10 451 133
+net.minecraft.class_2983
+net.minecraft.class_2980 453
+net.minecraft.class_4311
+net.minecraft.class_7923
+net.minecraft.class_2385 452
+net.minecraft.class_2370 457
+net.minecraft.class_6880
+net.minecraft.class_2378$class_10106
+net.minecraft.class_7924
+net.minecraft.class_5321
+net.minecraft.class_5321$class_7892
+net.minecraft.class_2370$class_10105
+net.minecraft.class_2370$class_10105$1 464
+net.minecraft.class_7923$class_6889
+net.minecraft.class_5712
+net.minecraft.class_7922 452
+net.minecraft.class_2348 458 468
+net.minecraft.class_9248
+net.minecraft.class_6880$class_6883 459
+net.minecraft.class_6880$class_6883$class_6884
+net.minecraft.class_8605
+net.minecraft.class_1294
+net.minecraft.class_7695
+net.minecraft.class_1291 475
+net.minecraft.class_1289 476
+net.minecraft.class_8632 477
+net.minecraft.class_8636 476
+net.minecraft.class_8633 476
+net.minecraft.class_8635 476
+net.minecraft.class_8638 476
+net.minecraft.class_8637 477
+net.minecraft.class_2394
+net.minecraft.class_9459 476
+net.minecraft.class_9458 476
+net.minecraft.class_9456 476
+net.minecraft.class_9455 476
+net.minecraft.class_12020
+net.minecraft.class_12017
+net.minecraft.class_1847
+net.minecraft.class_5134
+net.minecraft.class_1320
+net.minecraft.class_1329 493
+net.minecraft.class_2316
+net.minecraft.class_2314
+net.minecraft.class_3854
+net.minecraft.class_3852
+net.minecraft.class_7477
+net.minecraft.class_2769
+net.minecraft.class_2754 500
+net.minecraft.class_4158
+net.minecraft.class_7509
+net.minecraft.class_7511
+net.minecraft.class_6686$class_6693
+net.minecraft.class_6686$class_6708
+net.minecraft.class_6916
+net.minecraft.class_6910
+net.minecraft.class_8811
+net.minecraft.class_8890
+net.minecraft.class_8173
+net.minecraft.class_9766
+net.minecraft.class_7706
+net.minecraft.class_1935
+net.minecraft.class_1761
+net.minecraft.class_174
+net.minecraft.class_179
+net.minecraft.class_9024
+net.minecraft.class_9023
+net.minecraft.class_9334
+net.minecraft.class_9331
+net.minecraft.class_1928
+com.mojang.brigadier.arguments.ArgumentType
+net.minecraft.class_12279 475
+net.minecraft.class_7378
+net.minecraft.class_9361
+net.minecraft.class_9360$class_8745
+net.minecraft.class_21
+net.minecraft.class_9701
+net.minecraft.class_9704
+net.minecraft.class_9722
+net.minecraft.class_9721 531
+net.minecraft.class_9723
+net.minecraft.class_9742
+net.minecraft.class_10299
+net.minecraft.class_10295$class_10296
+net.minecraft.class_10313
+net.minecraft.class_10302$class_10312
+net.minecraft.class_314
+net.minecraft.class_10287
+net.minecraft.class_10355 540
+net.minecraft.class_11802
+net.minecraft.class_11796
+net.minecraft.class_10665
+net.minecraft.class_10660
+net.minecraft.class_10700
+net.minecraft.class_11421
+net.minecraft.class_11523
+net.minecraft.class_11439
+net.minecraft.class_11433
+net.minecraft.class_12098
+net.minecraft.class_12093
+net.minecraft.class_12206
+net.minecraft.class_12197
+net.minecraft.class_12193
+net.minecraft.class_12192
+net.minecraft.class_12276
+net.minecraft.class_10673
+net.minecraft.class_10655 558
+net.minecraft.class_4970 475
+net.minecraft.class_2248 560 514
+net.minecraft.class_4770 561
+net.minecraft.class_2358 562
+net.minecraft.class_5539
+net.minecraft.class_1922 564
+net.minecraft.class_2382
+net.minecraft.class_2338 566
+net.minecraft.class_1269
+net.minecraft.class_9221
+net.minecraft.class_12023
+net.minecraft.class_1275
+net.minecraft.class_11566
+net.minecraft.class_12260
+net.minecraft.class_10599
+net.minecraft.class_5568 574
+net.minecraft.class_9015
+net.minecraft.class_9473
+net.minecraft.class_1297 569 570 571 572 573 575 576 577
+net.minecraft.class_11565
+net.minecraft.class_8149
+net.minecraft.class_11208
+net.minecraft.class_11212 581
+net.minecraft.class_1309 578 580 582
+net.minecraft.class_11890 583
+net.minecraft.class_1657 584 579
+net.minecraft.class_2338$class_2339 567
+net.minecraft.class_10225
+net.minecraft.class_1920 565
+net.minecraft.class_1941 565
+net.minecraft.class_8235 565
+net.minecraft.class_4543$class_4544
+net.minecraft.class_4538 588 589 590 591
+net.minecraft.class_1924
+net.minecraft.class_3746
+net.minecraft.class_1945
+net.minecraft.class_3747 594 595
+net.minecraft.class_5423 593 592 596
+net.minecraft.class_1936 597 592 587
+net.minecraft.class_1937 598 564
+net.minecraft.class_10245 593
+net.minecraft.class_5425 598
+net.minecraft.class_5281 601
+net.minecraft.class_3218 599 600 602
+net.minecraft.class_8046
+net.minecraft.class_1542 578 604
+net.minecraft.class_2688
+net.minecraft.class_4970$class_4971 606
+net.minecraft.class_2680 607
+net.minecraft.class_2248$2
+net.minecraft.class_2248$1
+net.minecraft.class_2758 500
+net.minecraft.class_2746 500
+net.minecraft.class_2350 65
+net.minecraft.class_2350$class_2352
+net.minecraft.class_2350$class_2351 65
+net.minecraft.class_2350$class_2351$1 615
+net.minecraft.class_2350$class_2351$2 615
+net.minecraft.class_2350$class_2351$3 615
+net.minecraft.class_2374
+net.minecraft.class_243 619
+net.minecraft.class_243$1 51
+net.minecraft.class_7995$class_7996
+net.minecraft.class_7995
+net.minecraft.class_9135$21 51
+net.minecraft.class_4970$class_2251
+com.mojang.datafixers.Products$P1
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$1 90
+net.minecraft.class_2361 133
+net.minecraft.class_265
+net.minecraft.class_259
+net.minecraft.class_251
+net.minecraft.class_244 631
+net.minecraft.class_249 629
+net.minecraft.class_245 629
+net.minecraft.class_255
+net.minecraft.class_263 629
+net.minecraft.class_246
+net.minecraft.class_2741
+net.minecraft.class_2769$class_4933
+net.minecraft.class_2350$class_2353
+net.minecraft.class_5000 65
+net.minecraft.class_2738 65
+net.minecraft.class_3867 65
+net.minecraft.class_4778 65
+net.minecraft.class_2773 65
+net.minecraft.class_2756 65
+net.minecraft.class_2760 65
+net.minecraft.class_11598 65
+net.minecraft.class_2768 65
+net.minecraft.class_7718
+net.minecraft.class_8013
+net.minecraft.class_2742 65
+net.minecraft.class_2745 65
+net.minecraft.class_2747 65
+net.minecraft.class_2750 65
+net.minecraft.class_2766 65
+net.minecraft.class_3417
+net.minecraft.class_3414
+net.minecraft.class_5381 9
+net.minecraft.class_9139$18 51
+net.minecraft.class_9135$24 51
+net.minecraft.class_2540
+net.minecraft.class_9129 662
+net.minecraft.class_10824$class_10825
+net.minecraft.class_10823
+com.mojang.datafixers.Products$P6
+com.mojang.datafixers.util.Function6
+net.minecraft.class_6899 9
+net.minecraft.class_9135$22 51
+net.minecraft.class_2766$class_7994
+net.minecraft.class_2764 65
+net.minecraft.class_2771 65
+net.minecraft.class_2778 65
+net.minecraft.class_2776 65
+net.minecraft.class_2737 65
+net.minecraft.class_5816 65
+net.minecraft.class_5691 65
+net.minecraft.class_5705 65
+net.minecraft.class_8967 65
+net.minecraft.class_9461 578
+net.minecraft.class_8967$class_8969
+net.minecraft.class_9206 65
+net.minecraft.class_9206$1 682
+net.minecraft.class_9206$2 682
+net.minecraft.class_9206$3 682
+net.minecraft.class_9206$4 682
+net.minecraft.class_9203
+net.minecraft.class_9204
+net.minecraft.class_9205
+net.minecraft.class_9206$class_9207
+net.minecraft.class_10597 65
+net.minecraft.class_10641 65
+net.minecraft.class_11583$class_11584 65
+net.minecraft.class_2263
+net.minecraft.class_2402
+net.minecraft.class_3737 694 695
+net.minecraft.class_2343
+net.minecraft.class_2237 561 697
+net.minecraft.class_11583 698 696
+net.minecraft.class_2429 561
+net.minecraft.class_2246
+net.minecraft.class_2383 561
+net.minecraft.class_2244 702 697
+net.minecraft.class_4275
+net.minecraft.class_2373 561
+net.minecraft.class_8923 705
+net.minecraft.class_2506 706 704
+net.minecraft.class_2510 561 696
+net.minecraft.class_2362 561
+net.minecraft.class_7917
+net.minecraft.class_2261 561
+net.minecraft.class_2356 711 710
+net.minecraft.class_10374 712
+net.minecraft.class_2256
+net.minecraft.class_10318 561 714
+net.minecraft.class_2384 561
+net.minecraft.class_6348 716
+net.minecraft.class_5547
+net.minecraft.class_5955 718
+net.minecraft.class_2318 561
+net.minecraft.class_2337 720
+net.minecraft.class_5554 721 696
+net.minecraft.class_11594 722 719
+net.minecraft.class_11593 699 719
+net.minecraft.class_4739 698
+net.minecraft.class_2281 725 696
+net.minecraft.class_11582 726
+net.minecraft.class_11592 727 719
+net.minecraft.class_8922 561
+net.minecraft.class_8924 729 719
+net.minecraft.class_9009 706 696
+net.minecraft.class_8926 731 719
+net.minecraft.class_2533 702 696
+net.minecraft.class_8927 733 719
+net.minecraft.class_2323 561
+net.minecraft.class_8925 735 719
+net.minecraft.class_2482 561 696
+net.minecraft.class_5813 737 719
+net.minecraft.class_5814 708 719
+net.minecraft.class_5812 561 719
+net.minecraft.class_6017
+net.minecraft.class_6016 741
+net.minecraft.class_2431 561
+net.minecraft.class_5541 561
+net.minecraft.class_5542 744 696
+net.minecraft.class_5540 561
+net.minecraft.class_5545 746
+net.minecraft.class_2341 702
+net.minecraft.class_2269 748
+net.minecraft.class_2231 561
+net.minecraft.class_2440 750
+net.minecraft.class_2478 698 696
+net.minecraft.class_2551 752
+net.minecraft.class_2508 752
+net.minecraft.class_2349 702
+net.minecraft.class_4771 711 714
+net.minecraft.class_3922 698 696
+net.minecraft.class_2230 561 696
+net.minecraft.class_2221 758
+net.minecraft.class_2222 759
+net.minecraft.class_2299 760
+net.minecraft.class_2297 759
+net.minecraft.class_2301 758
+net.minecraft.class_2298 561
+net.minecraft.class_5688
+net.minecraft.class_2346 561 765
+net.minecraft.class_2292 766
+net.minecraft.class_2480 698
+net.minecraft.class_5552
+net.minecraft.class_2288 698 769
+net.minecraft.class_2279 561
+net.minecraft.class_2185 698
+net.minecraft.class_2546 772
+net.minecraft.class_2215 772
+net.minecraft.class_2577 561
+net.minecraft.class_5815 775
+net.minecraft.class_2310 561 696
+net.minecraft.class_2389 777
+net.minecraft.class_2504 778 704
+net.minecraft.class_6019 741
+net.minecraft.class_2557 750
+net.minecraft.class_2484$class_2485 65
+net.minecraft.class_2190 698
+net.minecraft.class_2484 783
+net.minecraft.class_2549 783
+net.minecraft.class_2538 561
+net.minecraft.class_2275 561
+net.minecraft.class_5556 787
+net.minecraft.class_2544 561 696
+net.minecraft.class_2513 711 714
+net.minecraft.class_2195 711
+net.minecraft.class_8810 561
+net.minecraft.class_2527 792
+net.minecraft.class_2555 793
+net.minecraft.class_7715 752
+net.minecraft.class_7713 752
+net.minecraft.class_2420 711 714
+net.minecraft.class_2563 712
+net.minecraft.class_2665 720
+net.minecraft.class_2397 561 696
+net.minecraft.class_10717 800
+net.minecraft.class_10716 800
+net.minecraft.class_7114 802 714
+net.minecraft.class_8170 698 765
+net.minecraft.class_8812 766
+net.minecraft.class_10737 805
+net.minecraft.class_2404 561 694
+net.minecraft.class_2473 711 714
+net.minecraft.class_7115 808 696
+net.minecraft.class_4970$class_4973
+net.minecraft.class_2189 561
+net.minecraft.class_3620
+net.minecraft.class_2498
+net.minecraft.class_10162
+net.minecraft.class_3619
+net.minecraft.class_4970$class_4972
+net.minecraft.class_5575
+net.minecraft.class_1299 475 817
+net.minecraft.class_7701
+net.minecraft.class_7697$class_7698
+net.minecraft.class_7700
+net.minecraft.class_7696
+net.minecraft.class_7699
+net.minecraft.class_7697
+net.minecraft.class_2689$class_2690
+net.minecraft.class_2689$class_2691
+net.minecraft.class_2689
+com.mojang.serialization.Encoder$4 88
+net.minecraft.class_2688$1
+net.minecraft.class_5699$4 13
+com.mojang.serialization.Codec$4 9
+net.minecraft.class_3612
+net.minecraft.class_3611
+net.minecraft.class_3576 833
+net.minecraft.class_3609 833
+net.minecraft.class_3621 835
+net.minecraft.class_3621$class_3622 836
+net.minecraft.class_3621$class_3623 836
+net.minecraft.class_3616 835
+net.minecraft.class_3616$class_3617 839
+net.minecraft.class_3616$class_3618 839
+net.minecraft.class_9323 577
+net.minecraft.class_9326
+net.minecraft.class_9326$class_10935
+net.minecraft.class_9326$class_9328
+com.mojang.serialization.codecs.DispatchedMapCodec 9
+net.minecraft.class_9326$1 844
+net.minecraft.class_9326$3 51
+net.minecraft.class_9326$2 844
+net.minecraft.class_9323$1 842
+net.minecraft.class_9139$11 51
+net.minecraft.class_9323$class_9324
+net.minecraft.class_3610 606
+net.minecraft.class_3609$1
+com.mojang.serialization.MapCodec$6 39
+net.minecraft.class_2493 561
+net.minecraft.class_2500 856
+net.minecraft.class_2372 857 714
+net.minecraft.class_2465 561
+net.minecraft.class_8813
+net.minecraft.class_6808
+net.minecraft.class_5201
+net.minecraft.class_5204 862
+net.minecraft.class_4647
+net.minecraft.class_4646 864
+net.minecraft.class_4651
+net.minecraft.class_4656 866
+net.minecraft.class_5141
+net.minecraft.class_5140 868
+net.minecraft.class_5203 862
+net.minecraft.class_5206 864
+net.minecraft.class_5211 868
+net.minecraft.class_4657 866
+net.minecraft.class_5207 865
+net.minecraft.class_5212 868
+net.minecraft.class_6642 741
+net.minecraft.class_8178 864
+net.minecraft.class_8180 868
+net.minecraft.class_3037
+net.minecraft.class_4645 864
+net.minecraft.class_5139 868
+net.minecraft.class_4650 864
+net.minecraft.class_4649 864
+net.minecraft.class_5209 864
+net.minecraft.class_5214 868
+net.minecraft.class_5215 885
+net.minecraft.class_5210 864
+net.minecraft.class_5205 865
+net.minecraft.class_5928 864
+net.minecraft.class_5930 868
+net.minecraft.class_6885
+net.minecraft.class_7390 868
+net.minecraft.class_5929 866
+net.minecraft.class_6803
+net.minecraft.class_4970$class_2250
+net.minecraft.class_4970$class_8176
+net.minecraft.class_8805
+net.minecraft.class_2586 570
+net.minecraft.class_8174 898
+net.minecraft.class_1540 578
+com.mojang.datafixers.Products$P4
+com.mojang.datafixers.util.Function4
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$7 90
+net.minecraft.class_6018
+com.mojang.serialization.MapEncoder$2 88
+com.mojang.serialization.MapDecoder$3 90
+net.minecraft.class_7116 561 696
+net.minecraft.class_2398
+net.minecraft.class_2396
+net.minecraft.class_2400 909 484
+net.minecraft.class_2388 484
+net.minecraft.class_2398$1 909
+net.minecraft.class_11978 484
+net.minecraft.class_11979 484
+net.minecraft.class_9381 484
+net.minecraft.class_2392 484
+net.minecraft.class_9139$16 51
+net.minecraft.class_2502 561
+net.minecraft.class_2565 561
+net.minecraft.class_2315 698
+net.minecraft.class_1270
+net.minecraft.class_3908 921
+net.minecraft.class_3829
+net.minecraft.class_1263 923 573
+net.minecraft.class_8934 924
+net.minecraft.class_2624 898 924 922 571
+net.minecraft.class_2621 926 925
+net.minecraft.class_2601 927
+net.minecraft.class_2357
+net.minecraft.class_2347 929
+net.minecraft.class_2428 561
+net.minecraft.class_1767 65
+net.minecraft.class_9695
+net.minecraft.class_7871$class_7872
+net.minecraft.class_7225$class_7874 934
+net.minecraft.class_2587 898
+net.minecraft.class_4990 65
+net.minecraft.class_4998
+net.minecraft.class_4990$1
+net.minecraft.class_2335
+net.minecraft.class_2335$1 940
+net.minecraft.class_2335$2 940
+net.minecraft.class_2335$3 940
+net.minecraft.class_247
+net.minecraft.class_255$class_256
+net.minecraft.class_248 635
+net.minecraft.class_259$class_260
+net.minecraft.class_245$1
+net.minecraft.class_251$class_253
+net.minecraft.class_257 635
+net.minecraft.class_250 635
+net.minecraft.class_2241 561 696
+net.minecraft.class_2442 952
+net.minecraft.class_2313 952
+net.minecraft.class_2560 561
+net.minecraft.class_2526 711 714
+net.minecraft.class_2311 711
+net.minecraft.class_10735 711 714
+net.minecraft.class_10761 957 714
+net.minecraft.class_10762 957 714
+net.minecraft.class_2476 711 714 695
+net.minecraft.class_2320 711
+net.minecraft.class_2525 962 695
+net.minecraft.class_2671 720
+net.minecraft.class_2667 698
+net.minecraft.class_2669 898
+net.minecraft.class_10127
+net.minecraft.class_9299
+net.minecraft.class_9298 967 968
+net.minecraft.class_9298$class_8751
+net.minecraft.class_9135$17 51
+net.minecraft.class_4081
+net.minecraft.class_124 65
+net.minecraft.class_1293
+net.minecraft.class_1320$class_9764
+net.minecraft.class_1322$class_1323 65
+net.minecraft.class_1322
+net.minecraft.class_1291$class_8634
+net.minecraft.class_1288 476
+net.minecraft.class_8631 476
+net.minecraft.class_9457 476
+net.minecraft.class_1569
+net.minecraft.class_9460
+net.minecraft.class_9817
+net.minecraft.class_8152
+net.minecraft.class_1308 583 983 984 985
+net.minecraft.class_1621 986 982
+net.minecraft.class_1314 986
+net.minecraft.class_1588 988 982
+net.minecraft.class_1614 989
+net.minecraft.class_2530 561
+net.minecraft.class_1541 578 604
+net.minecraft.class_11585
+net.minecraft.class_7714 698 993
+net.minecraft.class_11596 924
+net.minecraft.class_7716 898 995
+net.minecraft.class_11587
+net.minecraft.class_11586 698 993 997 696
+net.minecraft.class_1269$class_9859 568
+net.minecraft.class_1269$class_9860 568
+net.minecraft.class_11597 898 572 995
+net.minecraft.class_5455 935
+net.minecraft.class_4775 562
+net.minecraft.class_2496 698
+net.minecraft.class_8959
+net.minecraft.class_2636 898 1005
+net.minecraft.class_10319 698
+net.minecraft.class_10323 898
+net.minecraft.class_2618
+net.minecraft.class_2595 927 1009
+net.minecraft.class_4732$class_3923
+net.minecraft.class_2281$1 1011
+net.minecraft.class_2281$2 1011
+net.minecraft.class_2591
+net.minecraft.class_2457 561
+net.minecraft.class_9906
+net.minecraft.class_9901 1016
+net.minecraft.class_2457$1
+net.minecraft.class_2415 65
+net.minecraft.class_2470 65
+net.minecraft.class_2304 561
+net.minecraft.class_1703
+net.minecraft.class_1729 1022
+net.minecraft.class_9884 1023
+net.minecraft.class_1714 1024
+net.minecraft.class_2302 711 714
+net.minecraft.class_2344 561
+net.minecraft.class_2363 698
+net.minecraft.class_3865 1028
+net.minecraft.class_1278 924
+net.minecraft.class_1732
+net.minecraft.class_1737
+net.minecraft.class_2609 926 1030 1031 1032
+net.minecraft.class_3866 1033
+net.minecraft.class_2625 898
+net.minecraft.class_4719
+net.minecraft.class_8177
+net.minecraft.class_8177$class_2441
+net.minecraft.class_2399 561 696
+net.minecraft.class_2443 952
+net.minecraft.class_7717 1035
+net.minecraft.class_2401 748
+net.minecraft.class_238
+net.minecraft.class_2449 561
+net.minecraft.class_2459 792
+net.minecraft.class_2458 1045
+net.minecraft.class_1676 578 604
+net.minecraft.class_1665 1047
+net.minecraft.class_2488 561
+net.minecraft.class_2386 705
+net.minecraft.class_2266 561
+net.minecraft.class_10760 711
+net.minecraft.class_2523 561
+net.minecraft.class_2387 698
+net.minecraft.class_8181 924
+net.minecraft.class_8181$class_9210 1055
+net.minecraft.class_2619 898 1056
+net.minecraft.class_2354 777
+net.minecraft.class_4773 561 714
+net.minecraft.class_2492 561
+net.minecraft.class_9797
+net.minecraft.class_2423 561 1061
+net.minecraft.class_2276 702
+net.minecraft.class_5147
+net.minecraft.class_1603
+net.minecraft.class_1427 988
+net.minecraft.class_1473 1066 1064 1065
+net.minecraft.class_5354
+net.minecraft.class_1439 1066 1068
+net.minecraft.class_11573 1066 579 1064
+net.minecraft.class_2272 561
+net.minecraft.class_2312 702
+net.minecraft.class_2462 1072
+net.minecraft.class_2381 561
+net.minecraft.class_11709 778 719
+net.minecraft.class_5955$class_5811 65
+net.minecraft.class_11710
+net.minecraft.class_5172 859 696
+net.minecraft.class_11711 1078 719
+net.minecraft.class_8803
+net.minecraft.class_2445 561
+net.minecraft.class_8804
+net.minecraft.class_2541 561
+net.minecraft.class_5778 561 696
+net.minecraft.class_10376 1084
+net.minecraft.class_5777 1085 714
+net.minecraft.class_7118
+net.minecraft.class_7118$class_7120
+net.minecraft.class_7118$class_7123
+net.minecraft.class_7118$class_7123$1 1089
+net.minecraft.class_7118$class_7123$2 1089
+net.minecraft.class_7118$class_7123$3 1089
+net.minecraft.class_7118$class_7119 1088
+net.minecraft.class_261
+net.minecraft.class_2418 857
+net.minecraft.class_2553 711
+net.minecraft.class_2544$1
+net.minecraft.class_2421 711
+net.minecraft.class_2331 698
+net.minecraft.class_2605 898 571
+net.minecraft.class_1718 1022
+net.minecraft.class_2338$1 51
+net.minecraft.class_2338$4
+net.minecraft.class_2260 698
+net.minecraft.class_2589 926 1030
+net.minecraft.class_5546 787
+net.minecraft.class_5620
+net.minecraft.class_5620$class_8821
+net.minecraft.class_1268
+net.minecraft.class_9322 577
+net.minecraft.class_1799 1110
+net.minecraft.class_1959$class_1963 65
+net.minecraft.class_1959
+net.minecraft.class_5553 787
+net.minecraft.class_2334 698 1061
+net.minecraft.class_2640 898
+net.minecraft.class_2333 561
+net.minecraft.class_2328 766
+net.minecraft.class_2453 561
+net.minecraft.class_2282 702 714
+net.minecraft.class_2336 725 696
+net.minecraft.class_2611 898 1009
+net.minecraft.class_1707 1022
+net.minecraft.class_2537 561
+net.minecraft.class_2593 898
+net.minecraft.class_2238 698 704
+net.minecraft.class_10633
+net.minecraft.class_2580 898 922 571 1127
+net.minecraft.class_2271 1026
+net.minecraft.class_2439 1026
+net.minecraft.class_2631 898
+net.minecraft.class_2484$class_2486 782
+net.minecraft.class_2570 784
+net.minecraft.class_1528 989 1065
+net.minecraft.class_2567 785
+net.minecraft.class_2435 784
+net.minecraft.class_2433 785
+net.minecraft.class_7938 785
+net.minecraft.class_2199 766
+net.minecraft.class_4861 1022
+net.minecraft.class_1706 1140
+net.minecraft.class_2531 726
+net.minecraft.class_2646 1010
+net.minecraft.class_2286 1072 697
+net.minecraft.class_2599 898
+net.minecraft.class_2309 698
+net.minecraft.class_2603 898
+net.minecraft.class_2436 561
+net.minecraft.class_2377 698
+net.minecraft.class_2615 924
+net.minecraft.class_2614 927 1150
+net.minecraft.class_2325 920
+net.minecraft.class_2608 928
+net.minecraft.class_2490 705
+net.minecraft.class_2213 561 696
+net.minecraft.class_6089 561 696
+net.minecraft.class_2380 859
+net.minecraft.class_2521 962 714
+net.minecraft.class_2573 898 571
+net.minecraft.class_5551 721
+net.minecraft.class_2283 700
+net.minecraft.class_8171 1026
+net.minecraft.class_8237 962 714
+net.minecraft.class_8237$1
+net.minecraft.class_2242 1026
+net.minecraft.class_2369 561
+net.minecraft.class_2329 698 1061
+net.minecraft.class_2643 1116
+net.minecraft.class_2360 1050
+net.minecraft.class_2413 561
+net.minecraft.class_2518 561
+net.minecraft.class_2426 720
+net.minecraft.class_2627 927 1030
+net.minecraft.class_2366 702
+net.minecraft.class_4863 561
+net.minecraft.class_4865 1175 714
+net.minecraft.class_2393 1176 695
+net.minecraft.class_4864 1175 714
+net.minecraft.class_2391 1178 695
+net.minecraft.class_2542 561
+net.minecraft.class_1296 988
+net.minecraft.class_1429 1181
+net.minecraft.class_1481 1182
+net.minecraft.class_8238 561
+net.minecraft.class_8153 1182
+net.minecraft.class_11198 702 696
+net.minecraft.class_11187 1182
+net.minecraft.class_2217 758
+net.minecraft.class_2472 711 714 696
+net.minecraft.class_2289 698 696
+net.minecraft.class_2597 898
+net.minecraft.class_2202 561 714
+net.minecraft.class_2211 561 714
+net.minecraft.class_2258 561 694
+net.minecraft.class_3736 561 696
+net.minecraft.class_2406 702
+net.minecraft.class_1726 1022
+net.minecraft.class_3708 698
+net.minecraft.class_3719 927
+net.minecraft.class_3716 1028
+net.minecraft.class_3723 1033
+net.minecraft.class_3710 1028
+net.minecraft.class_3720 1033
+net.minecraft.class_3711 561
+net.minecraft.class_3910 1022
+net.minecraft.class_3713 748
+net.minecraft.class_3803 1022
+net.minecraft.class_3715 698
+net.minecraft.class_3722 898 923 922
+net.minecraft.class_3717 1021
+net.minecraft.class_4862 1140
+net.minecraft.class_3718 561
+net.minecraft.class_3971 1022
+net.minecraft.class_3709 698
+net.minecraft.class_3721 898
+net.minecraft.class_3749 561 696
+net.minecraft.class_11712 1216 719
+net.minecraft.class_3924 898 923
+net.minecraft.class_3830 711 714
+net.minecraft.class_4849 561 714
+net.minecraft.class_4774 711
+net.minecraft.class_4772 711
+net.minecraft.class_4776 1176
+net.minecraft.class_4951 1178
+net.minecraft.class_4777 1176
+net.minecraft.class_4950 1178
+net.minecraft.class_2515 698 769
+net.minecraft.class_10634
+net.minecraft.class_2633 898 1228
+net.minecraft.class_3748 561 697 769
+net.minecraft.class_3751 898
+net.minecraft.class_10631 698 769
+net.minecraft.class_10637 898
+net.minecraft.class_10632 698 769
+net.minecraft.class_10638 898 1127 1228
+net.minecraft.class_3954
+net.minecraft.class_3962 561 1236
+net.minecraft.class_4850 561
+net.minecraft.class_4481 698
+net.minecraft.class_4482 898
+net.minecraft.class_4622 705
+net.minecraft.class_4848 561
+net.minecraft.class_4969 561
+net.minecraft.class_5362
+net.minecraft.class_4969$1 1244
+net.minecraft.class_5544 746 696
+net.minecraft.class_5543 744
+net.minecraft.class_5555 706
+net.minecraft.class_5635 561 694
+net.minecraft.class_5703 698 696
+net.minecraft.class_5714$class_8513
+net.minecraft.class_8514
+net.minecraft.class_5704 898 1251 1252
+net.minecraft.class_8236 1250
+net.minecraft.class_8239 1253
+net.minecraft.class_7124
+net.minecraft.class_7125 743 1256
+net.minecraft.class_7124$1 1256
+net.minecraft.class_7130 1085 1256
+net.minecraft.class_7130$class_7131 1093
+net.minecraft.class_7126 698
+net.minecraft.class_7132 898 1251
+net.minecraft.class_7268 698 696
+net.minecraft.class_7133 898 1251 1252
+net.minecraft.class_11595 898
+net.minecraft.class_5689 561 765 696
+net.minecraft.class_5803
+net.minecraft.class_5805 1176 1267
+net.minecraft.class_5804 1178 1267
+net.minecraft.class_5809 561
+net.minecraft.class_5800 711 714
+net.minecraft.class_10596
+net.minecraft.class_10594 711 714 1272
+net.minecraft.class_10595 711 1272
+net.minecraft.class_6801
+net.minecraft.class_7373
+net.minecraft.class_5863 1276
+net.minecraft.class_5861 1277
+net.minecraft.class_5866 1277
+net.minecraft.class_5801 702 714 696
+net.minecraft.class_5802 702 714 696
+net.minecraft.class_5808 962 714 696
+net.minecraft.class_5806 561 696
+net.minecraft.class_5954 561 714
+net.minecraft.class_7117 561
+net.minecraft.class_7113 561
+net.minecraft.class_5761
+net.minecraft.class_1480 988
+net.minecraft.class_1422 1288 1287
+net.minecraft.class_7110 1289
+net.minecraft.class_8168 698 696
+net.minecraft.class_8172 898 925 1056
+net.minecraft.class_8886 698
+net.minecraft.class_8566 924 1032
+net.minecraft.class_8887 927 1294
+net.minecraft.class_8884
+net.minecraft.class_8884$class_8885
+net.minecraft.class_8960 698
+net.minecraft.class_8963$class_8964
+net.minecraft.class_8961 898 1005 1299
+net.minecraft.class_9197 698
+net.minecraft.class_9199 898
+net.minecraft.class_9366 561 696
+net.minecraft.class_6809
+net.minecraft.class_6333 741
+net.minecraft.class_6579 866
+net.minecraft.class_6580 1306
+net.minecraft.class_6581 1306
+net.minecraft.class_6578 1307
+net.minecraft.class_10322 561 714
+net.minecraft.class_10322$1
+net.minecraft.class_10321 561 714
+net.minecraft.class_10374$class_10375
+net.minecraft.class_10736 711 714
+net.minecraft.class_4970$class_4971$class_3752
+net.minecraft.class_7
+net.minecraft.class_5431
+net.minecraft.class_5431$1 1317
+net.minecraft.class_5431$2 1317
+net.minecraft.class_5431$3 1317
+net.minecraft.class_2682 565
+net.minecraft.class_3726
+net.minecraft.class_3727 1322
+net.minecraft.class_10140 1323
+net.minecraft.class_3727$class_11898 1323
+net.minecraft.class_2568
+net.minecraft.class_2583$1
+net.minecraft.class_5251
+net.minecraft.class_5699$7 9
+net.minecraft.class_1792 475 514
+net.minecraft.class_1799$1 51
+net.minecraft.class_1799$2 51
+net.minecraft.class_2371
+net.minecraft.class_9335 842
+net.minecraft.class_262 631
+net.minecraft.class_2510$1
+net.minecraft.class_2281$4
+net.minecraft.class_2482$1
+net.minecraft.class_10
+net.minecraft.class_1802
+net.minecraft.class_1747 1330
+net.minecraft.class_1827 1341
+net.minecraft.class_1746 1342
+net.minecraft.class_1808 1330
+net.minecraft.class_1809 1342
+net.minecraft.class_1790 1330
+net.minecraft.class_1795 1346
+net.minecraft.class_8234
+net.minecraft.class_1769 1330 1348
+net.minecraft.class_5633
+net.minecraft.class_1755 1330 1350
+net.minecraft.class_1785 1351
+net.minecraft.class_5634 1341 1350
+net.minecraft.class_1822 1342
+net.minecraft.class_7707 1354
+net.minecraft.class_1794 1330
+net.minecraft.class_1743 1330
+net.minecraft.class_1821 1330
+net.minecraft.class_1749 1330
+net.minecraft.class_1758 1330
+net.minecraft.class_1739 1330
+net.minecraft.class_1792$class_1793
+net.minecraft.class_9684
+net.minecraft.class_9684$1
+net.minecraft.class_9331$class_9332
+net.minecraft.class_9279
+net.minecraft.class_148
+net.minecraft.class_8911 1367
+net.minecraft.class_4614
+net.minecraft.class_4614$class_6840 1369
+net.minecraft.class_2487$1 1370
+net.minecraft.class_2522
+net.minecraft.class_10900
+net.minecraft.class_9396
+net.minecraft.class_9402
+net.minecraft.class_10849 1374
+net.minecraft.class_10900$1 1376
+net.minecraft.class_10900$2 1376
+net.minecraft.class_10900$3 1376
+net.minecraft.class_10848 1374
+net.minecraft.class_10900$4 1380
+net.minecraft.class_9413$class_10851 1375
+net.minecraft.class_10900$5 1382
+net.minecraft.class_10837
+net.minecraft.class_9396$class_9397
+net.minecraft.class_9413
+net.minecraft.class_9401
+net.minecraft.class_9393
+net.minecraft.class_10899 84
+net.minecraft.class_2514 1389
+net.minecraft.class_2481 1390
+net.minecraft.class_4614$class_6839 1369
+net.minecraft.class_2481$1 1392
+net.minecraft.class_2481$class_4610
+net.minecraft.class_2483 84
+net.minecraft.class_2499 1395
+net.minecraft.class_2499$1 1370
+net.minecraft.class_9389
+net.minecraft.class_10842
+net.minecraft.class_9387
+net.minecraft.class_9413$1 1382
+net.minecraft.class_10900$class_10905
+net.minecraft.class_9402$class_9404 1375
+net.minecraft.class_9402$class_9407 1375
+net.minecraft.class_9402$class_9403 1375
+net.minecraft.class_9396$class_9398 1385
+net.minecraft.class_9400
+net.minecraft.class_9396$class_9399 1374
+net.minecraft.class_9389$class_10838 1399
+net.minecraft.class_9413$2 1382
+net.minecraft.class_10900$class_10904
+net.minecraft.class_10900$class_10907
+net.minecraft.class_10900$class_10909
+net.minecraft.class_9389$class_10839 1375
+net.minecraft.class_9402$class_9405 1375
+net.minecraft.class_9402$1 1375
+net.minecraft.class_9402$3 1375
+net.minecraft.class_10900$class_10903
+net.minecraft.class_10900$class_10906
+net.minecraft.class_10900$class_10908 1380
+net.minecraft.class_10847 1374
+net.minecraft.class_9402$class_10844 1375
+net.minecraft.class_10852 1374
+net.minecraft.class_9402$class_10845 1375
+net.minecraft.class_10900$class_10901
+net.minecraft.class_10900$class_10901$1 1425
+net.minecraft.class_10900$class_10901$2 1425
+net.minecraft.class_10900$class_10901$3 1425
+net.minecraft.class_9402$class_10843 1375
+net.minecraft.class_10846
+net.minecraft.class_9408 1430
+net.minecraft.class_9390
+net.minecraft.class_9331$class_9332$class_9333 521
+net.minecraft.class_12127
+net.minecraft.class_9684$2 9
+net.minecraft.class_8110
+net.minecraft.class_8108 65
+net.minecraft.class_8107 65
+net.minecraft.class_8112 65
+com.mojang.datafixers.Products$P5
+com.mojang.datafixers.util.Function5
+net.minecraft.class_9791
+net.minecraft.class_9135$19 51
+net.minecraft.class_9139$17 51
+net.minecraft.class_9290 968
+net.minecraft.class_1814 65
+net.minecraft.class_9304 968
+net.minecraft.class_1887
+net.minecraft.class_1887$class_9427
+net.minecraft.class_6895
+net.minecraft.class_6898 9
+net.minecraft.class_6880$class_6882
+net.minecraft.class_6862
+net.minecraft.class_1887$class_9426
+net.minecraft.class_9274 65
+net.minecraft.class_1304 65
+net.minecraft.class_1304$class_1305
+com.mojang.datafixers.Products$P8
+com.mojang.datafixers.util.Function8
+net.minecraft.class_6885$class_6887 891
+net.minecraft.class_6885$class_6888 1460
+net.minecraft.class_6885$1 1461
+net.minecraft.class_6885$class_6886 1460
+net.minecraft.class_173
+net.minecraft.class_176
+net.minecraft.class_176$class_177
+net.minecraft.class_181
+net.minecraft.class_169
+net.minecraft.class_9698
+net.minecraft.class_8942
+net.minecraft.class_46
+net.minecraft.class_5341 1471
+net.minecraft.class_5342
+net.minecraft.class_9718
+net.minecraft.class_9710
+net.minecraft.class_9703 65
+net.minecraft.class_9720 531
+net.minecraft.class_9704$class_9706 530
+net.minecraft.class_1764$class_9693
+net.minecraft.class_1811 1330
+net.minecraft.class_1764 1480
+net.minecraft.class_9135$18 51
+net.minecraft.class_6538
+net.minecraft.class_11372
+net.minecraft.class_4550
+net.minecraft.class_4559
+net.minecraft.class_4559$class_8750
+net.minecraft.class_4559$class_4561 1487
+net.minecraft.class_4559$class_4563 1487
+net.minecraft.class_4559$class_4562
+net.minecraft.class_2105
+net.minecraft.class_10914
+net.minecraft.class_9329
+net.minecraft.class_9336
+net.minecraft.class_9336$1 51
+net.minecraft.class_9360
+net.minecraft.class_9360$class_10727
+net.minecraft.class_9135$25 51
+net.minecraft.class_9139$2 51
+net.minecraft.class_9285
+net.minecraft.class_9285$class_9287
+net.minecraft.class_9285$class_11193
+net.minecraft.class_9285$class_11193$class_11197 65
+net.minecraft.class_9285$class_11193$class_11194 1502
+net.minecraft.class_9285$class_11193$class_11195 1502
+net.minecraft.class_9285$class_11193$class_11196 1502
+net.minecraft.class_9280
+net.minecraft.class_10712
+net.minecraft.class_4174 967
+net.minecraft.class_10124
+net.minecraft.class_1839 65
+net.minecraft.class_10134
+net.minecraft.class_10134$class_10135
+net.minecraft.class_9139$3 51
+net.minecraft.class_10131
+net.minecraft.class_10130
+net.minecraft.class_10215
+net.minecraft.class_9424
+net.minecraft.class_9424$class_9425
+net.minecraft.class_10590
+net.minecraft.class_12392
+net.minecraft.class_239
+net.minecraft.class_3966 1522
+net.minecraft.class_3965 1522
+net.minecraft.class_9139$4 51
+net.minecraft.class_9889
+net.minecraft.class_10192
+net.minecraft.class_10191
+com.mojang.datafixers.Products$P11
+com.mojang.datafixers.util.Function11
+net.minecraft.class_9139$9 51
+net.minecraft.class_9890
+net.minecraft.class_10216
+net.minecraft.class_10133 1512
+net.minecraft.class_10132 1512
+net.minecraft.class_1293$class_9195
+net.minecraft.class_1293$class_9063
+net.minecraft.class_10707
+net.minecraft.class_10707$class_10708
+net.minecraft.class_10707$class_10709
+com.mojang.datafixers.Products$P7
+com.mojang.datafixers.util.Function7
+net.minecraft.class_9139$5 51
+net.minecraft.class_12125
+net.minecraft.class_12123
+net.minecraft.class_1510 986 982
+net.minecraft.class_12123$class_12124
+com.mojang.datafixers.Products$P9
+com.mojang.datafixers.util.Function9
+net.minecraft.class_9139$7 51
+net.minecraft.class_12126
+net.minecraft.class_12122 65
+net.minecraft.class_9282 968
+net.minecraft.class_9294
+net.minecraft.class_9209 968
+net.minecraft.class_9292
+net.minecraft.class_9292$class_9293
+net.minecraft.class_9428
+net.minecraft.class_9295
+net.minecraft.class_9278 968
+net.minecraft.class_1836
+net.minecraft.class_5632
+net.minecraft.class_9276 1562
+net.minecraft.class_1844 967 968
+net.minecraft.class_1842 475
+net.minecraft.class_9364
+net.minecraft.class_9301 1566
+net.minecraft.class_9262
+net.minecraft.class_9302 1566 968
+net.minecraft.class_8824$1 9
+net.minecraft.class_8053 968
+net.minecraft.class_8054
+net.minecraft.class_10714
+net.minecraft.class_10714$class_10715
+net.minecraft.class_8056
+com.mojang.serialization.MapCodec$7 39
+net.minecraft.class_9281
+net.minecraft.class_1299$class_4049
+net.minecraft.class_8836 578
+net.minecraft.class_10255 1579 984
+net.minecraft.class_1690 1580
+net.minecraft.class_1311 65
+net.minecraft.class_1299$class_1300
+net.minecraft.class_4048
+net.minecraft.class_9066
+net.minecraft.class_9066$class_9067
+net.minecraft.class_9064
+net.minecraft.class_9064$class_9065
+net.minecraft.class_7248
+net.minecraft.class_7265 924 922
+net.minecraft.class_10256 1580 1589 1590
+net.minecraft.class_7264 1591
+net.minecraft.class_6067
+net.minecraft.class_7298 988 1593 1252
+net.minecraft.class_270
+net.minecraft.class_268 1595
+net.minecraft.class_10774
+net.minecraft.class_8942$class_11336
+net.minecraft.class_2596
+net.minecraft.class_8527 565
+net.minecraft.class_2810
+net.minecraft.class_2791 591 1600 1601
+net.minecraft.class_2818 1602 570 564
+net.minecraft.class_3222 585
+net.minecraft.class_9691 578
+net.minecraft.class_1532 1605
+net.minecraft.class_1408
+net.minecraft.class_1409 1607
+net.minecraft.class_1407 1607
+net.minecraft.class_10183
+net.minecraft.class_1335 1610
+net.minecraft.class_1331 1611
+net.minecraft.class_8514$class_5719
+net.minecraft.class_5714
+net.minecraft.class_1295 578 604
+net.minecraft.class_9069 1182
+net.minecraft.class_1315
+net.minecraft.class_1303 578
+net.minecraft.class_1330 1610
+net.minecraft.class_9069$1 1619
+net.minecraft.class_1531 583
+net.minecraft.class_1667 1048
+net.minecraft.class_5762 1182 1287
+net.minecraft.class_5766 1607
+net.minecraft.class_5757 1611
+net.minecraft.class_5762$class_5765 1625
+net.minecraft.class_1333 1610
+net.minecraft.class_1332 1627
+net.minecraft.class_5762$class_5764 1628
+net.minecraft.class_10257 1591
+net.minecraft.class_10258 1580
+net.minecraft.class_1421 986
+net.minecraft.class_1420 1632
+net.minecraft.class_1432
+net.minecraft.class_4466 1182 1068 1634
+net.minecraft.class_1352
+net.minecraft.class_1366 1636
+net.minecraft.class_4466$class_4468 1637
+net.minecraft.class_4466$class_4467 1636
+net.minecraft.class_4466$class_4470 1639
+net.minecraft.class_1341 1636
+net.minecraft.class_1391 1636
+net.minecraft.class_4466$class_9868 1639
+net.minecraft.class_4466$class_9867 1639
+net.minecraft.class_4466$class_4478 1639
+net.minecraft.class_1353 1636
+net.minecraft.class_4466$class_4476 1639
+net.minecraft.class_4466$class_4472 1639
+net.minecraft.class_4466$class_4473 1639
+net.minecraft.class_4466$class_4474 1639
+net.minecraft.class_4466$class_4479 1636
+net.minecraft.class_1347 1636
+net.minecraft.class_1405 1636
+net.minecraft.class_1399 1653
+net.minecraft.class_1400 1653
+net.minecraft.class_4466$class_4469 1655
+net.minecraft.class_5398 1636
+net.minecraft.class_4466$1 1609
+net.minecraft.class_4466$class_4477 1627
+net.minecraft.class_1545 989
+net.minecraft.class_1545$class_1546 1636
+net.minecraft.class_1370 1636
+net.minecraft.class_1379 1636
+net.minecraft.class_1394 1663
+net.minecraft.class_1361 1636
+net.minecraft.class_1376 1636
+net.minecraft.class_8113 578
+net.minecraft.class_8113$class_8115 1667
+net.minecraft.class_8113$class_8117
+net.minecraft.class_8113$class_8118
+net.minecraft.class_1547 989 1065
+net.minecraft.class_9254 1671 1064
+net.minecraft.class_1380 1636
+net.minecraft.class_1384 1636
+net.minecraft.class_1344 1636
+net.minecraft.class_1338 1636
+net.minecraft.class_1547$1 1637
+net.minecraft.class_8949 989
+net.minecraft.class_3856
+net.minecraft.class_1668 1047
+net.minecraft.class_9236 1680 1679
+net.minecraft.class_9238 1681
+net.minecraft.class_9749 1244
+net.minecraft.class_6025
+net.minecraft.class_6026
+net.minecraft.class_1316 1685
+net.minecraft.class_1496 1182 1589 1684 1686
+net.minecraft.class_7689 1687
+net.minecraft.class_1374 1636
+net.minecraft.class_1496$class_12342 1689
+net.minecraft.class_1387 1636
+net.minecraft.class_7688 1636
+net.minecraft.class_7689$class_7690 1619
+net.minecraft.class_7689$class_8196 1611
+net.minecraft.class_7689$class_8784 1627
+net.minecraft.class_12261 1688
+net.minecraft.class_1321 1182 1684
+net.minecraft.class_1451 1697
+net.minecraft.class_1451$class_3698 1676
+net.minecraft.class_1451$class_3700 1642
+net.minecraft.class_1321$class_9788 1689
+net.minecraft.class_1386 1636
+net.minecraft.class_1451$class_3699 1636
+net.minecraft.class_1367 1636
+net.minecraft.class_3697 1704
+net.minecraft.class_1350 1636
+net.minecraft.class_1373 1704
+net.minecraft.class_1359 1636
+net.minecraft.class_1371 1636
+net.minecraft.class_1404 1655
+net.minecraft.class_1628 989
+net.minecraft.class_1549 1711
+net.minecraft.class_1628$class_1629 1637
+net.minecraft.class_1628$class_1631 1655
+net.minecraft.class_1410 1608
+net.minecraft.class_1688 1579
+net.minecraft.class_1693 1716 1590
+net.minecraft.class_1694 1717
+net.minecraft.class_9878
+net.minecraft.class_9879 1719
+net.minecraft.class_9883 1719
+net.minecraft.class_5630
+net.minecraft.class_1428 1182
+net.minecraft.class_1425 1289
+net.minecraft.class_1431 1724
+net.minecraft.class_1378 1663
+net.minecraft.class_1422$class_1424 1726
+net.minecraft.class_1412 1607
+net.minecraft.class_1422$class_1423 1611
+net.minecraft.class_1349 1636
+net.minecraft.class_1697 1716
+net.minecraft.class_1918
+net.minecraft.class_1697$class_1698 1732
+net.minecraft.class_1430 1182
+net.minecraft.class_10730 1734
+net.minecraft.class_10275 989
+net.minecraft.class_10275$class_10276 1619
+net.minecraft.class_10275$class_10282 1608
+net.minecraft.class_10275$class_10278 1627
+net.minecraft.class_10275$class_10279 1611
+net.minecraft.class_1334 1610
+net.minecraft.class_10275$class_10277 1741
+net.minecraft.class_1548 989
+net.minecraft.class_1389 1636
+net.minecraft.class_9866 1181
+net.minecraft.class_1433 1745
+net.minecraft.class_1342 1636
+net.minecraft.class_1393 1636
+net.minecraft.class_1433$class_1435 1636
+net.minecraft.class_1433$class_1436 1636
+net.minecraft.class_4017 1636
+net.minecraft.class_1357 1751
+net.minecraft.class_1433$class_1437 1636
+net.minecraft.class_1346 1636
+net.minecraft.class_1492 1687
+net.minecraft.class_1495 1755
+net.minecraft.class_1670 1680
+net.minecraft.class_1642 989
+net.minecraft.class_1551 1758 1065
+net.minecraft.class_1382 1704
+net.minecraft.class_1642$class_1643 1760
+net.minecraft.class_12112 1636
+net.minecraft.class_1396 1637
+net.minecraft.class_1368 1636
+net.minecraft.class_1343 1636
+net.minecraft.class_1339 1765
+net.minecraft.class_4094
+net.minecraft.class_3851
+net.minecraft.class_1655
+net.minecraft.class_1915
+net.minecraft.class_3988 1181 1593 1769 1770
+net.minecraft.class_1646 1771 1767 1768
+net.minecraft.class_12116 1697 1589 1686
+net.minecraft.class_12119 1773
+net.minecraft.class_1685 1048
+net.minecraft.class_1551$class_1555 1636
+net.minecraft.class_1381 1636
+net.minecraft.class_1551$class_1558 1777
+net.minecraft.class_1551$class_1552 1763
+net.minecraft.class_1551$class_1554 1704
+net.minecraft.class_1551$class_1557 1636
+net.minecraft.class_1551$class_1556 1611
+net.minecraft.class_1682 1047
+net.minecraft.class_3857 1783 1679
+net.minecraft.class_1681 1784
+net.minecraft.class_1577 989
+net.minecraft.class_1550 1786
+net.minecraft.class_1577$class_1578 1636
+net.minecraft.class_1352$class_4134
+net.minecraft.class_4051$class_10254
+net.minecraft.class_1577$class_1580 1611
+net.minecraft.class_1560 989 1068
+net.minecraft.class_1560$class_4159 1636
+net.minecraft.class_1560$class_1561 1636
+net.minecraft.class_1560$class_1563 1636
+net.minecraft.class_1560$class_1562 1655
+net.minecraft.class_1559 989
+net.minecraft.class_6868 1636
+net.minecraft.class_1511 578
+net.minecraft.class_1684 1784
+net.minecraft.class_3732 989
+net.minecraft.class_3763 1801
+net.minecraft.class_1543 1802
+net.minecraft.class_1617 1803
+net.minecraft.class_1564 1804
+net.minecraft.class_3732$class_3733 1636
+net.minecraft.class_3763$class_3764 1636
+net.minecraft.class_3759 1636
+net.minecraft.class_3763$class_4261 1636
+net.minecraft.class_3763$class_4260 1636
+net.minecraft.class_1617$class_1619 1636
+net.minecraft.class_1564$class_1566 1811
+net.minecraft.class_1617$class_1620 1636
+net.minecraft.class_1564$class_1567 1813
+net.minecraft.class_1564$class_1565 1813
+net.minecraft.class_1564$class_1568 1813
+net.minecraft.class_1669 578 604
+net.minecraft.class_1683 1784
+net.minecraft.class_1672 578 1679
+net.minecraft.class_1838
+net.minecraft.class_1750 1820
+net.minecraft.class_2968 1821
+net.minecraft.class_3855 1680 1679
+net.minecraft.class_1674 1823
+net.minecraft.class_1671 1047 1679
+net.minecraft.class_4019 1182
+net.minecraft.class_4019$class_4026 1652
+net.minecraft.class_4019$class_4021 1636
+net.minecraft.class_4019$class_4032 1689
+net.minecraft.class_4019$class_4024 1641
+net.minecraft.class_4019$class_4038 1636
+net.minecraft.class_4019$class_4033 1751
+net.minecraft.class_4019$class_4036 1675
+net.minecraft.class_4019$class_4029 1637
+net.minecraft.class_4019$class_4023 1636
+net.minecraft.class_4019$class_4037 1835
+net.minecraft.class_4019$class_4052 1646
+net.minecraft.class_4018 1636
+net.minecraft.class_4019$class_4031 1838
+net.minecraft.class_4019$class_4025 1704
+net.minecraft.class_4019$class_4034 1636
+net.minecraft.class_4019$class_4292 1665
+net.minecraft.class_4019$class_4035 1835
+net.minecraft.class_4019$class_4020 1655
+net.minecraft.class_4019$class_4028 1627
+net.minecraft.class_4019$class_4030 1611
+net.minecraft.class_7102 1182
+net.minecraft.class_7102$class_7105 1624
+net.minecraft.class_7102$class_7103 1627
+net.minecraft.class_1696 1716
+net.minecraft.class_1571 986 982
+net.minecraft.class_1571$class_1575 1636
+net.minecraft.class_1571$class_1572 1636
+net.minecraft.class_1571$class_1574 1636
+net.minecraft.class_1571$class_1573 1611
+net.minecraft.class_11187$class_11190 1652
+net.minecraft.class_1391$class_11185 1642
+net.minecraft.class_11187$class_11189 1619
+net.minecraft.class_11187$class_11191 1627
+net.minecraft.class_11187$class_11188 1609
+net.minecraft.class_1570 989
+net.minecraft.class_1530 1605
+net.minecraft.class_1533 1862
+net.minecraft.class_5915 1863
+net.minecraft.class_1477 1745
+net.minecraft.class_5776 1865
+net.minecraft.class_1477$class_1479 1636
+net.minecraft.class_1477$class_1478 1636
+net.minecraft.class_6053 1182
+net.minecraft.class_5137
+net.minecraft.class_4760 1182 982 1870
+net.minecraft.class_1700 1717 1150
+net.minecraft.class_1722 1022
+net.minecraft.class_1498 1687
+net.minecraft.class_1500 1755
+net.minecraft.class_1576 1758
+net.minecraft.class_12263 1671
+net.minecraft.class_1581 1804 1065
+net.minecraft.class_1581$class_1583 1813
+net.minecraft.class_1581$class_1582 1813
+net.minecraft.class_8150 578 580 985
+net.minecraft.class_1369 1636
+net.minecraft.class_4291 1663
+net.minecraft.class_5274 1663
+net.minecraft.class_1372 1636
+net.minecraft.class_1397 1653
+net.minecraft.class_8113$class_8122 1667
+net.minecraft.class_1538 578
+net.minecraft.class_1501 1755 1065
+net.minecraft.class_1362 1636
+net.minecraft.class_1501$class_1504 1654
+net.minecraft.class_1501$class_1502 1655
+net.minecraft.class_1673 1047
+net.minecraft.class_1589 987
+net.minecraft.class_1621$class_1623 1636
+net.minecraft.class_1621$class_1622 1636
+net.minecraft.class_1621$class_1626 1636
+net.minecraft.class_1621$class_1624 1636
+net.minecraft.class_1621$class_1625 1611
+net.minecraft.class_11891 584
+net.minecraft.class_9296 968
+net.minecraft.class_9296$class_11758 1901
+net.minecraft.class_9015$1 576
+net.minecraft.class_2943
+net.minecraft.class_2941
+net.minecraft.class_3513 133
+net.minecraft.class_2941$class_7394 1905
+net.minecraft.class_2943$1 1905
+net.minecraft.class_2943$2 51
+net.minecraft.class_2379
+net.minecraft.class_2379$1 51
+net.minecraft.class_10583
+net.minecraft.class_4208
+net.minecraft.class_12204
+net.minecraft.class_5217
+net.minecraft.class_6012
+net.minecraft.class_6012$class_10581
+net.minecraft.class_6012$class_6006
+net.minecraft.class_11749
+net.minecraft.class_6010
+net.minecraft.class_6011
+net.minecraft.class_6012$class_10580 1917
+net.minecraft.class_3850
+com.mojang.serialization.MapCodec$8 39
+net.minecraft.class_2943$3 51
+net.minecraft.class_4050 65
+net.minecraft.class_10695
+net.minecraft.class_7375 1927
+net.minecraft.class_12079
+net.minecraft.class_12079$class_12081 1929
+net.minecraft.class_12079$class_10726 1930
+net.minecraft.class_10702
+net.minecraft.class_10695$class_10697
+net.minecraft.class_10699 1933
+net.minecraft.class_10695$class_10696
+net.minecraft.class_10756 1927
+net.minecraft.class_10756$class_10757 65
+net.minecraft.class_10693
+net.minecraft.class_10731 1927
+net.minecraft.class_10731$class_10732 65
+net.minecraft.class_9346 1927
+net.minecraft.class_9346$class_10688
+net.minecraft.class_7106 1927
+net.minecraft.class_10586 1927
+net.minecraft.class_10586$class_10587 65
+net.minecraft.class_12319 1927
+net.minecraft.class_12319$class_12320 65
+net.minecraft.class_1535
+net.minecraft.class_9069$class_9070 65
+net.minecraft.class_9069$class_9070$1 1949
+net.minecraft.class_9069$class_9070$2 1949
+net.minecraft.class_9069$class_9070$3 1949
+net.minecraft.class_9069$class_9070$4 1949
+net.minecraft.class_8153$class_8154
+net.minecraft.class_11577 65
+net.minecraft.class_9296$class_11756 1901
+net.minecraft.class_9296$class_11757
+net.minecraft.class_8685$class_11892
+net.minecraft.class_8685
+net.minecraft.class_7920 65
+net.minecraft.class_1306 65
+net.minecraft.class_2945
+net.minecraft.class_9227
+net.minecraft.class_2940
+net.minecraft.class_6335 578
+net.minecraft.class_1695 1716
+net.minecraft.class_1438 1734 1064
+net.minecraft.class_12117 1773
+net.minecraft.class_3701 1182
+net.minecraft.class_3701$class_3703 1642
+net.minecraft.class_3701$class_3702 1676
+net.minecraft.class_1534 1862
+net.minecraft.class_1440 1182
+net.minecraft.class_1440$class_1447 1689
+net.minecraft.class_1440$class_1442 1641
+net.minecraft.class_1440$class_4054 1637
+net.minecraft.class_1440$class_1441 1676
+net.minecraft.class_1440$class_1449 1636
+net.minecraft.class_1440$class_1445 1636
+net.minecraft.class_1440$class_1450 1636
+net.minecraft.class_1440$class_4056 1665
+net.minecraft.class_1440$class_1448 1636
+net.minecraft.class_1440$class_1446 1611
+net.minecraft.class_1471 1697
+net.minecraft.class_1453 1984 1634
+net.minecraft.class_1395 1664
+net.minecraft.class_1453$class_6537 1986
+net.minecraft.class_1360 1636
+net.minecraft.class_1348 1636
+net.minecraft.class_1593 986 982
+net.minecraft.class_1593$class_1596 1636
+net.minecraft.class_1593$class_1601 1636
+net.minecraft.class_1593$class_1602 1992
+net.minecraft.class_1593$class_1598 1992
+net.minecraft.class_1593$class_1595 1636
+net.minecraft.class_1593$class_1597 1619
+net.minecraft.class_1593$class_1600 1611
+net.minecraft.class_1593$class_1599 1627
+net.minecraft.class_4981
+net.minecraft.class_1452 1182 1999
+net.minecraft.class_3745 1065
+net.minecraft.class_5418 989
+net.minecraft.class_4836 2002 2001 1593
+net.minecraft.class_5419 2002
+net.minecraft.class_1604 1803 2001 1593
+net.minecraft.class_3763$class_4223 1636
+net.minecraft.class_1383 1636
+net.minecraft.class_1456 1182 1068
+net.minecraft.class_1456$class_1460 1637
+net.minecraft.class_1456$class_1459 1654
+net.minecraft.class_1456$class_1457 1655
+net.minecraft.class_1686 1784
+net.minecraft.class_10691 2012
+net.minecraft.class_10690 2012
+net.minecraft.class_1454 1289
+net.minecraft.class_1454$class_1455 1636
+net.minecraft.class_1463 1182
+net.minecraft.class_1463$class_1469 1689
+net.minecraft.class_1463$class_1465 1676
+net.minecraft.class_1463$class_1470 1704
+net.minecraft.class_1463$class_5197 1741
+net.minecraft.class_1463$class_1468 1611
+net.minecraft.class_1584 1802
+net.minecraft.class_1462 1724
+net.minecraft.class_1472 1182 1064
+net.minecraft.class_1345 1636
+net.minecraft.class_1606 1066 982
+net.minecraft.class_1606$class_1607 1636
+net.minecraft.class_1606$class_1611 1636
+net.minecraft.class_1606$class_1610 1655
+net.minecraft.class_1606$class_1609 1655
+net.minecraft.class_1606$class_1608 1619
+net.minecraft.class_1606$class_6376 1627
+net.minecraft.class_1678 1047
+net.minecraft.class_1614$class_1616 1636
+net.minecraft.class_1614$class_1615 1663
+net.minecraft.class_1613 1671
+net.minecraft.class_1506 1687
+net.minecraft.class_1505 1636
+net.minecraft.class_1677 1823
+net.minecraft.class_1680 1784
+net.minecraft.class_1699 1716
+net.minecraft.class_1917
+net.minecraft.class_1699$1 2043
+net.minecraft.class_1679 1048
+net.minecraft.class_1627 1671
+net.minecraft.class_4985 1182 1999
+net.minecraft.class_4985$class_5494 1704
+net.minecraft.class_4985$class_4988 1608
+net.minecraft.class_8113$class_8123 1667
+net.minecraft.class_12096
+net.minecraft.class_8113$class_8119
+net.minecraft.class_1541$1 1244
+net.minecraft.class_1701 1716
+net.minecraft.class_3986 1889
+net.minecraft.class_3986$class_3987 1653
+net.minecraft.class_1474 1724
+net.minecraft.class_1481$class_1487 1689
+net.minecraft.class_1481$class_1482 1641
+net.minecraft.class_1481$class_1485 1704
+net.minecraft.class_1481$class_1484 1704
+net.minecraft.class_1481$class_1483 1636
+net.minecraft.class_1481$class_1491 1636
+net.minecraft.class_1481$class_1489 1663
+net.minecraft.class_1481$class_1488 1624
+net.minecraft.class_1481$class_1486 1611
+net.minecraft.class_1634 989 604
+net.minecraft.class_1634$class_1635 1636
+net.minecraft.class_1634$class_1638 1636
+net.minecraft.class_1634$class_1636 1653
+net.minecraft.class_1634$class_1637 1611
+net.minecraft.class_1728 1022
+net.minecraft.class_1632 1803
+net.minecraft.class_1632$class_3761 1766
+net.minecraft.class_4255 1765
+net.minecraft.class_1543$class_4258 2075
+net.minecraft.class_1632$class_1633 1655
+net.minecraft.class_10124$class_10126
+net.minecraft.class_3989 1771 2078
+net.minecraft.class_3993 1636
+net.minecraft.class_1390 1636
+net.minecraft.class_1364 1665
+net.minecraft.class_3989$class_3994 1636
+net.minecraft.class_1358 1665
+net.minecraft.class_7260 989 1252
+net.minecraft.class_7260$1 1608
+net.minecraft.class_8956 1681
+net.minecraft.class_1640 1802 1065
+net.minecraft.class_3909 1655
+net.minecraft.class_3760 1655
+net.minecraft.class_1528$class_1529 1636
+net.minecraft.class_1687 1680
+net.minecraft.class_1639 1671
+net.minecraft.class_1493 1697 1068
+net.minecraft.class_1493$class_1494 1676
+net.minecraft.class_1337 1636
+net.minecraft.class_1403 1653
+net.minecraft.class_1406 1653
+net.minecraft.class_5136 989 1870
+net.minecraft.class_1507 1687
+net.minecraft.class_1641 1758 1768
+net.minecraft.class_3730
+net.minecraft.class_1590 1758 1068
+net.minecraft.class_1536 1047
+net.minecraft.class_11580 968
+net.minecraft.class_11580$1 9
+net.minecraft.class_10710 968
+net.minecraft.class_7444
+net.minecraft.class_10711
+net.minecraft.class_10129 967 968
+net.minecraft.class_9792 968
+net.minecraft.class_9793
+net.minecraft.class_1860
+net.minecraft.class_1865
+net.minecraft.class_9291
+net.minecraft.class_9283 968
+net.minecraft.class_9283$class_1782 65
+net.minecraft.class_9284 968
+net.minecraft.class_9307 968
+net.minecraft.class_9307$class_9308
+net.minecraft.class_2582
+net.minecraft.class_8526 968
+net.minecraft.class_9288 968
+net.minecraft.class_9288$class_9289
+net.minecraft.class_9275 968
+net.minecraft.class_10706 968
+net.minecraft.class_4482$class_9309
+net.minecraft.class_1273
+net.minecraft.class_2073$class_2074
+net.minecraft.class_2096
+net.minecraft.class_2096$class_2100 2130
+net.minecraft.class_2096$class_11893
+net.minecraft.class_2096$class_11893$1 51
+net.minecraft.class_2073
+net.minecraft.class_9297 968
+net.minecraft.class_52
+net.minecraft.class_131
+net.minecraft.class_47
+net.minecraft.class_117 1471
+net.minecraft.class_5339
+net.minecraft.class_120 2139
+net.minecraft.class_141 2141
+net.minecraft.class_117$class_118
+net.minecraft.class_192
+net.minecraft.class_120$class_121 2143 2144
+net.minecraft.class_120$class_122 2145
+net.minecraft.class_5659
+net.minecraft.class_5658 1471
+net.minecraft.class_5657
+net.minecraft.class_44 2148
+net.minecraft.class_5662 2148
+net.minecraft.class_40 2148
+net.minecraft.class_5660 2148
+net.minecraft.class_269
+net.minecraft.class_2995 2154
+net.minecraft.class_5671
+net.minecraft.class_5670
+net.minecraft.class_5669
+net.minecraft.class_5667 2157
+net.minecraft.class_5664 2157
+net.minecraft.class_12283
+net.minecraft.class_12283$class_12286 2161
+net.minecraft.class_47$class_50 65 2162
+net.minecraft.class_9432 2148
+net.minecraft.class_2203$class_2209
+net.minecraft.class_2203 523
+net.minecraft.class_9753 2148
+com.mojang.datafixers.Products
+net.minecraft.class_9671 2141
+net.minecraft.class_106 2141
+net.minecraft.class_109 2141
+net.minecraft.class_5642 2141
+net.minecraft.class_159 2141
+net.minecraft.class_9320 2141
+net.minecraft.class_165 2141
+net.minecraft.class_125 2141
+net.minecraft.class_149 2141
+net.minecraft.class_137 2141
+net.minecraft.class_137$class_138
+net.minecraft.class_3670 2141
+net.minecraft.class_3670$class_9475 65
+net.minecraft.class_111 2141
+net.minecraft.class_7045
+net.minecraft.class_152 2141
+net.minecraft.class_152$class_8754
+net.minecraft.class_101 2141
+net.minecraft.class_12283$class_12284
+net.minecraft.class_5699$class_10388
+net.minecraft.class_47$class_9319 65 2162
+net.minecraft.class_134 2141
+net.minecraft.class_9667
+net.minecraft.class_9666
+net.minecraft.class_9667$1 2192
+net.minecraft.class_9667$2 2192
+net.minecraft.class_9667$3 2192
+net.minecraft.class_75
+net.minecraft.class_64
+net.minecraft.class_79 2197
+net.minecraft.class_5338
+net.minecraft.class_85 2198
+net.minecraft.class_73 2200
+net.minecraft.class_116
+net.minecraft.class_79$class_80 2144
+net.minecraft.class_85$class_86 2203 2202
+net.minecraft.class_85$class_87 2204
+net.minecraft.class_82
+net.minecraft.class_77 2200
+net.minecraft.class_83 2200
+net.minecraft.class_8942$class_11337
+net.minecraft.class_83$1 1598
+net.minecraft.class_67 2200
+net.minecraft.class_91 2200
+net.minecraft.class_12287 2200
+net.minecraft.class_12275 1471
+net.minecraft.class_69 2198
+net.minecraft.class_65 2215
+net.minecraft.class_69$1 2209
+net.minecraft.class_69$class_70
+net.minecraft.class_65$1 2209
+net.minecraft.class_72 2215
+net.minecraft.class_93 2215
+net.minecraft.class_9669 2141
+net.minecraft.class_9668 2141
+net.minecraft.class_114 2141
+net.minecraft.class_42
+net.minecraft.class_94 2141
+net.minecraft.class_94$class_96
+net.minecraft.class_94$class_8752
+net.minecraft.class_94$class_95 2227
+net.minecraft.class_94$class_98 2227
+net.minecraft.class_94$class_100 2227
+net.minecraft.class_144 2141
+net.minecraft.class_104 2141
+net.minecraft.class_3671 2141
+net.minecraft.class_9368
+net.minecraft.class_9368$class_9373 65
+net.minecraft.class_9368$class_9371 2235
+net.minecraft.class_9368$class_9372 2235
+net.minecraft.class_9368$class_9370 2235
+net.minecraft.class_9368$class_9369 2235
+net.minecraft.class_3668 2141
+net.minecraft.class_3837 2141
+net.minecraft.class_5652
+net.minecraft.class_5651
+net.minecraft.class_5650
+net.minecraft.class_5653 2244
+net.minecraft.class_5646 2244
+net.minecraft.class_12283$class_12285 2161
+net.minecraft.class_5646$class_12071 2248
+net.minecraft.class_5646$class_12072 2248
+net.minecraft.class_3837$class_3839
+net.minecraft.class_3837$class_3841 65
+net.minecraft.class_3837$class_3841$1 2252
+net.minecraft.class_3837$class_3841$2 2252
+net.minecraft.class_3837$class_3841$3 2252
+net.minecraft.class_4488 2141
+net.minecraft.class_5592 2141
+net.minecraft.class_6662 2141
+net.minecraft.class_7431 2141
+net.minecraft.class_8492 2141
+net.minecraft.class_5641 2139
+net.minecraft.class_9317 2141
+net.minecraft.class_9317$class_12288 2248
+net.minecraft.class_9317$class_12066 2248
+net.minecraft.class_47$class_12065 65 2162
+net.minecraft.class_9376 2141
+net.minecraft.class_9368$class_9677
+net.minecraft.class_9375 2141
+net.minecraft.class_9374 2141
+net.minecraft.class_9378 2141
+net.minecraft.class_9377 2141
+net.minecraft.class_9429 2141
+net.minecraft.class_9476 2141
+net.minecraft.class_9670 2141
+net.minecraft.class_12243 2141
+net.minecraft.class_1972
+net.minecraft.class_4019$class_4039 65
+net.minecraft.class_1462$class_9869 65
+net.minecraft.class_1453$class_7989 65
+net.minecraft.class_1474$class_1475 65 968
+net.minecraft.class_1474$class_7991
+net.minecraft.class_1438$class_4053 65
+net.minecraft.class_1463$class_7990 65
+net.minecraft.class_5149 65
+net.minecraft.class_1501$class_7993 65
+net.minecraft.class_5762$class_5767 65
+net.minecraft.class_9323$class_9324$class_9325 842
+net.minecraft.class_8103
+net.minecraft.class_1765 1341
+net.minecraft.class_9285$class_9286
+net.minecraft.class_10192$class_10217
+net.minecraft.class_11708
+net.minecraft.class_1841 1341
+net.minecraft.class_1788 1341
+net.minecraft.class_3734 1341
+net.minecraft.class_8055
+net.minecraft.class_2370$1 448
+net.minecraft.class_3483
+net.minecraft.class_1740
+net.minecraft.class_1741
+net.minecraft.class_8051 65
+net.minecraft.class_3489
+net.minecraft.class_9274$1
+net.minecraft.class_1786 1330
+net.minecraft.class_4176
+net.minecraft.class_4174$class_4175
+net.minecraft.class_6075
+net.minecraft.class_10128
+net.minecraft.class_10124$class_10125
+net.minecraft.class_10137 1512
+net.minecraft.class_10136 1512
+net.minecraft.class_10138 1512
+net.minecraft.class_1753 1480
+net.minecraft.class_9463
+net.minecraft.class_1744 1330 2314
+net.minecraft.class_9886
+net.minecraft.class_3481
+net.minecraft.class_1823 1330 2314
+net.minecraft.class_1771 1330 2314
+net.minecraft.class_10758
+net.minecraft.class_10687
+net.minecraft.class_1759 1330
+net.minecraft.class_5537 1330
+net.minecraft.class_1787 1330
+net.minecraft.class_5538 1330
+net.minecraft.class_8233 1330 1348
+net.minecraft.class_8232 1330 1348
+net.minecraft.class_1752 1330
+net.minecraft.class_1748 1341
+net.minecraft.class_1806 1330
+net.minecraft.class_1820 1330
+net.minecraft.class_1776 1330
+net.minecraft.class_1754 1330
+net.minecraft.class_1812 1330
+net.minecraft.class_1777 1330
+net.minecraft.class_1826 1330
+net.minecraft.class_1779 1330 2314
+net.minecraft.class_1778 1330 2314
+net.minecraft.class_9239 1330 2314
+net.minecraft.class_1840 1330
+net.minecraft.class_1843 1330
+net.minecraft.class_9362 1330
+net.minecraft.class_1773 1330
+net.minecraft.class_1781 1330 2314
+net.minecraft.class_1742 1330
+net.minecraft.class_1804 1330
+net.minecraft.class_1807 1330
+net.minecraft.class_1774 1330
+net.minecraft.class_4537 2334 2314
+net.minecraft.class_1828 2349
+net.minecraft.class_1825 2315
+net.minecraft.class_1833 2315
+net.minecraft.class_1803 2349
+net.minecraft.class_1819 1330
+net.minecraft.class_8111
+net.minecraft.class_1801 1330
+net.minecraft.class_1763 1330
+net.minecraft.class_9796
+net.minecraft.class_7409 1330
+net.minecraft.class_1835 1330 2314
+net.minecraft.class_7440
+net.minecraft.class_7430 1330
+net.minecraft.class_7445
+net.minecraft.class_5953 1330 1348
+net.minecraft.class_7800
+net.minecraft.class_8162 1330
+net.minecraft.class_8052 1330
+net.minecraft.class_3709$1
+net.minecraft.class_5689$1
+net.minecraft.class_2306
+net.minecraft.class_2306$class_2307
+net.minecraft.class_2303
+net.minecraft.class_2306$class_2308
+net.minecraft.class_2342
+net.minecraft.class_2965 930
+net.minecraft.class_9463$class_9464
+net.minecraft.class_9463$class_9464$class_9465
+net.minecraft.class_9463$class_9466
+net.minecraft.class_2357$1 930
+net.minecraft.class_2357$8 930
+net.minecraft.class_2969 930
+net.minecraft.class_2357$9 2381
+net.minecraft.class_2967 930
+net.minecraft.class_2357$10 930
+net.minecraft.class_2357$11 930
+net.minecraft.class_2357$12 2381
+net.minecraft.class_2357$13 2381
+net.minecraft.class_2357$14 2381
+net.minecraft.class_2357$15 2381
+net.minecraft.class_2357$2 2381
+net.minecraft.class_2970 2381
+net.minecraft.class_2480$1
+net.minecraft.class_2357$3 2381
+net.minecraft.class_2357$4 2381
+net.minecraft.class_5168 2381
+net.minecraft.class_2357$5 2381
+net.minecraft.class_2357$6 2381
+net.minecraft.class_2357$7 930
+net.minecraft.class_10242 930
+net.minecraft.class_12005
+net.minecraft.class_12006
+net.minecraft.class_9139$1 51
+net.minecraft.class_12007
+net.minecraft.class_12011
+net.minecraft.class_12011$class_8717
+net.minecraft.class_12013
+net.minecraft.class_11
+net.minecraft.class_12008
+net.minecraft.class_12012
+net.minecraft.class_12014
+net.minecraft.class_9904
+net.minecraft.class_9904$class_9905
+net.minecraft.class_12015
+net.minecraft.class_3341
+net.minecraft.class_12015$class_12016
+net.minecraft.class_12010
+net.minecraft.class_12009
+net.minecraft.class_2591$class_5559
+net.minecraft.class_5562
+net.minecraft.class_3913
+net.minecraft.class_1720 1023
+net.minecraft.class_3858 2421
+net.minecraft.class_5561
+net.minecraft.class_2595$1 2423
+net.minecraft.class_2611$1 2423
+net.minecraft.class_1716 1022
+net.minecraft.class_2636$1 2043
+net.minecraft.class_1708 1022
+net.minecraft.class_1704 1022
+net.minecraft.class_3491
+net.minecraft.class_3488 2430
+net.minecraft.class_2593$1 1732
+net.minecraft.class_1733 1022
+net.minecraft.class_3719$1 2423
+net.minecraft.class_3706 2421
+net.minecraft.class_3705 2421
+net.minecraft.class_3916 1022
+net.minecraft.class_5716
+net.minecraft.class_1712
+net.minecraft.class_8881 1022 2439
+net.minecraft.class_3468
+net.minecraft.class_3448
+net.minecraft.class_274
+net.minecraft.class_3445 2443
+net.minecraft.class_3446
+net.minecraft.class_274$class_275 65
+net.minecraft.class_2806
+net.minecraft.class_2902$class_2903 65
+net.minecraft.class_2902$class_2904
+net.minecraft.class_2902
+net.minecraft.class_6490
+net.minecraft.class_2808
+net.minecraft.class_3827
+net.minecraft.class_3825
+net.minecraft.class_3818 2454
+net.minecraft.class_3819 2454
+net.minecraft.class_3820 2454
+net.minecraft.class_3798 2454
+net.minecraft.class_3824 2454
+net.minecraft.class_3823 2454
+net.minecraft.class_8249
+net.minecraft.class_8248
+net.minecraft.class_8246 2462
+net.minecraft.class_8247 2462
+net.minecraft.class_8245 2462
+net.minecraft.class_8244 2462
+net.minecraft.class_4996
+net.minecraft.class_4995
+net.minecraft.class_4994 2468
+net.minecraft.class_4993 2468
+net.minecraft.class_4992 2468
+net.minecraft.class_3917 475
+net.minecraft.class_3917$class_3918
+net.minecraft.class_1661 924 571
+net.minecraft.class_1735
+net.minecraft.class_8882 2475
+net.minecraft.class_8883 2475
+net.minecraft.class_1277 924 1032
+net.minecraft.class_4861$4 2478
+net.minecraft.class_4861$2 2475
+net.minecraft.class_4861$3 2475
+net.minecraft.class_1731 924 1031
+net.minecraft.class_4861$1 2482
+net.minecraft.class_1704$class_1705 2475
+net.minecraft.class_2955$class_9840
+net.minecraft.class_1717 2475
+net.minecraft.class_1719 2475
+net.minecraft.class_1708$class_1711 2475
+net.minecraft.class_1708$class_1710 2475
+net.minecraft.class_1708$class_1709 2475
+net.minecraft.class_1734 2475
+net.minecraft.class_1718$2 2475
+net.minecraft.class_1718$3 2475
+net.minecraft.class_3803$2 2475
+net.minecraft.class_3803$3 2475
+net.minecraft.class_3803$4 2475
+net.minecraft.class_1726$3 2475
+net.minecraft.class_1726$4 2475
+net.minecraft.class_1726$5 2475
+net.minecraft.class_1726$6 2475
+net.minecraft.class_1727 2475
+net.minecraft.class_1736 2475
+net.minecraft.class_3910$2 2482
+net.minecraft.class_3910$3 2475
+net.minecraft.class_3910$4 2475
+net.minecraft.class_3910$5 2475
+net.minecraft.class_3971$2 2475
+net.minecraft.class_3956
+net.minecraft.class_3956$1 2508
+net.minecraft.class_1869$class_1870 2114
+net.minecraft.class_7710 65
+net.minecraft.class_3955 2113
+net.minecraft.class_1869 2512
+net.minecraft.class_8957
+net.minecraft.class_8957$class_8958
+net.minecraft.class_1662$class_10528
+net.minecraft.class_1856 2516
+net.minecraft.class_10302
+net.minecraft.class_10302$class_10304 2518
+net.minecraft.class_5699$class_8783 9 102
+net.minecraft.class_1867$class_1868 2114
+net.minecraft.class_1867 2512
+net.minecraft.class_1852$class_1866 2114
+net.minecraft.class_1852$class_1866$class_7711
+net.minecraft.class_1852 2512
+net.minecraft.class_1849 2525
+net.minecraft.class_1850 2525
+net.minecraft.class_1855 2525
+net.minecraft.class_1861 2513
+net.minecraft.class_1851 2525
+net.minecraft.class_1853 2525
+net.minecraft.class_1854 2525
+net.minecraft.class_1876 2525
+net.minecraft.class_1848 2525
+net.minecraft.class_1872 2525
+net.minecraft.class_10223$class_10224 2114
+net.minecraft.class_10223 2512
+net.minecraft.class_10591
+net.minecraft.class_4317 2525
+net.minecraft.class_1874$class_10285 2114
+net.minecraft.class_1874$class_3958
+net.minecraft.class_7709 65
+net.minecraft.class_3972 2113
+net.minecraft.class_1874 2543
+net.minecraft.class_3861 2544
+net.minecraft.class_3859 2544
+net.minecraft.class_3862 2544
+net.minecraft.class_3920 2544
+net.minecraft.class_3972$class_3973 2114
+net.minecraft.class_3972$class_3974
+net.minecraft.class_3975 2543
+net.minecraft.class_8060$class_8061 2114
+net.minecraft.class_8059 2113
+net.minecraft.class_8060 2553
+net.minecraft.class_8062$class_8063 2114
+net.minecraft.class_8062 2553
+net.minecraft.class_8164 2525
+net.minecraft.class_5717
+net.minecraft.class_5707$class_5708 2558
+net.minecraft.class_5709$class_5710 2558
+com.mojang.brigadier.arguments.BoolArgumentType 523
+net.minecraft.class_2319 496
+net.minecraft.class_2314$class_7217
+net.minecraft.class_7157 935
+net.minecraft.class_2319$class_7219 2563
+com.mojang.brigadier.arguments.FloatArgumentType 523
+net.minecraft.class_2327 496
+com.mojang.brigadier.arguments.DoubleArgumentType 523
+net.minecraft.class_2326 496
+com.mojang.brigadier.arguments.IntegerArgumentType 523
+net.minecraft.class_2330 496
+com.mojang.brigadier.arguments.LongArgumentType 523
+net.minecraft.class_4461 496
+com.mojang.brigadier.arguments.StringArgumentType 523
+net.minecraft.class_2332 496
+com.mojang.brigadier.arguments.StringArgumentType$StringType
+net.minecraft.class_2186 523
+net.minecraft.class_2186$class_2187 496
+net.minecraft.class_2191 523
+net.minecraft.class_2191$class_2192
+net.minecraft.class_2262 523
+net.minecraft.class_2267
+net.minecraft.class_2264 523
+net.minecraft.class_2277 523
+net.minecraft.class_2274 523
+net.minecraft.class_2257 523
+net.minecraft.class_2252 523
+net.minecraft.class_2252$class_2254
+net.minecraft.class_2287 523
+net.minecraft.class_10850 523
+net.minecraft.class_2293 2590
+net.minecraft.class_9437$class_9439
+net.minecraft.class_2177 523
+net.minecraft.class_11199 523
+net.minecraft.class_2178 2590
+net.minecraft.class_9019 2590
+net.minecraft.class_7451 523
+net.minecraft.class_2196 2597
+net.minecraft.class_2179 523
+net.minecraft.class_2212 2590
+net.minecraft.class_2203$class_2210
+net.minecraft.class_2214 523
+net.minecraft.class_2216 523
+net.minecraft.class_2218 523
+net.minecraft.class_2218$class_2219
+net.minecraft.class_2223 523
+net.minecraft.class_5473 523
+net.minecraft.class_2270 523
+net.minecraft.class_2239 523
+net.minecraft.class_2233 523
+net.minecraft.class_2233$class_2236 496
+net.minecraft.class_2273 523
+net.minecraft.class_2243 523
+net.minecraft.class_2240 523
+net.minecraft.class_9351 523
+net.minecraft.class_2232 523
+net.minecraft.class_2284 523
+net.minecraft.class_2284$class_2285
+net.minecraft.class_2183 523
+net.minecraft.class_2224 523
+net.minecraft.class_2224$class_2227 2620
+net.minecraft.class_2224$class_2225 2620
+net.minecraft.class_2181 523
+net.minecraft.class_7918 523
+net.minecraft.class_2245 523
+net.minecraft.class_2245$class_8033 496
+net.minecraft.class_7737 523
+net.minecraft.class_7737$class_7738 496
+net.minecraft.class_7066 523
+net.minecraft.class_7066$class_7069 496
+net.minecraft.class_7733 523
+net.minecraft.class_7733$class_7734 496
+net.minecraft.class_7079 523
+net.minecraft.class_7079$class_7080 496
+net.minecraft.class_10644 523
+net.minecraft.class_10644$class_10645 496
+net.minecraft.class_7485 523
+net.minecraft.class_7486 2637
+net.minecraft.class_7487 2637
+net.minecraft.class_8199 2637
+net.minecraft.class_9433 523
+net.minecraft.class_9433$class_9436 2641
+net.minecraft.class_9433$class_11382
+net.minecraft.class_9433$class_9435 2641
+net.minecraft.class_9433$class_9434 2641
+net.minecraft.class_9433$class_11458 2641
+net.minecraft.class_5242 523
+net.minecraft.class_4140
+net.minecraft.class_4831
+net.minecraft.class_4149
+net.minecraft.class_4148
+net.minecraft.class_4143 2651
+net.minecraft.class_4833 2651
+net.minecraft.class_4146 2651
+net.minecraft.class_4147 2651
+net.minecraft.class_4256 2651
+net.minecraft.class_4144 2651
+net.minecraft.class_6045 2651
+net.minecraft.class_4150 2658
+net.minecraft.class_4257 2651
+net.minecraft.class_4221 2651
+net.minecraft.class_4307 2651
+net.minecraft.class_9068 2651
+net.minecraft.class_4834 2651
+net.minecraft.class_5417 2651
+net.minecraft.class_4832 2651
+net.minecraft.class_5356 2651
+net.minecraft.class_11186 2667
+net.minecraft.class_6044 2658
+net.minecraft.class_5760 2651
+net.minecraft.class_7100 2658
+net.minecraft.class_7101 2651
+net.minecraft.class_7252 2654
+net.minecraft.class_8947 2654
+net.minecraft.class_4168
+net.minecraft.class_217
+net.minecraft.class_207 1472
+net.minecraft.class_186 1472
+net.minecraft.class_8551 2678
+net.minecraft.class_8548 2678
+net.minecraft.class_219 1472
+net.minecraft.class_225 1472
+net.minecraft.class_215 1472
+net.minecraft.class_2048
+net.minecraft.class_5258
+net.minecraft.class_221 1472
+net.minecraft.class_199 1472
+net.minecraft.class_212 1472
+net.minecraft.class_223 1472
+net.minecraft.class_182 1472
+net.minecraft.class_201 1472
+net.minecraft.class_190 1472
+net.minecraft.class_2022
+net.minecraft.class_8129
+net.minecraft.class_205 1472
+net.minecraft.class_2090
+net.minecraft.class_2090$class_8747
+net.minecraft.class_2096$class_2099 2130
+net.minecraft.class_4552
+net.minecraft.class_4551
+net.minecraft.class_227 1472
+net.minecraft.class_4568 1472
+net.minecraft.class_4571 1472
+net.minecraft.class_5644 1472
+net.minecraft.class_9752 1472
+net.minecraft.class_5864
+net.minecraft.class_5862 1277
+net.minecraft.class_5865 1277
+net.minecraft.class_6334 741
+net.minecraft.class_6728 741
+net.minecraft.class_6123
+net.minecraft.class_6122
+net.minecraft.class_6121 2712
+net.minecraft.class_5843
+net.minecraft.class_5843$class_5845 2714
+net.minecraft.class_2874
+net.minecraft.class_12199
+net.minecraft.class_2874$class_7512
+net.minecraft.class_2874$class_12326 65
+net.minecraft.class_2874$class_12325 65
+com.mojang.datafixers.Products$P14
+com.mojang.datafixers.util.Function14
+net.minecraft.class_5699$5 8
+net.minecraft.class_5843$class_5844 2714
+net.minecraft.class_5843$class_5846 2714
+com.mojang.serialization.codecs.XorCodec 9
+net.minecraft.class_6124 2712
+net.minecraft.class_6120 2712
+net.minecraft.class_6343 2712
+net.minecraft.class_6342 2712
+net.minecraft.class_6791 2712
+net.minecraft.class_6647
+net.minecraft.class_6646
+net.minecraft.class_6679 2733
+net.minecraft.class_6649 2734
+net.minecraft.class_6848 2734
+net.minecraft.class_6650 2734
+net.minecraft.class_6847 2733
+net.minecraft.class_6784 2734
+net.minecraft.class_6652 2734
+net.minecraft.class_6681 2733
+net.minecraft.class_6783 2733
+net.minecraft.class_6648 2733
+net.minecraft.class_6645 2743
+net.minecraft.class_6644 2743
+net.minecraft.class_6651 2733
+net.minecraft.class_6680 2733
+net.minecraft.class_9751 2733
+net.minecraft.class_2939
+net.minecraft.class_5868
+net.minecraft.class_5873 2750
+net.minecraft.class_6910$class_6912
+net.minecraft.class_2925 2749
+net.minecraft.class_2934 2753
+net.minecraft.class_5870 2749
+net.minecraft.class_3133 879
+net.minecraft.class_5871 2756
+net.minecraft.class_6108 2757
+net.minecraft.class_3111 879
+net.minecraft.class_5872
+net.minecraft.class_2922
+net.minecraft.class_5869 2757
+net.minecraft.class_5869$class_6107
+net.minecraft.class_3031
+net.minecraft.class_4715 2764
+net.minecraft.class_2944 2764
+net.minecraft.class_10853 2764
+net.minecraft.class_4628 2764
+net.minecraft.class_3805 2764
+net.minecraft.class_3185 2764
+net.minecraft.class_2964 2764
+net.minecraft.class_3152 2764
+net.minecraft.class_3217 2764
+net.minecraft.class_3005 2764
+net.minecraft.class_3044 2764
+net.minecraft.class_4625 2764
+net.minecraft.class_3066 2776
+net.minecraft.class_3059 2776
+net.minecraft.class_3070 2764
+net.minecraft.class_3047 2764
+net.minecraft.class_3183 2764
+net.minecraft.class_3219 2764
+net.minecraft.class_6654 2764
+net.minecraft.class_5922 2764
+net.minecraft.class_5923 2784
+net.minecraft.class_5921 2764
+net.minecraft.class_5779 2764
+net.minecraft.class_5834 2764
+net.minecraft.class_3103 2764
+net.minecraft.class_2954 2764
+net.minecraft.class_3074 2764
+net.minecraft.class_2950 2764
+net.minecraft.class_3011 2764
+net.minecraft.class_3085 2764
+net.minecraft.class_3122 2764
+net.minecraft.class_9829 2764
+net.minecraft.class_3310 2764
+net.minecraft.class_3026 2764
+net.minecraft.class_3029 2764
+net.minecraft.class_3168 2764
+net.minecraft.class_3081 2764
+net.minecraft.class_2978 2764
+net.minecraft.class_2979 2802
+net.minecraft.class_2977 2802
+net.minecraft.class_2972 2802
+net.minecraft.class_3160 2764
+net.minecraft.class_3173 2764
+net.minecraft.class_2942 2764
+net.minecraft.class_4781 2764
+net.minecraft.class_4782 2764
+net.minecraft.class_4784 2764
+net.minecraft.class_4953 2764
+net.minecraft.class_5153 2764
+net.minecraft.class_5154 2764
+net.minecraft.class_5155 2764
+net.minecraft.class_4278 2764
+net.minecraft.class_2953 2764
+net.minecraft.class_4779 2764
+net.minecraft.class_5875 2764
+net.minecraft.class_3150 2764
+net.minecraft.class_3177 2764
+net.minecraft.class_3135 2764
+net.minecraft.class_5588 2764
+net.minecraft.class_5725 2764
+net.minecraft.class_5727 2764
+net.minecraft.class_5730 2764
+net.minecraft.class_7140 2764
+net.minecraft.class_2975
+net.minecraft.class_4647$class_8179
+net.minecraft.class_4643 879
+net.minecraft.class_4652
+net.minecraft.class_5142
+net.minecraft.class_4648
+net.minecraft.class_7387
+net.minecraft.class_7388
+net.minecraft.class_5202
+net.minecraft.class_4662
+net.minecraft.class_4663
+com.mojang.datafixers.Products$P10
+com.mojang.datafixers.util.Function10
+net.minecraft.class_10854 879
+net.minecraft.class_4638 879
+net.minecraft.class_6796
+net.minecraft.class_6797
+net.minecraft.class_6798
+net.minecraft.class_4634 879
+net.minecraft.class_4642 879
+net.minecraft.class_3154 879
+net.minecraft.class_3124$class_5876
+net.minecraft.class_3124 879
+net.minecraft.class_1923
+net.minecraft.class_1923$1 51
+net.minecraft.class_9768
+net.minecraft.class_9768$class_9769
+net.minecraft.class_9770$class_9771
+net.minecraft.class_2807
+net.minecraft.class_9312
+net.minecraft.class_9770
+net.minecraft.class_9762
+net.minecraft.class_9310
+net.minecraft.class_3565
+net.minecraft.class_3568 2861
+net.minecraft.class_3227 2862
+net.minecraft.class_9767
+net.minecraft.class_4076 566
+net.minecraft.class_2715
+net.minecraft.class_5919 879
+net.minecraft.class_3828
+net.minecraft.class_5497
+net.minecraft.class_3793 2430
+net.minecraft.class_3795 2430
+net.minecraft.class_3794 2430
+net.minecraft.class_3826 2430
+net.minecraft.class_3821
+net.minecraft.class_3822 2430
+net.minecraft.class_5193 2430
+net.minecraft.class_5192 2430
+net.minecraft.class_5399 2430
+net.minecraft.class_6378 2430
+net.minecraft.class_8243 2430
+net.minecraft.class_4635 879
+net.minecraft.class_6655 879
+net.minecraft.class_6655$class_6656
+net.minecraft.class_5927 879
+net.minecraft.class_5932 65
+net.minecraft.class_5926 879
+com.mojang.datafixers.Products$P13
+com.mojang.datafixers.util.Function13
+net.minecraft.class_5780 879
+net.minecraft.class_5835 879
+net.minecraft.class_2963 879
+net.minecraft.class_6577 879
+net.minecraft.class_7400
+net.minecraft.class_7400$class_7401
+net.minecraft.class_3085$class_6788 879
+net.minecraft.class_3310$class_3311
+net.minecraft.class_3666 879
+net.minecraft.class_3310$class_3181
+net.minecraft.class_3018 879
+net.minecraft.class_2984 879
+net.minecraft.class_3175 879
+net.minecraft.class_4780 879
+net.minecraft.class_6789 2846
+net.minecraft.class_6790 879
+net.minecraft.class_5156 879
+net.minecraft.class_5158 879
+net.minecraft.class_5437 879
+net.minecraft.class_4279 879
+net.minecraft.class_3141 879
+net.minecraft.class_3226
+net.minecraft.class_3179 879
+net.minecraft.class_3137 879
+net.minecraft.class_5589 879
+net.minecraft.class_5585
+net.minecraft.class_5587
+net.minecraft.class_5586
+net.minecraft.class_5731 879
+net.minecraft.class_5732 879
+net.minecraft.class_5733 879
+net.minecraft.class_7141 879
+net.minecraft.class_6875
+net.minecraft.class_6874
+net.minecraft.class_6872 2922
+net.minecraft.class_6874$class_7154 65
+net.minecraft.class_6874$class_7153
+net.minecraft.class_6874$class_7152
+net.minecraft.class_7059
+net.minecraft.class_7059$class_7060
+net.minecraft.class_3195
+net.minecraft.class_7151
+net.minecraft.class_6873 65
+net.minecraft.class_6871 2922
+net.minecraft.class_3773
+net.minecraft.class_3773$class_6615 2933
+net.minecraft.class_3443
+net.minecraft.class_3353$class_3356 2935
+net.minecraft.class_3353$class_3354 2936
+net.minecraft.class_3353$class_3355 2936
+net.minecraft.class_3353$class_3357 2936
+net.minecraft.class_3353$class_3358 2936
+net.minecraft.class_3390$class_3403 2935
+net.minecraft.class_3390$class_3391 2941
+net.minecraft.class_3390$class_3392 2941
+net.minecraft.class_3390$class_3393 2941
+net.minecraft.class_3390$class_3394 2941
+net.minecraft.class_3390$class_3395 2941
+net.minecraft.class_3390$class_3396 2941
+net.minecraft.class_3390$class_3397 2941
+net.minecraft.class_3390$class_3398 2941
+net.minecraft.class_3390$class_3399 2941
+net.minecraft.class_3390$class_3400 2941
+net.minecraft.class_3390$class_3401 2941
+net.minecraft.class_3390$class_3402 2941
+net.minecraft.class_3390$class_3405 2941
+net.minecraft.class_3390$class_3406 2941
+net.minecraft.class_3390$class_3407 2942
+net.minecraft.class_3421$class_3437 2935
+net.minecraft.class_3421$class_3422 2957
+net.minecraft.class_3443$class_3444
+net.minecraft.class_3421$class_3432 2959
+net.minecraft.class_3421$class_3423 2957
+net.minecraft.class_3421$class_3424 2957
+net.minecraft.class_3421$class_3466 2957
+net.minecraft.class_3421$class_3425 2963
+net.minecraft.class_3421$class_3426 2957
+net.minecraft.class_3421$class_3428 2957
+net.minecraft.class_3421$class_3429 2957
+net.minecraft.class_3421$class_3430 2963
+net.minecraft.class_3421$class_3431 2957
+net.minecraft.class_3421$class_3433 2957
+net.minecraft.class_3421$class_3434 2970
+net.minecraft.class_3421$class_3435 2957
+net.minecraft.class_3421$class_3436 2957
+net.minecraft.class_3418 2935
+net.minecraft.class_3348 2974
+net.minecraft.class_3348$class_3349 2959
+net.minecraft.class_3773$class_6616 2933
+net.minecraft.class_3485
+net.minecraft.class_3470 2935
+net.minecraft.class_3409$class_3410 2979
+net.minecraft.class_3351$class_3352 2979
+net.minecraft.class_5189 2979
+net.minecraft.class_3447 2974
+net.minecraft.class_3346 2974
+net.minecraft.class_3366$class_3384 2935
+net.minecraft.class_3366$class_3374 2985
+net.minecraft.class_3366$class_3376 2985
+net.minecraft.class_3366$class_3377 2985
+net.minecraft.class_3366$class_3378 2985
+net.minecraft.class_3366$class_3379 2985
+net.minecraft.class_3366$class_3380 2985
+net.minecraft.class_3366$class_3381 2985
+net.minecraft.class_3366$class_3382 2985
+net.minecraft.class_3366$class_3383 2985
+net.minecraft.class_3366$class_3385 2985
+net.minecraft.class_3366$class_3386 2985
+net.minecraft.class_3366$class_3387 2985
+net.minecraft.class_3342$class_3343 2979
+net.minecraft.class_3471$class_3480 2979
+net.minecraft.class_3789$class_3339 2935
+net.minecraft.class_3415$class_3416 2979
+net.minecraft.class_4787$class_4788 2979
+net.minecraft.class_6625
+net.minecraft.class_3790 2935
+net.minecraft.class_2956 2929
+net.minecraft.class_3195$class_7302
+net.minecraft.class_2893$class_2895 65
+net.minecraft.class_2893
+net.minecraft.class_5847 65
+net.minecraft.class_7061
+net.minecraft.class_7061$class_7062 65
+net.minecraft.class_5483$class_1964
+net.minecraft.class_5483
+net.minecraft.class_3542$1 10
+com.mojang.serialization.codecs.SimpleMapCodec 16 102
+net.minecraft.class_7147 2929
+net.minecraft.class_3006 3016
+net.minecraft.class_3021 2929
+net.minecraft.class_3108 2929
+net.minecraft.class_6130
+net.minecraft.class_3071 2929
+net.minecraft.class_5434 2929
+net.minecraft.class_9778
+net.minecraft.class_9822 65
+net.minecraft.class_3785
+net.minecraft.class_3784
+net.minecraft.class_3777 3026
+net.minecraft.class_3816
+net.minecraft.class_6880$class_6881 459
+net.minecraft.class_5434$class_11600
+net.minecraft.class_8889
+net.minecraft.class_3076 3016
+net.minecraft.class_3098 2929
+net.minecraft.class_3098$class_3100 65
+net.minecraft.class_4785 2929
+net.minecraft.class_3116 2929
+net.minecraft.class_3411 2929
+net.minecraft.class_3411$class_3413 65
+net.minecraft.class_5183 2929
+net.minecraft.class_5183$class_7155
+net.minecraft.class_5189$class_5191 65
+net.minecraft.class_3170 2929
+net.minecraft.class_3188 2929
+net.minecraft.class_3197 2929
+net.minecraft.class_3223 2929
+net.minecraft.class_6661 2844
+net.minecraft.class_6658 3046
+net.minecraft.class_6799 3046
+net.minecraft.class_6584 3046
+net.minecraft.class_5934 3046
+net.minecraft.class_6792 3046
+net.minecraft.class_5857 2844
+net.minecraft.class_6793 3052
+net.minecraft.class_3275 3052
+net.minecraft.class_3003 3052
+net.minecraft.class_5452 2844
+net.minecraft.class_6794 2844
+net.minecraft.class_5925 2844
+net.minecraft.class_6795 2844
+net.minecraft.class_5444 2750
+net.minecraft.class_5450 2844
+net.minecraft.class_6732 2844
+net.minecraft.class_9830 2844
+net.minecraft.class_5216$class_5487
+net.minecraft.class_5216
+net.minecraft.class_6497
+net.minecraft.class_4655 866
+net.minecraft.class_7386 2834
+net.minecraft.class_7398
+net.minecraft.class_7399
+net.minecraft.class_4664 2837
+net.minecraft.class_4661 2837
+net.minecraft.class_10325 2837
+net.minecraft.class_10324 2837
+net.minecraft.class_4660 2837
+net.minecraft.class_4659 2837
+net.minecraft.class_4658 2837
+net.minecraft.class_7389 2837
+net.minecraft.class_10600 2837
+net.minecraft.class_10856 2837
+net.minecraft.class_6780
+net.minecraft.class_1966 3081
+net.minecraft.class_1992 3082 591
+net.minecraft.class_1959$1
+net.minecraft.class_1959$class_5482
+net.minecraft.class_1959$class_5484 65
+net.minecraft.class_1959$class_5484$1 3086
+net.minecraft.class_1959$class_5484$2 3086
+net.minecraft.class_4763
+net.minecraft.class_4763$class_5486 65
+net.minecraft.class_4763$class_5486$1 3090
+net.minecraft.class_4763$class_5486$2 3090
+net.minecraft.class_4763$class_5486$3 3090
+net.minecraft.class_5485
+com.mojang.serialization.Decoder$3 8
+net.minecraft.class_5483$class_5496
+net.minecraft.class_5483$class_5265
+net.minecraft.class_3543
+net.minecraft.class_5819
+net.minecraft.class_6566 3099
+net.minecraft.class_5820 3100
+net.minecraft.class_2919 3101
+net.minecraft.class_3541
+net.minecraft.class_4766 3082
+net.minecraft.class_6544$class_6547
+net.minecraft.class_6544
+net.minecraft.class_6544$class_4762
+net.minecraft.class_6544$class_6546
+net.minecraft.class_8197
+net.minecraft.class_8197$class_5305
+net.minecraft.class_8197$class_5305$class_8165
+net.minecraft.class_8197$class_5305$1 3111
+net.minecraft.class_8197$class_5305$2 3111
+net.minecraft.class_5379 77
+net.minecraft.class_6903 3114
+net.minecraft.class_6903$class_7863
+net.minecraft.class_1973 3082
+net.minecraft.class_2169 3082
+com.mojang.serialization.MapDecoder$6 90
+net.minecraft.class_2794
+net.minecraft.class_3754 3120
+net.minecraft.class_6910$class_6913 508
+net.minecraft.class_6916$class_7050 3122
+net.minecraft.class_5284
+net.minecraft.class_5309
+com.mojang.serialization.DataResult$Success 53
+com.mojang.serialization.DataResult$Error 53
+net.minecraft.class_6953
+net.minecraft.class_6916$class_7051 508
+com.mojang.datafixers.Products$P15
+com.mojang.datafixers.util.Function15
+net.minecraft.class_6686
+net.minecraft.class_2897 3120
+net.minecraft.class_3232
+net.minecraft.class_3229
+net.minecraft.class_6814
+net.minecraft.class_6817
+net.minecraft.class_2891 3120
+net.minecraft.class_6686$class_6689 505
+net.minecraft.class_6686$class_6692
+net.minecraft.class_7243
+net.minecraft.class_6686$class_6713 505
+net.minecraft.class_6686$class_6703 505
+net.minecraft.class_6686$class_6775 505
+net.minecraft.class_6686$class_6722 505
+net.minecraft.class_6686$class_6720 505
+net.minecraft.class_6686$class_6716 505
+net.minecraft.class_6686$class_6712 505
+net.minecraft.class_6686$class_6707 505
+net.minecraft.class_6686$class_6701 505
+net.minecraft.class_6686$class_6770 505
+net.minecraft.class_6686$class_6687 506
+net.minecraft.class_6686$class_6691 506
+net.minecraft.class_6686$class_6715
+net.minecraft.class_6686$class_6710 506
+net.minecraft.class_6686$class_6718 506
+net.minecraft.class_6916$class_6919 3122
+net.minecraft.class_6916$class_6921 3122
+net.minecraft.class_6916$class_7049 3123
+net.minecraft.class_5822 3122
+net.minecraft.class_6916$class_6927$class_6928 65
+net.minecraft.class_6916$class_7052 508
+net.minecraft.class_6916$class_6931 508
+net.minecraft.class_6910$class_7270
+net.minecraft.class_6916$class_6924 3122
+net.minecraft.class_6916$class_6943 508
+net.minecraft.class_6916$class_6944 3166
+net.minecraft.class_6916$class_6944$class_7048 65
+net.minecraft.class_6954$class_5841
+net.minecraft.class_6916$class_6940 508
+net.minecraft.class_6916$class_6933 508
+net.minecraft.class_6916$class_6939 508
+net.minecraft.class_6916$class_6937 3172
+net.minecraft.class_6916$class_6938 3172
+net.minecraft.class_6916$class_6934 3172
+net.minecraft.class_6916$class_6920 3166
+net.minecraft.class_6916$class_6932 508
+net.minecraft.class_6916$class_6922 3177
+net.minecraft.class_6916$class_6925$class_6926 65
+net.minecraft.class_6916$class_6925 3177
+net.minecraft.class_6916$class_7055$class_6918 65
+net.minecraft.class_6916$class_7055 508
+net.minecraft.class_6916$class_7076 508
+net.minecraft.class_6501
+net.minecraft.class_6916$class_7076$class_7135 3184
+net.minecraft.class_6501$1 3184
+net.minecraft.class_6492 3184
+net.minecraft.class_6492$class_6738 3187
+net.minecraft.class_6492$class_6737
+net.minecraft.class_6916$class_6923 3122
+net.minecraft.class_6916$class_6945 3122
+net.minecraft.class_6916$class_11599 508
+net.minecraft.class_3781 3026
+net.minecraft.class_3499$class_10326
+net.minecraft.class_3785$class_3786 65
+net.minecraft.class_3782 3026
+net.minecraft.class_3776 3026
+net.minecraft.class_5188 3193
+net.minecraft.class_8892 3031
+net.minecraft.class_8893 3031
+net.minecraft.class_8888 3031
+net.minecraft.class_1761$class_7704
+net.minecraft.class_1761$class_7915
+net.minecraft.class_1761$class_7913
+net.minecraft.class_1761$class_7914
+net.minecraft.class_1761$class_8128
+net.minecraft.class_8828 125
+net.minecraft.class_8828$1 3207
+net.minecraft.class_1761$class_7916
+net.minecraft.class_7708
+net.minecraft.class_7708$1
+net.minecraft.class_2062 517
+net.minecraft.class_4558 517
+net.minecraft.class_2080 3213
+net.minecraft.class_2037 3213
+net.minecraft.class_2066 3213
+net.minecraft.class_2119 3213
+net.minecraft.class_184
+net.minecraft.class_2115 3213
+net.minecraft.class_2044 3213
+net.minecraft.class_2030 3213
+net.minecraft.class_2054 3213
+net.minecraft.class_1996 3213
+net.minecraft.class_2006 3213
+net.minecraft.class_2143 3213
+net.minecraft.class_2128 3213
+net.minecraft.class_196 3213
+net.minecraft.class_2135 3213
+net.minecraft.class_2014 3213
+net.minecraft.class_2140 3213
+net.minecraft.class_2069 3213
+net.minecraft.class_2085 3213
+net.minecraft.class_1999 3213
+net.minecraft.class_2131 3213
+net.minecraft.class_4711 3213
+net.minecraft.class_2010 3213
+net.minecraft.class_2027 3213
+net.minecraft.class_2148 3213
+net.minecraft.class_2108 3213
+net.minecraft.class_2058 3213
+net.minecraft.class_2002 3213
+net.minecraft.class_2123 3213
+net.minecraft.class_12322 3213
+net.minecraft.class_2076 3213
+net.minecraft.class_4713 3213
+net.minecraft.class_4708 3213
+net.minecraft.class_4851 3213
+net.minecraft.class_9107 3213
+net.minecraft.class_9104 3213
+net.minecraft.class_5282 3213
+net.minecraft.class_5279 3213
+net.minecraft.class_5409 3213
+net.minecraft.class_6407 3213
+net.minecraft.class_6405 3213
+net.minecraft.class_6409 3213
+net.minecraft.class_8508 3213
+net.minecraft.class_9421 3213
+net.minecraft.class_9022
+net.minecraft.class_9020 3258
+net.minecraft.class_9020$1 519
+net.minecraft.class_9025 3258
+net.minecraft.class_9025$1 519
+net.minecraft.class_2583$class_2584
+net.minecraft.class_2558
+net.minecraft.class_2558$class_2559 65
+net.minecraft.class_2558$class_10608 3264
+net.minecraft.class_2558$class_10607 3264
+net.minecraft.class_2558$class_10609 3264
+net.minecraft.class_2558$class_10610 3264
+net.minecraft.class_2558$class_11507 3264
+net.minecraft.class_11419
+net.minecraft.class_2558$class_10605 3264
+net.minecraft.class_2558$class_10606 3264
+net.minecraft.class_2558$class_11506 3264
+net.minecraft.class_2568$class_5247 65
+net.minecraft.class_2568$class_10613 1326
+net.minecraft.class_2568$class_10612 1326
+net.minecraft.class_2568$class_10611 1326
+net.minecraft.class_2568$class_5248
+net.minecraft.class_11719$class_11721 171
+net.minecraft.class_9021 3258
+net.minecraft.class_9021$1 519
+net.minecraft.class_5198
+net.minecraft.class_11845 65
+net.minecraft.class_1928$class_5199
+net.minecraft.class_7376
+net.minecraft.class_6404 3286
+net.minecraft.class_4965 3286
+net.minecraft.class_4553 3286
+net.minecraft.class_3469
+net.minecraft.class_3442 3290
+net.minecraft.class_9789
+net.minecraft.class_1934 65
+net.minecraft.class_4553$class_8749
+net.minecraft.class_4553$class_4556
+net.minecraft.class_4553$class_4555 3295
+net.minecraft.class_4553$class_4554 3295
+net.minecraft.class_10184
+net.minecraft.class_7383 3286
+net.minecraft.class_9471 3286
+net.minecraft.class_10168 3286
+net.minecraft.class_9355 1496
+net.minecraft.class_9360$class_12170 527
+net.minecraft.class_9360$class_12169 3303
+net.minecraft.class_9365 1496
+net.minecraft.class_9356 3305
+net.minecraft.class_9356$class_9357 3306
+net.minecraft.class_2035
+net.minecraft.class_9356$class_9358 3306
+net.minecraft.class_9359 3305
+net.minecraft.class_9354 1496
+net.minecraft.class_9656 3305
+net.minecraft.class_9648
+net.minecraft.class_9639
+net.minecraft.class_9643
+net.minecraft.class_9643$class_9644
+net.minecraft.class_9655 3305
+net.minecraft.class_9657 3305
+net.minecraft.class_9657$class_9658
+net.minecraft.class_9659 3305
+net.minecraft.class_9661 3305
+net.minecraft.class_9661$class_9662
+net.minecraft.class_9663 3305
+net.minecraft.class_9663$class_9664
+net.minecraft.class_9653 3305
+net.minecraft.class_9653$class_9654
+net.minecraft.class_9660 3305
+net.minecraft.class_9790 3305
+net.minecraft.class_9704$class_9705 530
+net.minecraft.class_9704$class_9707 530
+net.minecraft.class_9704$class_9708 530
+net.minecraft.class_9704$class_9709 530
+net.minecraft.class_9704$class_12128 530
+net.minecraft.class_9704$class_9819 530
+net.minecraft.class_9712$class_9713 532
+net.minecraft.class_9712
+net.minecraft.class_9716 532
+net.minecraft.class_9719 532
+net.minecraft.class_9717 532
+net.minecraft.class_9724 532
+net.minecraft.class_1937$class_7867 65
+com.mojang.datafixers.Products$P12
+com.mojang.datafixers.util.Function12
+net.minecraft.class_9725 532
+net.minecraft.class_12129 532
+net.minecraft.class_12241 532
+net.minecraft.class_9727 532
+net.minecraft.class_9729 532
+net.minecraft.class_9730 532
+net.minecraft.class_9731 532
+net.minecraft.class_9732 532
+net.minecraft.class_9734 532
+net.minecraft.class_9734$class_9735
+net.minecraft.class_9734$class_9736 65
+net.minecraft.class_9734$class_9736$class_9737
+net.minecraft.class_9734$class_9738
+net.minecraft.class_9739 532
+net.minecraft.class_9712$class_9714 531
+net.minecraft.class_9711 533
+net.minecraft.class_9712$class_9715 533
+net.minecraft.class_9726 533
+net.minecraft.class_9728 533
+net.minecraft.class_12130 533
+net.minecraft.class_9733 533
+net.minecraft.class_9741
+net.minecraft.class_9743 3365
+net.minecraft.class_9744 3365
+net.minecraft.class_9745 3365
+net.minecraft.class_10295
+net.minecraft.class_10301 3369
+net.minecraft.class_10358
+net.minecraft.class_10300 3369
+net.minecraft.class_10294 3369
+net.minecraft.class_10315 3369
+net.minecraft.class_10314 3369
+net.minecraft.class_10302$class_10305 2518
+net.minecraft.class_10302$class_10303 2518
+net.minecraft.class_10302$class_10306 2518
+net.minecraft.class_10302$class_10307 2518
+net.minecraft.class_10302$class_10311 2518
+net.minecraft.class_10302$class_10310 2518
+net.minecraft.class_10302$class_10362 2518
+net.minecraft.class_3230
+net.minecraft.class_11834
+net.minecraft.class_11827
+net.minecraft.class_11796$class_11797
+net.minecraft.class_11796$class_11800
+net.minecraft.class_11838
+net.minecraft.class_11821
+net.minecraft.class_11839$class_11842
+net.minecraft.class_11839
+net.minecraft.class_11839$class_11841
+net.minecraft.class_11817$class_12057
+net.minecraft.class_11817
+net.minecraft.class_11818
+net.minecraft.class_11820
+net.minecraft.class_11839$class_11840
+net.minecraft.class_1267 65
+net.minecraft.class_11822
+net.minecraft.class_12058
+net.minecraft.class_12094 65
+net.minecraft.class_11819
+net.minecraft.class_11861$class_11862
+net.minecraft.class_11861
+net.minecraft.class_2926$class_2930
+net.minecraft.class_2926
+net.minecraft.class_11844$class_12254
+net.minecraft.class_11848
+net.minecraft.class_11844
+net.minecraft.class_11853
+net.minecraft.class_11861$class_11863
+net.minecraft.class_11857$class_11858
+net.minecraft.class_11857
+net.minecraft.class_11854$class_11856
+net.minecraft.class_11854
+net.minecraft.class_11849$class_11850
+net.minecraft.class_11849
+net.minecraft.class_11849$class_11852
+net.minecraft.class_11835$class_11837
+net.minecraft.class_11835
+net.minecraft.class_11796$class_12053
+net.minecraft.class_11796$class_11799 543
+net.minecraft.class_11796$class_11801
+net.minecraft.class_11796$class_11798 543
+net.minecraft.class_11860
+net.minecraft.class_11814
+net.minecraft.class_11808
+net.minecraft.class_11808$class_11811
+net.minecraft.class_11808$class_12055
+net.minecraft.class_11808$class_12056
+net.minecraft.class_11808$class_11813 3427
+net.minecraft.class_11808$class_11810 3427
+net.minecraft.class_10665$class_10666 544
+net.minecraft.class_10665$class_10668 544
+net.minecraft.class_12280
+net.minecraft.class_10665$class_10670 544
+net.minecraft.class_10665$class_10671 544
+net.minecraft.class_10665$class_10671$class_10672 65
+net.minecraft.class_10665$class_10667 544
+net.minecraft.class_10654 545
+net.minecraft.class_10664
+net.minecraft.class_10657 545
+net.minecraft.class_10703 1934
+net.minecraft.class_10694 1934
+net.minecraft.class_10692 1934
+net.minecraft.class_11430 3271
+net.minecraft.class_11428 3446
+net.minecraft.class_11519
+net.minecraft.class_11416
+net.minecraft.class_11521
+net.minecraft.class_5244
+net.minecraft.class_8828$class_2585 3207
+net.minecraft.class_11417
+net.minecraft.class_11520 65
+net.minecraft.class_11432
+net.minecraft.class_11424
+net.minecraft.class_11451
+net.minecraft.class_11438
+net.minecraft.class_11414 3271
+net.minecraft.class_11429 3459
+net.minecraft.class_11420 3459
+net.minecraft.class_11426 3459
+net.minecraft.class_11418 3446
+net.minecraft.class_11525 3450
+net.minecraft.class_11447 3450
+net.minecraft.class_11524 3450
+net.minecraft.class_11437 3458
+net.minecraft.class_11440 3458
+net.minecraft.class_11440$class_11441
+net.minecraft.class_11442 3458
+net.minecraft.class_11442$class_11443
+net.minecraft.class_11444 3458
+net.minecraft.class_11444$class_11508
+net.minecraft.class_11434 3455
+net.minecraft.class_11435 3455
+net.minecraft.class_12087
+net.minecraft.class_12087$class_12088 3476
+net.minecraft.class_12087$class_12089 3476
+net.minecraft.class_12090
+net.minecraft.class_12090$class_12091 3479
+net.minecraft.class_12090$class_12092 3479
+net.minecraft.class_12212
+net.minecraft.class_12212$class_12213 65
+net.minecraft.class_12215 3482
+net.minecraft.class_12218 3482
+net.minecraft.class_12218$1 3485
+net.minecraft.class_12218$class_12219 3485
+net.minecraft.class_12216 3482
+net.minecraft.class_12216$1 3488
+net.minecraft.class_12216$class_12217 3488
+net.minecraft.class_12216$class_12258 3488
+net.minecraft.class_12216$2 3488
+net.minecraft.class_12212$class_12214 3482
+net.minecraft.class_12210
+net.minecraft.class_9851 65
+net.minecraft.class_12131 65
+net.minecraft.class_12195
+net.minecraft.class_12195$class_12196 65
+net.minecraft.class_4761
+net.minecraft.class_12194
+net.minecraft.class_1143
+net.minecraft.class_5195
+net.minecraft.class_12190
+net.minecraft.class_4968
+net.minecraft.class_4967
+net.minecraft.class_12197$class_12198
+net.minecraft.class_12191
+net.minecraft.class_12191$2 3507
+net.minecraft.class_12191$1 3507
+net.minecraft.class_12264 2214
+net.minecraft.class_12268 3510
+net.minecraft.class_12277 2214
+net.minecraft.class_12267 3512
+net.minecraft.class_12269 3512
+net.minecraft.class_12270 2214
+net.minecraft.class_9349
+net.minecraft.class_9348 65
+net.minecraft.class_9348$1 3517
+net.minecraft.class_12265 3512
+net.minecraft.class_12266 2214
+net.minecraft.class_4516
+net.minecraft.class_10751
+net.minecraft.class_4512 3522
+net.minecraft.class_4513 3523
+net.minecraft.class_4516$1 585
+net.minecraft.class_4516$2 1604
+net.minecraft.class_10395
+net.minecraft.class_10443
+net.minecraft.class_10526
+net.minecraft.class_10439$class_10441 3529
+net.minecraft.class_10544$class_10545 3530
+net.minecraft.class_10439
+net.minecraft.class_10544 3532
+net.minecraft.class_10430$class_10431 3530
+net.minecraft.class_3665
+net.minecraft.class_10430 3532
+net.minecraft.class_10402
+net.minecraft.class_10401
+net.minecraft.class_10448$class_10450 3530
+net.minecraft.class_10448 3532
+net.minecraft.class_10482
+net.minecraft.class_1800
+net.minecraft.class_10448$class_10449
+net.minecraft.class_10455$class_10456 3530
+net.minecraft.class_10515$class_11695
+net.minecraft.class_10455 3532
+net.minecraft.class_10517
+net.minecraft.class_10515$class_10516
+net.minecraft.class_10513$class_10514 3548
+net.minecraft.class_10515
+net.minecraft.class_10508 3550
+net.minecraft.class_10513 3551
+net.minecraft.class_11533$class_11535 3548
+net.minecraft.class_11533 3550
+net.minecraft.class_10498$class_10499 3548
+net.minecraft.class_10498 3550
+net.minecraft.class_10500$class_10501 3548
+net.minecraft.class_10500 3551
+net.minecraft.class_4722
+net.minecraft.class_12249
+net.minecraft.class_12250
+net.minecraft.class_12250$class_12251 3561
+net.minecraft.class_1921
+net.minecraft.class_156$3
+net.minecraft.class_12137
+net.minecraft.class_10799
+com.mojang.blaze3d.pipeline.RenderPipeline$Snippet
+com.mojang.blaze3d.pipeline.RenderPipeline
+com.mojang.blaze3d.pipeline.RenderPipeline$Builder
+net.minecraft.class_10789
+com.mojang.blaze3d.pipeline.RenderPipeline$UniformDescription
+net.minecraft.class_10149$class_10150
+net.minecraft.class_10149
+net.minecraft.class_290
+com.mojang.blaze3d.vertex.VertexFormat
+com.mojang.blaze3d.buffers.GpuBuffer
+com.mojang.blaze3d.vertex.VertexFormat$Builder
+com.mojang.blaze3d.vertex.VertexFormatElement
+com.mojang.blaze3d.vertex.VertexFormatElement$Type
+com.mojang.blaze3d.vertex.VertexFormatElement$Usage
+com.mojang.blaze3d.vertex.VertexFormat$class_5596
+com.mojang.blaze3d.pipeline.BlendFunction
+com.mojang.blaze3d.platform.SourceFactor
+com.mojang.blaze3d.platform.DestFactor
+com.mojang.blaze3d.textures.TextureFormat
+com.mojang.blaze3d.platform.DepthTestFunction
+com.mojang.blaze3d.platform.PolygonMode
+com.mojang.blaze3d.platform.LogicOp
+net.minecraft.class_12247
+net.minecraft.class_12247$class_12248
+net.minecraft.class_12245
+net.minecraft.class_12246
+net.minecraft.class_276
+net.minecraft.class_12247$class_4750
+net.minecraft.class_8215
+net.minecraft.class_1061
+net.minecraft.class_1044
+net.minecraft.class_1059 3597 3595 3596
+net.minecraft.class_12247$class_12338
+net.minecraft.class_918
+net.minecraft.class_4588
+net.minecraft.class_827
+net.minecraft.class_840 3602
+net.minecraft.class_11954
+net.minecraft.class_11966 3604
+net.minecraft.class_10721
+net.minecraft.class_4730
+net.minecraft.class_10511$class_10512 3548
+net.minecraft.class_10511 3551
+net.minecraft.class_10535$class_10536 3548
+net.minecraft.class_10535 3551
+net.minecraft.class_10533$class_10534 3548
+net.minecraft.class_10533 3551
+net.minecraft.class_10504$class_10505 3548
+net.minecraft.class_10502$class_10503 3548
+net.minecraft.class_10502 3551
+net.minecraft.class_3879
+net.minecraft.class_9944 3617
+net.minecraft.class_11693$class_11694 3548
+net.minecraft.class_11693 3551
+net.minecraft.class_11576
+net.minecraft.class_11575
+net.minecraft.class_10506$class_10507 3548
+net.minecraft.class_10435$class_10436 3530
+net.minecraft.class_10435 3532
+net.minecraft.class_10432$class_10433 3530
+net.minecraft.class_10451$class_10453 3530
+net.minecraft.class_10451 3532
+net.minecraft.class_10451$class_10454
+net.minecraft.class_10719$class_10720
+net.minecraft.class_10493
+net.minecraft.class_10494$class_10495
+net.minecraft.class_10437$class_10438 3530
+net.minecraft.class_10724
+net.minecraft.class_10437 3532
+net.minecraft.class_10459
+net.minecraft.class_10460 3634
+net.minecraft.class_10509$class_10510 3548
+net.minecraft.class_10518$class_10519 3548
+net.minecraft.class_10397 3538
+net.minecraft.class_10396 3538
+net.minecraft.class_10398 3538
+net.minecraft.class_10400 3538
+net.minecraft.class_10399 3538
+net.minecraft.class_10404 3538
+net.minecraft.class_10403 3538
+net.minecraft.class_10541 3538
+net.minecraft.class_10494
+net.minecraft.class_10489 3648
+net.minecraft.class_10451$class_10452
+net.minecraft.class_10492 3648
+net.minecraft.class_10488 3648
+net.minecraft.class_1764$class_10393 65
+net.minecraft.class_10496 3648
+net.minecraft.class_10491 3648
+net.minecraft.class_10490 3648
+net.minecraft.class_811 65
+net.minecraft.class_10532 3648
+net.minecraft.class_10532$class_10549
+net.minecraft.class_10531 3648
+net.minecraft.class_10548 3648
+net.minecraft.class_10653 3648
+net.minecraft.class_10461 3637
+net.minecraft.class_10468 3637
+net.minecraft.class_10457 3637
+net.minecraft.class_10462 3637
+net.minecraft.class_10463 3637
+net.minecraft.class_10464 3637
+net.minecraft.class_10458 3637
+net.minecraft.class_10466 3637
+net.minecraft.class_10465 3637
+net.minecraft.class_10467 3637
+net.minecraft.class_10530 3637
+net.minecraft.class_304
+net.minecraft.class_10546 3637
+net.minecraft.class_10723 3637
+net.minecraft.class_10478 3542
+net.minecraft.class_10471 3542
+net.minecraft.class_10479 3542
+net.minecraft.class_10475 3542
+net.minecraft.class_10480
+net.minecraft.class_10483 3681 3542
+net.minecraft.class_10480$class_10481
+net.minecraft.class_10483$class_10547 65
+net.minecraft.class_10483$class_10547$1 3684
+net.minecraft.class_10483$class_10547$2 3684
+net.minecraft.class_10483$class_10547$3 3684
+net.minecraft.class_10472 3542
+net.minecraft.class_10473 3681
+net.minecraft.class_10473$class_10474 65
+net.minecraft.class_10473$class_10474$1 3690
+net.minecraft.class_10473$class_10474$2 3690
+net.minecraft.class_10473$class_10474$3 3690
+net.minecraft.class_10473$class_10474$4 3690
+net.minecraft.class_10477 3542
+net.minecraft.class_10484 3542
+net.minecraft.class_10485 3542
+net.minecraft.class_10476 3542
+net.minecraft.class_7952
+net.minecraft.class_7948
+net.minecraft.class_7955 3700
+net.minecraft.class_7954 3700
+net.minecraft.class_7956 3700
+net.minecraft.class_7085
+net.minecraft.class_7957 3700
+net.minecraft.class_7948$class_12299
+net.minecraft.class_7948$class_7950 3706
+net.minecraft.class_7957$class_7959
+net.minecraft.class_8066 3700
+net.minecraft.class_11474
+net.minecraft.class_11474$class_11475
+net.minecraft.class_4068
+net.minecraft.class_8083
+net.minecraft.class_364 3713
+net.minecraft.class_4069 3714
+net.minecraft.class_362 3715
+net.minecraft.class_437 3716 3712
+net.minecraft.class_11513
+net.minecraft.class_11473 3717
+net.minecraft.class_11480 3719
+net.minecraft.class_8023
+net.minecraft.class_8023$class_8024 3721
+net.minecraft.class_8023$class_8026 3721
+net.minecraft.class_638 599 3630
+net.minecraft.class_11901
+net.minecraft.class_742 585 3725
+net.minecraft.class_746 3726
+net.minecraft.class_410 3717
+net.minecraft.class_407 3728
+net.minecraft.class_6379$class_6380
+net.minecraft.class_8021
+net.minecraft.class_8133 3731
+net.minecraft.class_11530 3717
+net.minecraft.class_6383
+net.minecraft.class_6379 3713 3734
+net.minecraft.class_339 3712 3714 3731 3735
+net.minecraft.class_339$class_12230 3736
+net.minecraft.class_4264 3737
+net.minecraft.class_4185 3738
+net.minecraft.class_344 3739
+net.minecraft.class_11471 3719
+net.minecraft.class_11472 3741
+net.minecraft.class_11478 3741
+net.minecraft.class_11479 3741
+net.minecraft.class_11489
+net.minecraft.class_11487
+net.minecraft.class_11489$class_11494 3746
+net.minecraft.class_7528 3736
+net.minecraft.class_10415 3748
+net.minecraft.class_7529 3749
+net.minecraft.class_342 3736
+net.minecraft.class_11521$class_11522
+net.minecraft.class_11489$class_11493 3746
+net.minecraft.class_11489$class_11490 3746
+net.minecraft.class_11489$class_11491 3746
+net.minecraft.class_11483
+net.minecraft.class_11482
+net.minecraft.class_11483$class_11485 3757
+net.minecraft.class_11483$class_11484 3757
+net.minecraft.class_5135
+net.minecraft.class_5132
+net.minecraft.class_5132$class_5133
+net.minecraft.class_1324
+net.minecraft.class_4051
+net.minecraft.class_4802
+net.minecraft.class_10686
+net.minecraft.class_9109
+net.minecraft.class_10689
+net.minecraft.class_1453$1
+net.minecraft.class_10630
+net.minecraft.class_10759 3770
+net.minecraft.class_1723 1024
+net.minecraft.class_542$class_11392 0
+net.minecraft.class_320
+net.minecraft.class_542
+net.minecraft.class_542$class_547
+net.minecraft.class_543
+net.minecraft.class_542$class_544
+net.minecraft.class_542$class_545
+net.minecraft.class_542$class_8495
+net.minecraft.class_140
+com.mojang.blaze3d.systems.RenderSystem
+com.mojang.blaze3d.systems.GpuDevice
+com.mojang.blaze3d.buffers.Std140SizeCalculator
+com.mojang.blaze3d.systems.RenderSystem$class_5590
+com.mojang.blaze3d.systems.RenderSystem$class_5590$class_5591
+com.mojang.blaze3d.vertex.VertexFormat$class_5595
+net.minecraft.class_10366
+net.minecraft.class_8251
+net.minecraft.class_8251$class_8252
+net.minecraft.class_11899
+net.minecraft.class_10366$class_10367
+net.minecraft.class_9634
+net.minecraft.class_8623 3793
+net.minecraft.class_11219
+net.minecraft.class_12136
+net.minecraft.class_3678
+net.minecraft.class_5952
+net.minecraft.class_10178
+net.minecraft.class_1255 3798 3799
+net.minecraft.class_4093 3800
+net.minecraft.class_310 3801 3797
+net.minecraft.class_5912
+net.minecraft.class_3300 3803
+net.minecraft.class_428 3717
+net.minecraft.class_442 3717
+net.minecraft.class_418 3717
+net.minecraft.class_408 3717
+com.mojang.authlib.exceptions.AuthenticationException
+net.minecraft.class_3262
+net.minecraft.class_8032 3717
+net.minecraft.class_4071 3712
+net.minecraft.class_425 3812
+net.minecraft.class_3695
+net.minecraft.class_9779
+net.minecraft.class_12176
+net.minecraft.class_368
+net.minecraft.class_424 3717
+net.minecraft.class_6400
+net.minecraft.class_5962
+net.minecraft.class_433 3717
+net.minecraft.class_5522 3717
+net.minecraft.class_518
+net.minecraft.class_3936
+net.minecraft.class_465 3717 3824
+net.minecraft.class_10260 3825 3823
+net.minecraft.class_490 3826
+net.minecraft.class_163$class_164
+net.minecraft.class_632$class_633 3828
+net.minecraft.class_457 3717 3829
+net.minecraft.class_3928 3717
+net.minecraft.class_11545
+net.minecraft.class_2547
+net.minecraft.class_8697 3833
+net.minecraft.class_9087 3834
+net.minecraft.class_2896 3835
+net.minecraft.class_4905 3717
+net.minecraft.class_4325 3837
+net.minecraft.class_500 3717
+net.minecraft.class_3536
+net.minecraft.class_435 3717 3840
+net.minecraft.class_6364 3593
+net.minecraft.class_11755
+net.minecraft.class_11701
+net.minecraft.class_5950
+net.minecraft.class_5965
+net.minecraft.class_5950$class_6399 3846
+net.minecraft.class_9779$class_9781 3815
+net.minecraft.class_8015
+net.minecraft.class_3302
+net.minecraft.class_4080 3850
+net.minecraft.class_6877 3851
+net.minecraft.class_6877$class_6879
+net.minecraft.class_6877$class_6878
+net.minecraft.class_5963 3820
+net.minecraft.class_6360
+net.minecraft.class_12185 3816
+net.minecraft.class_12178
+net.minecraft.class_32
+net.minecraft.class_5219
+net.minecraft.class_33
+net.minecraft.class_34
+net.minecraft.class_34$class_8578 3862
+net.minecraft.class_34$class_8896 3862
+net.minecraft.class_6836
+net.minecraft.class_8579
+net.minecraft.class_8580
+net.minecraft.class_3285
+net.minecraft.class_7678 3868
+net.minecraft.class_1065 3869
+net.minecraft.class_3288$class_7680
+net.minecraft.class_9226
+net.minecraft.class_3272
+net.minecraft.class_7677
+net.minecraft.class_3264
+net.minecraft.class_11555$1
+net.minecraft.class_11555$class_11556
+net.minecraft.class_6489$1
+net.minecraft.class_7662
+net.minecraft.class_9224
+net.minecraft.class_5352
+net.minecraft.class_5352$1 3881
+net.minecraft.class_9225
+net.minecraft.class_3288$class_3289
+net.minecraft.class_1064
+net.minecraft.class_7670
+net.minecraft.class_7673
+net.minecraft.class_7669
+net.minecraft.class_7667
+net.minecraft.class_7670$class_7671
+net.minecraft.class_7670$class_7672
+net.minecraft.class_7668
+net.minecraft.class_7666
+net.minecraft.class_7668$1 3893
+net.minecraft.class_7668$2 3893
+net.minecraft.class_7673$class_7674 3887
+net.minecraft.class_7673$class_7675 3887
+net.minecraft.class_7665
+net.minecraft.class_3268 3810
+net.minecraft.class_10619
+net.minecraft.class_7673$1 3887
+net.minecraft.class_7673$2 3887
+net.minecraft.class_1066
+net.minecraft.class_3521$class_9034
+net.minecraft.class_9039
+net.minecraft.class_9038
+net.minecraft.class_1066$1 3905
+net.minecraft.class_9028
+net.minecraft.class_10174 3798 3799
+net.minecraft.class_10176 3909
+net.minecraft.class_3847
+net.minecraft.class_3847$class_3849 3911
+net.minecraft.class_10174$class_10175
+net.minecraft.class_4239
+net.minecraft.class_9028$class_9033
+net.minecraft.class_9028$class_9032
+net.minecraft.class_7935
+net.minecraft.class_7936
+net.minecraft.class_9055
+net.minecraft.class_9055$1
+net.minecraft.class_9044
+net.minecraft.class_9041$class_9042
+net.minecraft.class_1066$4 3906
+net.minecraft.class_1066$2 3905
+net.minecraft.class_9041
+net.minecraft.class_1066$5
+net.minecraft.class_9044$class_9047
+net.minecraft.class_3279 3868
+net.minecraft.class_3283
+com.mojang.authlib.AuthenticationService
+com.mojang.authlib.HttpAuthenticationService 3930
+com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService 3931
+com.mojang.authlib.minecraft.MinecraftSessionService
+com.mojang.authlib.GameProfileRepository
+com.mojang.authlib.minecraft.UserApiService
+com.mojang.authlib.EnvironmentParser
+com.mojang.authlib.yggdrasil.YggdrasilEnvironment
+com.mojang.authlib.Environment
+com.mojang.authlib.minecraft.client.MinecraftClient
+com.mojang.authlib.exceptions.MinecraftClientException
+com.mojang.authlib.exceptions.MinecraftClientHttpException 3940
+com.mojang.authlib.minecraft.client.ObjectMapper
+com.mojang.util.UUIDTypeAdapter
+com.mojang.util.InstantTypeAdapter
+com.mojang.util.ByteBufferTypeAdapter
+com.mojang.authlib.properties.PropertyMap$Serializer
+com.mojang.authlib.yggdrasil.response.ProfileSearchResultsResponse
+com.mojang.authlib.yggdrasil.response.ProfileSearchResultsResponse$Serializer
+com.mojang.authlib.yggdrasil.ServicesKeyInfo
+com.mojang.authlib.yggdrasil.YggdrasilServicesKeyInfo 3949
+com.mojang.authlib.yggdrasil.YggdrasilServicesKeyInfo$1
+com.mojang.authlib.yggdrasil.ServicesKeySet
+com.mojang.authlib.yggdrasil.YggdrasilServicesKeyInfo$KeySetResponse
+com.mojang.authlib.yggdrasil.ServicesKeyType
+net.minecraft.class_7497
+net.minecraft.class_11561
+com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService 3933
+com.mojang.authlib.exceptions.AuthenticationUnavailableException 3809
+com.mojang.authlib.minecraft.InsecurePublicKeyException
+com.mojang.authlib.minecraft.InsecurePublicKeyException$MissingException 3959
+com.mojang.authlib.minecraft.InsecurePublicKeyException$InvalidException 3959
+com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService$1
+com.mojang.authlib.yggdrasil.YggdrasilGameProfileRepository 3934
+com.mojang.authlib.yggdrasil.ProfileNotFoundException
+net.minecraft.class_3312 3956
+net.minecraft.class_3312$class_3313
+net.minecraft.class_11755$class_11579 3843
+net.minecraft.class_11755$class_11579$1
+net.minecraft.class_11755$class_11579$2
+com.mojang.authlib.yggdrasil.ProfileResult
+com.mojang.authlib.yggdrasil.YggdrasilUserApiService 3935
+com.mojang.authlib.yggdrasil.response.MinecraftProfilePropertiesResponse
+com.mojang.authlib.minecraft.TelemetrySession
+com.mojang.authlib.minecraft.UserApiService$UserProperties
+com.mojang.authlib.yggdrasil.response.UserAttributesResponse
+net.minecraft.class_7420
+net.minecraft.class_8599
+net.minecraft.class_2165
+net.minecraft.class_9820
+net.minecraft.server.MinecraftServer 3801 3977 3978 3979
+net.minecraft.class_6860 3804
+net.minecraft.class_1282
+net.minecraft.class_10179
+net.minecraft.class_8710
+net.minecraft.class_2539
+net.minecraft.class_2598
+net.minecraft.class_8710$class_9154
+net.minecraft.class_8710$class_9155
+net.minecraft.class_8701 3833
+net.minecraft.class_6857 3989
+net.minecraft.class_9090 3990
+net.minecraft.class_8706 3991
+net.minecraft.class_8735 3992
+net.minecraft.class_7633 3833
+net.minecraft.class_8609 3992
+net.minecraft.class_8610 3995 3993 3994
+net.minecraft.class_2817 1599
+net.minecraft.class_8710$class_9153
+net.minecraft.class_8709 3984
+net.minecraft.class_9143
+net.minecraft.class_9139$12 51
+net.minecraft.class_8710$1 51
+net.minecraft.class_3194
+net.minecraft.class_52$class_53 2202
+net.minecraft.class_9136$class_10944
+net.minecraft.class_10942
+net.minecraft.class_10941 4005 4006
+com.mojang.authlib.exceptions.MinecraftClientException$ErrorType
+com.mojang.authlib.minecraft.UserApiService$UserFlag
+com.mojang.authlib.minecraft.UserApiService$1 3935
+net.minecraft.class_8703
+net.minecraft.class_3302$class_11559
+net.minecraft.class_11632
+net.minecraft.class_11605
+net.minecraft.class_304$class_11900
+net.minecraft.class_3675$class_307
+net.minecraft.class_3675
+net.minecraft.class_3675$class_306
+net.minecraft.class_11631
+net.minecraft.class_11629 4013
+net.minecraft.class_11610 4013
+net.minecraft.class_11628 4013
+net.minecraft.class_11618 4013
+net.minecraft.class_11618$class_7412
+net.minecraft.class_11627 4013
+net.minecraft.class_11615 4013
+net.minecraft.class_11617 4013
+net.minecraft.class_11616 4013
+net.minecraft.class_11607 4013
+net.minecraft.class_11606 4013
+net.minecraft.class_11609 4013
+net.minecraft.class_11620 4013
+net.minecraft.class_11608 4013
+net.minecraft.class_11621 4013
+net.minecraft.class_11623 4013
+net.minecraft.class_11613 4013
+net.minecraft.class_11612 4013
+net.minecraft.class_11604 4013
+net.minecraft.class_11614 4013
+net.minecraft.class_11626 4013
+net.minecraft.class_11625 4013
+net.minecraft.class_11622 4013
+net.minecraft.class_11619 4013
+net.minecraft.class_11611 4013
+net.minecraft.class_11624 4013
+net.minecraft.class_11635 65
+net.minecraft.class_11636 65
+net.minecraft.class_156$class_158
+net.minecraft.class_156$class_158$1 4048
+net.minecraft.class_156$class_158$2 4048
+net.minecraft.class_1087$class_10892 3529
+net.minecraft.class_1087$class_9979 3529
+net.minecraft.class_1097$class_10898 4051
+net.minecraft.class_10893$class_10894 4051
+net.minecraft.class_1087
+net.minecraft.class_10889$class_10890 3529
+net.minecraft.class_813 4056
+net.minecraft.class_813$class_10803
+net.minecraft.class_10821
+net.minecraft.class_10893 4055
+net.minecraft.class_8705 3835
+net.minecraft.class_8732 4061
+net.minecraft.class_8673 4061
+net.minecraft.class_8674 4063 4062 3994
+net.minecraft.class_8763 3833
+net.minecraft.class_2602 4061 4065
+net.minecraft.class_634 4063 4066 3994
+net.minecraft.class_635 3836
+net.minecraft.class_2535
+net.minecraft.class_9922
+net.minecraft.class_332
+net.minecraft.class_1792$class_9635
+net.minecraft.class_2370$class_10105$2 464
+net.minecraft.class_315
+net.minecraft.class_315$class_9242
+net.minecraft.class_315$class_5823 4075
+net.minecraft.class_7172$class_7178
+net.minecraft.class_1113
+net.minecraft.class_4666 3674
+net.minecraft.class_315$1
+net.minecraft.class_7172
+net.minecraft.class_7172$class_7305 4077
+net.minecraft.class_7172$class_7173 4082
+net.minecraft.class_12144
+net.minecraft.class_5676 3738 4084
+net.minecraft.class_7172$class_7303
+net.minecraft.class_7172$class_7277
+net.minecraft.class_7919 3734
+net.minecraft.class_7172$class_7176 4077
+net.minecraft.class_7172$class_7177 4089
+net.minecraft.class_357 3737
+net.minecraft.class_4892 4091
+net.minecraft.class_7172$class_7175 4092 4084
+net.minecraft.class_7172$class_7275 4089
+net.minecraft.class_7172$class_7174 4094
+net.minecraft.class_7172$class_7275$1 4089
+net.minecraft.class_5365 65
+net.minecraft.class_7172$class_12139 4089
+net.minecraft.class_9927 65
+net.minecraft.class_4063 65
+net.minecraft.class_6597
+net.minecraft.class_1659
+net.minecraft.class_11906
+net.minecraft.class_1664 65
+net.minecraft.class_338
+net.minecraft.class_338$class_12233
+net.minecraft.class_338$class_11511
+net.minecraft.class_12393
+net.minecraft.class_4061
+net.minecraft.class_1157
+net.minecraft.class_1155
+net.minecraft.class_1151 4111
+net.minecraft.class_1156
+net.minecraft.class_1152 4111
+net.minecraft.class_1153 4111
+net.minecraft.class_1154 4111
+net.minecraft.class_1149 4111
+net.minecraft.class_1150 4111
+net.minecraft.class_3419
+net.minecraft.class_5498
+net.minecraft.class_7172$class_7177$1 4089
+net.minecraft.class_7172$class_7306 4082 4089
+net.minecraft.class_7172$class_7304 4094 4122
+net.minecraft.class_4066
+net.minecraft.class_4065
+net.minecraft.class_7172$class_7276 4082
+net.minecraft.class_1142$class_11504 65
+net.minecraft.class_1142
+net.minecraft.class_12345 65
+net.minecraft.class_2519 1389
+net.minecraft.class_2519$1 1370
+com.mojang.datafixers.types.templates.Named$NamedType$1 9
+net.minecraft.class_2491 84
+net.minecraft.class_2491$1 1369
+com.mojang.datafixers.Typed$6
+com.mojang.datafixers.Typed$3
+com.mojang.datafixers.Typed$5
+com.mojang.datafixers.Typed$2
+com.mojang.datafixers.Typed$1
+com.mojang.datafixers.Typed$4
+com.mojang.datafixers.types.Type$TypeMatcher
+com.mojang.datafixers.FieldFinder$Matcher 4141
+com.mojang.datafixers.types.Type$TypeError
+com.mojang.datafixers.types.Type$FieldNotFoundException 4143
+com.mojang.datafixers.types.Type$Continue 4144
+com.mojang.datafixers.optics.Optic
+com.mojang.datafixers.optics.Optic$CompositionOptic 4146
+com.mojang.datafixers.kinds.Kind2 52
+com.mojang.datafixers.optics.profunctors.Profunctor 4148
+com.mojang.datafixers.optics.profunctors.Cartesian 4149
+com.mojang.datafixers.optics.profunctors.Cocartesian 4149
+com.mojang.datafixers.optics.profunctors.AffineP 4150 4151
+com.mojang.datafixers.optics.profunctors.TraversalP 4152
+com.mojang.datafixers.optics.Traversal$Instance 4153
+com.mojang.datafixers.optics.profunctors.FunctorProfunctor 4148
+com.mojang.datafixers.kinds.Traversable 72
+com.mojang.datafixers.kinds.App2
+com.mojang.datafixers.FunctionType 4157 52
+com.mojang.datafixers.optics.Wander
+com.mojang.datafixers.optics.Traversal 4159 4157 4146
+com.mojang.datafixers.optics.Optics$1 4160
+com.mojang.datafixers.optics.Traversal$Instance$1 4160
+com.mojang.datafixers.kinds.CartesianLike 72 4156
+com.mojang.datafixers.util.Pair$Instance 4156 4163
+com.mojang.datafixers.optics.profunctors.TraversalP$1 4159
+com.mojang.datafixers.optics.Traversal$Instance$2 4160
+com.mojang.datafixers.kinds.IdF$Instance 72 73
+com.mojang.datafixers.kinds.IdF 52
+com.mojang.serialization.OptionalDynamic 80
+net.minecraft.class_2509$1 35
+net.minecraft.class_315$2 4076
+net.minecraft.class_11329
+com.mojang.serialization.JsonOps$1 35
+com.mojang.serialization.codecs.ListCodec$DecoderState
+net.minecraft.class_3288
+net.minecraft.class_3272$1
+net.minecraft.class_7367
+net.minecraft.class_3255 3810
+com.mojang.serialization.DataResult$Instance 73
+net.minecraft.class_2572 125
+net.minecraft.class_2578 125
+net.minecraft.class_10104
+net.minecraft.class_2579 125
+net.minecraft.class_2574 125
+net.minecraft.class_11882
+net.minecraft.class_7419
+net.minecraft.class_2576 4186
+net.minecraft.class_2575 4186
+net.minecraft.class_4616 4186
+net.minecraft.class_11722 125
+net.minecraft.class_11884
+net.minecraft.class_11724
+net.minecraft.class_11723 4192
+net.minecraft.class_10725
+net.minecraft.class_11885 4192
+net.minecraft.class_7663
+net.minecraft.class_3281
+net.minecraft.class_8617
+net.minecraft.class_8617$class_8618
+net.minecraft.class_11555$class_11557
+net.minecraft.class_8617$class_8618$class_11553 4200
+net.minecraft.class_8617$1
+net.minecraft.class_3288$class_7679
+com.mojang.serialization.RecordBuilder$AbstractBuilder 36
+com.mojang.serialization.RecordBuilder$AbstractStringBuilder 4204
+com.mojang.serialization.JsonOps$JsonRecordBuilder 4205
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$4 88
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$8 88
+com.mojang.serialization.JsonOps$ArrayBuilder 79
+com.mojang.serialization.codecs.RecordCodecBuilder$Instance$2 88
+net.minecraft.class_11633
+net.minecraft.class_11633$class_11634
+net.minecraft.class_4284$1 9
+net.minecraft.class_374
+net.minecraft.class_374$1
+net.minecraft.class_315$3 4076
+net.minecraft.class_302
+net.minecraft.class_748
+com.mojang.blaze3d.platform.GLX
+net.minecraft.class_1041
+net.minecraft.class_1041$class_4716 1
+net.minecraft.class_3682
+net.minecraft.class_323
+net.minecraft.class_3676
+net.minecraft.class_313
+net.minecraft.class_319
+net.minecraft.client.ClientBrandRetriever
+net.minecraft.class_6683
+net.minecraft.class_6683$class_6684
+net.minecraft.class_11875
+com.mojang.blaze3d.textures.GpuTextureView
+net.minecraft.class_310$1
+net.minecraft.class_8518
+net.minecraft.class_3259 4178
+net.minecraft.class_1011
+com.mojang.jtracy.MemoryPool
+net.minecraft.class_1011$class_1012
+com.mojang.blaze3d.platform.TextureUtil
+net.minecraft.class_8800
+net.minecraft.class_312
+net.minecraft.class_3540
+net.minecraft.class_9928
+net.minecraft.class_309
+net.minecraft.class_5289 3717
+net.minecraft.class_11644 3717
+net.minecraft.class_3674
+net.minecraft.class_12289
+com.mojang.blaze3d.shaders.ShaderType
+com.mojang.blaze3d.systems.CommandEncoder
+com.mojang.blaze3d.textures.GpuTexture
+net.minecraft.class_10868 4250
+com.mojang.blaze3d.pipeline.CompiledRenderPipeline
+com.mojang.blaze3d.systems.RenderPass
+com.mojang.blaze3d.buffers.GpuFence
+com.mojang.blaze3d.buffers.GpuBuffer$MappedView
+net.minecraft.class_11282
+net.minecraft.class_11280$class_11281
+net.minecraft.class_11280
+net.minecraft.class_11285
+com.mojang.blaze3d.textures.AddressMode
+com.mojang.blaze3d.textures.FilterMode
+net.minecraft.class_10783
+net.minecraft.class_6364$class_6366
+net.minecraft.class_3304 3804
+net.minecraft.class_6861 3981
+net.minecraft.class_7678$1 3871
+net.minecraft.class_8621
+net.minecraft.class_3279$class_8620 4267
+net.minecraft.class_7669$1
+net.minecraft.class_3258$class_8615 3871
+net.minecraft.class_3258$class_8616
+net.minecraft.class_3258 4178
+net.minecraft.class_4013 3850
+net.minecraft.class_1076 4273
+net.minecraft.class_2477
+net.minecraft.class_1078 4275
+net.minecraft.class_1077
+net.minecraft.class_1060 3850
+net.minecraft.class_10537 3597
+net.minecraft.class_1049 4279
+net.minecraft.class_1043 3597 3595
+net.minecraft.class_1047
+net.minecraft.class_10151 3851
+net.minecraft.class_5913
+net.minecraft.class_10151$1 4284
+net.minecraft.class_10151$class_10152
+net.minecraft.class_7654
+net.minecraft.class_10151$class_10170
+net.minecraft.class_10151$class_10153
+net.minecraft.class_11278
+com.mojang.blaze3d.buffers.GpuBufferSlice
+net.minecraft.class_10538
+net.minecraft.class_1071
+net.minecraft.class_1071$1
+net.minecraft.class_1071$class_8687
+com.mojang.authlib.minecraft.MinecraftProfileTexture$Type
+net.minecraft.class_8657
+net.minecraft.class_1144 3851
+net.minecraft.class_1144$1
+net.minecraft.class_1148
+net.minecraft.class_1111 4300
+net.minecraft.class_1111$class_1112
+net.minecraft.class_1146 4300
+net.minecraft.class_1110
+net.minecraft.class_1115
+net.minecraft.class_1140
+net.minecraft.class_4225
+net.minecraft.class_4225$class_4276
+net.minecraft.class_4225$1 4308
+net.minecraft.class_4227
+net.minecraft.class_9054
+net.minecraft.class_4238 3800
+net.minecraft.class_4235
+net.minecraft.class_1140$class_6665
+net.minecraft.class_4237
+net.minecraft.class_4234
+net.minecraft.class_9672 4316
+net.minecraft.class_4008 3851
+net.minecraft.class_11697 3850 3844
+net.minecraft.class_11697$class_11698
+net.minecraft.class_8689
+net.minecraft.class_8690
+net.minecraft.class_8690$class_8695 65
+net.minecraft.class_8690$class_8693 4322
+net.minecraft.class_8690$class_8694 4322
+net.minecraft.class_8690$class_8691 4322
+net.minecraft.class_8690$class_8691$class_8692
+net.minecraft.class_11697$class_7772
+net.minecraft.class_11784 3843
+net.minecraft.class_11786
+net.minecraft.class_11786$1
+net.minecraft.class_11786$2
+net.minecraft.class_1068
+net.minecraft.class_836 3602
+net.minecraft.class_11972 3604
+net.minecraft.class_5598 3617
+net.minecraft.class_607 4336
+net.minecraft.class_626 4336
+net.minecraft.class_7946 4336
+net.minecraft.class_11903 1900 3725
+net.minecraft.class_378 3850
+net.minecraft.class_390
+net.minecraft.class_8523$class_8524
+net.minecraft.class_327$class_11602
+net.minecraft.class_378$class_11638 4344
+net.minecraft.class_390$class_9241
+net.minecraft.class_376 4342
+net.minecraft.class_11759
+net.minecraft.class_376$1 4348
+net.minecraft.class_379
+net.minecraft.class_9243$class_9244
+net.minecraft.class_9243 65
+net.minecraft.class_11642
+net.minecraft.class_380 3597 3595
+net.minecraft.class_377
+net.minecraft.class_11769
+net.minecraft.class_11759$class_11760
+net.minecraft.class_11603
+net.minecraft.class_11768
+net.minecraft.class_377$1 4359
+net.minecraft.class_377$2 4357
+net.minecraft.class_8532
+net.minecraft.class_377$class_11640
+net.minecraft.class_377$class_11641 4358
+net.minecraft.class_7191 4350
+net.minecraft.class_383
+net.minecraft.class_7191$class_7192
+net.minecraft.class_301
+net.minecraft.class_7191$1 4366
+net.minecraft.class_8538
+net.minecraft.class_380$class_381
+net.minecraft.class_382 4359 4356
+net.minecraft.class_12236
+net.minecraft.class_11767
+net.minecraft.class_11767$class_12238 4373 4374
+net.minecraft.class_11879
+net.minecraft.class_11879$1
+net.minecraft.class_327
+net.minecraft.class_327$class_11465
+net.minecraft.class_5225
+net.minecraft.class_5348$class_5246
+net.minecraft.class_5225$class_5231
+net.minecraft.class_1069 3851
+net.minecraft.class_1070 3851
+net.minecraft.class_10831 3851
+net.minecraft.class_324
+net.minecraft.class_322
+net.minecraft.class_1092 3850
+net.minecraft.class_1100
+net.minecraft.class_9826
+net.minecraft.class_5599
+net.minecraft.class_10418
+net.minecraft.class_773
+net.minecraft.class_4309 3851
+net.minecraft.class_10201 4394
+net.minecraft.class_10186
+net.minecraft.class_10186$class_10189
+net.minecraft.class_10186$class_10188
+net.minecraft.class_10186$class_10190 65
+net.minecraft.class_10442
+net.minecraft.class_10434$class_10543
+net.minecraft.class_10093
+net.minecraft.class_330
+net.minecraft.class_289
+net.minecraft.class_9799
+net.minecraft.class_4599
+net.minecraft.class_4597
+net.minecraft.class_4597$class_4598 4407
+net.minecraft.class_750
+net.minecraft.class_11515
+net.minecraft.class_8901
+net.minecraft.class_4618 4407
+net.minecraft.class_1088
+net.minecraft.class_7775$class_12356
+net.minecraft.class_7775
+net.minecraft.class_5520
+net.minecraft.class_776 4273
+net.minecraft.class_778
+net.minecraft.class_778$class_10931
+net.minecraft.class_778$class_780 4419
+net.minecraft.class_778$class_4303
+net.minecraft.class_778$class_4303$1
+net.minecraft.class_778$class_4303$2
+net.minecraft.class_898 4273
+net.minecraft.class_897
+net.minecraft.class_3883
+net.minecraft.class_922 4425 4426
+net.minecraft.class_1007 4427
+net.minecraft.class_759
+net.minecraft.class_10090
+net.minecraft.class_824 4273
+net.minecraft.class_11939 3850
+net.minecraft.class_707
+net.minecraft.class_4002
+net.minecraft.class_11939$class_4091
+net.minecraft.class_684$class_685 4433
+net.minecraft.class_703
+net.minecraft.class_3940 4437
+net.minecraft.class_684 4438
+net.minecraft.class_11939$class_4090 4434
+net.minecraft.class_6734$class_6735 4433
+net.minecraft.class_6734 4438
+net.minecraft.class_727$class_728 4433
+net.minecraft.class_727 4438
+net.minecraft.class_655$class_656 4433
+net.minecraft.class_655 4438
+net.minecraft.class_653$class_654 4433
+net.minecraft.class_653 4438
+net.minecraft.class_661$class_662 4433
+net.minecraft.class_661 4438
+net.minecraft.class_3937$class_3938 4433
+net.minecraft.class_3937 4438
+net.minecraft.class_3937$class_3995 4433
+net.minecraft.class_704$class_705 4433
+net.minecraft.class_704 4438
+net.minecraft.class_729$class_3991 4433
+net.minecraft.class_729 4438
+net.minecraft.class_687$class_688 4433
+net.minecraft.class_4955 4438
+net.minecraft.class_687 4459
+net.minecraft.class_657$class_3939 4433
+net.minecraft.class_657 4438
+net.minecraft.class_736$class_737 4433
+net.minecraft.class_736 4438
+net.minecraft.class_657$class_658 4433
+net.minecraft.class_666$class_667 4433
+net.minecraft.class_666 4438
+net.minecraft.class_729$class_730 4433
+net.minecraft.class_663$class_11921 4433
+net.minecraft.class_663 4438
+net.minecraft.class_663$class_4084 4470
+net.minecraft.class_663$class_4082 4471
+net.minecraft.class_663$class_11920 4433
+net.minecraft.class_663$class_4497 4470
+net.minecraft.class_663$class_4083 4474
+net.minecraft.class_663$class_11922 4433
+net.minecraft.class_663$class_4085 4470
+net.minecraft.class_663$class_11929 4433
+net.minecraft.class_663$class_11928 4433
+net.minecraft.class_671$class_672 4433
+net.minecraft.class_5736 4438
+net.minecraft.class_671 4481
+net.minecraft.class_5734$class_5735 4433
+net.minecraft.class_5734 4481
+net.minecraft.class_711$class_713 4433
+net.minecraft.class_711 4438
+net.minecraft.class_11930$class_701 4433
+net.minecraft.class_11930 4437
+net.minecraft.class_657$class_659 4433
+net.minecraft.class_668$class_670 4433
+net.minecraft.class_668 4438
+net.minecraft.class_675$class_676 4433
+net.minecraft.class_708 4438
+net.minecraft.class_675 4493
+net.minecraft.class_711$class_714 4433
+net.minecraft.class_689$class_690 4433
+net.minecraft.class_3998 4437
+net.minecraft.class_689 4497
+net.minecraft.class_691$class_692 4433
+net.minecraft.class_691 4438
+net.minecraft.class_7452$class_7453 4433
+net.minecraft.class_7452 4500
+net.minecraft.class_682$class_683 4433
+net.minecraft.class_682 4438
+net.minecraft.class_8977$class_8978 4433
+net.minecraft.class_8977 4438
+net.minecraft.class_8977$class_9481 4433
+net.minecraft.class_8979$class_8980 4433
+net.minecraft.class_8979 4497
+net.minecraft.class_677$class_679 4433
+net.minecraft.class_677$class_680 4493
+net.minecraft.class_738$class_739 4433
+net.minecraft.class_738 4438
+net.minecraft.class_711$class_715 4433
+net.minecraft.class_4956$class_7210 4433
+net.minecraft.class_4956 4459
+net.minecraft.class_7206$class_7207 4433
+net.minecraft.class_7206 4438
+net.minecraft.class_7208$class_7209 4433
+net.minecraft.class_7208 4438
+net.minecraft.class_4956$class_4957 4433
+net.minecraft.class_677$class_3997 4433
+net.minecraft.class_677$class_678 4438
+net.minecraft.class_729$class_731 4433
+net.minecraft.class_684$class_686 4433
+net.minecraft.class_647$class_10417 4433
+net.minecraft.class_647$class_648 4526
+net.minecraft.class_647 4438
+net.minecraft.class_10444
+net.minecraft.class_10444$class_10446
+net.minecraft.class_10444$class_10445
+net.minecraft.class_804
+net.minecraft.class_647$class_649 4526
+net.minecraft.class_647$class_9478 4526
+net.minecraft.class_647$class_650 4526
+net.minecraft.class_696$class_697 4433
+net.minecraft.class_4794 4438
+net.minecraft.class_717 4537
+net.minecraft.class_696 4538
+net.minecraft.class_694$class_695 4433
+net.minecraft.class_694 4438
+net.minecraft.class_729$class_732 4433
+net.minecraft.class_668$class_669 4433
+net.minecraft.class_698$class_699 4433
+net.minecraft.class_698 4438
+net.minecraft.class_673$class_674 4433
+net.minecraft.class_673 4438
+net.minecraft.class_709$class_710 4433
+net.minecraft.class_709 4438
+net.minecraft.class_740$class_741 4433
+net.minecraft.class_740 4438
+net.minecraft.class_717$class_718 4433
+net.minecraft.class_8899$class_8900 4433
+net.minecraft.class_8899 4537
+net.minecraft.class_704$class_706 4433
+net.minecraft.class_5685$class_5686 4433
+net.minecraft.class_5685 4438
+net.minecraft.class_721$class_722 4433
+net.minecraft.class_721 4547
+net.minecraft.class_645$class_646 4433
+net.minecraft.class_645 4438
+net.minecraft.class_734$class_735 4433
+net.minecraft.class_734 4493
+net.minecraft.class_725$class_726 4433
+net.minecraft.class_725 4493
+net.minecraft.class_723$class_4796 4433
+net.minecraft.class_723 4438
+net.minecraft.class_719$class_720 4433
+net.minecraft.class_719 4551
+net.minecraft.class_711$class_716 4433
+net.minecraft.class_663$class_11918 4433
+net.minecraft.class_663$class_11917 4433
+net.minecraft.class_663$class_4498 4475
+net.minecraft.class_663$class_11919 4433
+net.minecraft.class_663$class_11923 4433
+net.minecraft.class_663$class_11927 4433
+net.minecraft.class_723$class_5877 4433
+net.minecraft.class_723$class_5877$1 4567
+net.minecraft.class_4792$class_4793 4433
+net.minecraft.class_4792 4537
+net.minecraft.class_723$class_4795 4433
+net.minecraft.class_723$class_4797 4433
+net.minecraft.class_663$class_11925 4433
+net.minecraft.class_663$class_11924 4433
+net.minecraft.class_663$class_11926 4433
+net.minecraft.class_4974$class_4975 4433
+net.minecraft.class_4974 4549
+net.minecraft.class_5165$class_5166 4433
+net.minecraft.class_5165 4537
+net.minecraft.class_687$class_5613 4433
+net.minecraft.class_663$class_11916 4433
+net.minecraft.class_663$class_11915 4433
+net.minecraft.class_663$class_5692 4475
+net.minecraft.class_8253$class_10379 4433
+net.minecraft.class_8253 4438
+net.minecraft.class_8253$class_10380 4433
+net.minecraft.class_8253$class_10604 4433
+net.minecraft.class_663$class_11914 4433
+net.minecraft.class_663$class_11913 4433
+net.minecraft.class_5737$class_5738 4433
+net.minecraft.class_5737 4438
+net.minecraft.class_10335$class_10336 4433
+net.minecraft.class_10335 4438
+net.minecraft.class_725$class_5788 4433
+net.minecraft.class_5786$class_5957 4433
+net.minecraft.class_5786 4438
+net.minecraft.class_5786$class_5960 4433
+net.minecraft.class_5786$class_5959 4433
+net.minecraft.class_5786$class_5956 4433
+net.minecraft.class_5786$class_5958 4433
+net.minecraft.class_7281$class_7282 4433
+net.minecraft.class_7281 4438
+net.minecraft.class_729$class_8254 4433
+net.minecraft.class_8845$class_8846 4433
+net.minecraft.class_8845 4537
+net.minecraft.class_8982$class_8983 4433
+net.minecraft.class_8982 4438
+net.minecraft.class_668$class_9212 4433
+net.minecraft.class_727$class_9482 4433
+net.minecraft.class_9479$class_9480 4433
+net.minecraft.class_9479 4438
+net.minecraft.class_727$class_10334 4433
+net.minecraft.class_10748$class_10749 4433
+net.minecraft.class_10748 4438
+net.minecraft.class_702
+net.minecraft.class_11938
+net.minecraft.class_11934 4626
+net.minecraft.class_11931 4626
+net.minecraft.class_11937 4626
+net.minecraft.class_11940 4626
+net.minecraft.class_3999
+net.minecraft.class_11327 4394
+net.minecraft.class_11326
+net.minecraft.class_11200$class_11204
+net.minecraft.class_757 4634
+net.minecraft.class_11785
+net.minecraft.class_11659 4636
+net.minecraft.class_327$class_11464
+net.minecraft.class_4608
+net.minecraft.class_751
+net.minecraft.class_11405 4279
+net.minecraft.class_11279
+net.minecraft.class_287 3601
+net.minecraft.class_9799$class_9800
+net.minecraft.class_9801
+net.minecraft.class_9801$class_4574
+net.minecraft.class_766
+net.minecraft.class_9920 4070
+net.minecraft.class_758
+net.minecraft.class_11400
+net.minecraft.class_11401 4650
+net.minecraft.class_11402 4650
+net.minecraft.class_7286 4650
+net.minecraft.class_7283 4653
+net.minecraft.class_7284 4653
+net.minecraft.class_11403 4650
+net.minecraft.class_11398 4650
+com.mojang.blaze3d.buffers.Std140Builder
+net.minecraft.class_758$class_4596
+net.minecraft.class_11658
+net.minecraft.class_12075
+net.minecraft.class_12077
+net.minecraft.class_12078
+net.minecraft.class_12076
+net.minecraft.class_11200$class_11297
+net.minecraft.class_4184 4665
+net.minecraft.class_12202
+net.minecraft.class_12202$class_12203
+net.minecraft.class_12211
+net.minecraft.class_308
+net.minecraft.class_308$class_11274
+net.minecraft.class_11284
+net.minecraft.class_11286
+net.minecraft.class_765
+net.minecraft.class_11246
+net.minecraft.class_11384
+net.minecraft.class_11244 4676
+net.minecraft.class_11246$class_11276
+net.minecraft.class_11661 4637
+net.minecraft.class_11684
+net.minecraft.class_11690
+net.minecraft.class_11685
+net.minecraft.class_11683
+net.minecraft.class_4587
+net.minecraft.class_4587$class_4665
+net.minecraft.class_11793
+net.minecraft.class_11689
+net.minecraft.class_11691
+net.minecraft.class_11688
+net.minecraft.class_11687
+net.minecraft.class_11682
+net.minecraft.class_11681
+net.minecraft.class_11977
+net.minecraft.class_11228
+net.minecraft.class_11256 4676
+net.minecraft.class_8030
+net.minecraft.class_11231
+net.minecraft.class_11239
+net.minecraft.class_11235 4698
+net.minecraft.class_11238 4698
+net.minecraft.class_11234 4698
+net.minecraft.class_11233 4698
+net.minecraft.class_10377 3617
+net.minecraft.class_11237 4698
+net.minecraft.class_11236 4698
+net.minecraft.class_11252 4695
+net.minecraft.class_11255 4695
+net.minecraft.class_11251 4695
+net.minecraft.class_11250 4695
+net.minecraft.class_11254 4695
+net.minecraft.class_11253 4695
+net.minecraft.class_4603
+net.minecraft.class_761 4273
+net.minecraft.class_9924
+net.minecraft.class_279$class_9961
+net.minecraft.class_9909$class_9912
+net.minecraft.class_6367 3593
+net.minecraft.class_12177
+net.minecraft.class_10017
+net.minecraft.class_10042 4719
+net.minecraft.class_10426 4720
+net.minecraft.class_10034 4721
+net.minecraft.class_10055 4722
+net.minecraft.class_9955 3851
+net.minecraft.class_9955$class_9956
+net.minecraft.class_9978
+com.mojang.blaze3d.systems.RenderSystem$1
+net.minecraft.class_9976
+net.minecraft.class_11943
+net.minecraft.class_863
+net.minecraft.class_863$class_864
+net.minecraft.class_9986 4731
+net.minecraft.class_4503
+net.minecraft.class_8679
+net.minecraft.class_9960 4715
+net.minecraft.class_279
+net.minecraft.class_9925
+net.minecraft.class_761$class_12351
+net.minecraft.class_12160 4718
+net.minecraft.class_12160$class_12355
+net.minecraft.class_2804
+net.minecraft.class_5407 3851
+net.minecraft.class_329
+net.minecraft.class_11223
+net.minecraft.class_1132 3980
+net.minecraft.class_9011
+net.minecraft.class_329$class_11220
+net.minecraft.class_11223$1 4744
+net.minecraft.class_340
+net.minecraft.class_11630
+net.minecraft.class_9194
+net.minecraft.class_8743
+net.minecraft.class_9187 4752
+net.minecraft.class_9191 4753 4751
+net.minecraft.class_9160
+net.minecraft.class_9192
+net.minecraft.class_8755
+net.minecraft.class_8757 4757
+net.minecraft.class_8759 4757
+net.minecraft.class_8758 4757
+net.minecraft.class_8756 4757
+net.minecraft.class_9931
+net.minecraft.class_536
+net.minecraft.class_365 4763
+net.minecraft.class_355
+net.minecraft.class_640
+net.minecraft.class_337
+net.minecraft.class_1259
+net.minecraft.class_345 4768
+net.minecraft.class_2629$class_5881
+net.minecraft.class_1145
+net.minecraft.class_359 4771
+net.minecraft.class_4341
+net.minecraft.class_4355
+net.minecraft.class_4354
+net.minecraft.class_4356 4774
+net.minecraft.class_4345
+net.minecraft.class_4885
+net.minecraft.class_4341$class_4343
+net.minecraft.class_4869
+net.minecraft.class_4869$1
+net.minecraft.class_4344
+net.minecraft.class_7578
+net.minecraft.class_7581
+net.minecraft.class_7579
+net.minecraft.class_4346
+net.minecraft.class_4432
+net.minecraft.class_4346$class_4348 4786
+net.minecraft.class_4346$class_4349 4786
+net.minecraft.class_4346$class_4347 4786
+net.minecraft.class_4346$class_4350 4786
+net.minecraft.class_4432$class_4433 4778
+net.minecraft.class_7578$class_8843
+net.minecraft.class_7587
+net.minecraft.class_7587$1 4794
+net.minecraft.class_7581$class_7586
+net.minecraft.class_4401 3837
+net.minecraft.class_7587$2 4794
+net.minecraft.class_4876
+net.minecraft.class_8816 3717
+net.minecraft.class_4881
+net.minecraft.class_4388 3837
+net.minecraft.class_8656 3837
+net.minecraft.class_9920$class_9921
+net.minecraft.class_4398 3837
+net.minecraft.class_4345$class_8653 4777
+net.minecraft.class_3298
+net.minecraft.class_7368
+net.minecraft.class_7368$1 4808
+net.minecraft.class_5348$class_5245
+net.minecraft.class_2477$1 4275
+net.minecraft.class_10117
+net.minecraft.class_11341
+net.minecraft.class_284
+net.minecraft.class_284$class_11272 4814
+net.minecraft.class_284$class_11271 4814
+net.minecraft.class_6628
+net.minecraft.class_7965
+net.minecraft.class_7973
+net.minecraft.class_7973$1 16
+net.minecraft.class_7973$class_7974
+net.minecraft.class_7968
+net.minecraft.class_7853
+net.minecraft.class_7853$1 4823
+net.minecraft.class_7434 4823
+net.minecraft.class_5525
+net.minecraft.class_333
+net.minecraft.class_333$class_8571 1
+com.mojang.text2speech.Narrator
+com.mojang.text2speech.Narrator$FatalException
+com.mojang.text2speech.Narrator$InitializeException
+com.mojang.text2speech.Narrator$1 4829
+com.mojang.text2speech.Narrator$2
+com.mojang.text2speech.OperatingSystem
+net.minecraft.class_7929
+net.minecraft.class_7929$class_7931
+com.mojang.text2speech.NarratorLinux 4829
+com.mojang.text2speech.NarratorLinux$FliteLibrary
+net.minecraft.class_7929$class_7933
+com.mojang.text2speech.NarratorLinux$FliteLibrary$CmuUsKal16
+net.minecraft.class_7594
+net.minecraft.class_7629
+net.minecraft.class_7569
+net.minecraft.class_7569$class_7570
+net.minecraft.class_7574
+net.minecraft.class_7555
+net.minecraft.class_7563
+net.minecraft.class_7563$class_7565 4847
+net.minecraft.class_7437
+net.minecraft.class_7563$class_7564 4849
+net.minecraft.class_4667 3717
+net.minecraft.class_426 4851
+net.minecraft.class_429 3717
+net.minecraft.class_4189 4851
+net.minecraft.class_8219 3717
+net.minecraft.class_526 3717
+net.minecraft.class_7065 3717
+net.minecraft.class_4749 4857
+net.minecraft.class_8020
+net.minecraft.class_425$class_4070 4279
+net.minecraft.class_10539
+net.minecraft.class_1084
+net.minecraft.class_12253 65
+net.minecraft.class_6385
+net.minecraft.class_6385$class_6386
+net.minecraft.class_6381
+net.minecraft.class_11907
+net.minecraft.class_11908 4867
+net.minecraft.class_11909 4867
+net.minecraft.class_8130 3736
+net.minecraft.class_7940 4870
+net.minecraft.class_8019 4871
+net.minecraft.class_12225
+net.minecraft.class_8019$class_12141
+net.minecraft.class_8019$class_11763
+net.minecraft.class_5223
+net.minecraft.class_11719$class_11720 171
+net.minecraft.class_11719$class_11881 171
+net.minecraft.class_378$class_11638$class_11717
+net.minecraft.class_9110
+net.minecraft.class_8000
+net.minecraft.class_7940$class_8131
+net.minecraft.class_5489
+net.minecraft.class_8105
+net.minecraft.class_5489$1 4883
+net.minecraft.class_5489$2 4883
+net.minecraft.class_5225$class_5345 123
+net.minecraft.class_5225$class_5226
+net.minecraft.class_5225$class_5227 173
+net.minecraft.class_5222
+net.minecraft.class_5489$class_5490
+net.minecraft.class_6382
+net.minecraft.class_6385$class_6388 4892
+net.minecraft.class_6384
+net.minecraft.class_6385$class_6387
+net.minecraft.class_6385$1
+net.minecraft.class_6360$class_6362
+net.minecraft.class_6360$class_6363
+com.mojang.logging.LogUtils$1ToString
+net.minecraft.class_7084
+net.minecraft.class_3294 3804
+net.minecraft.class_3294$class_3295
+net.minecraft.class_3294$class_7082
+net.minecraft.class_4011
+net.minecraft.class_4014 4904
+net.minecraft.class_3302$class_4045
+net.minecraft.class_4014$class_4047
+net.minecraft.class_3302$class_11558
+net.minecraft.class_11697$class_11699
+net.minecraft.class_7766$class_7767
+net.minecraft.class_11697$class_11700
+net.minecraft.class_4014$1 4906
+com.mojang.jtracy.Zone
+net.minecraft.class_1060$class_10540
+net.minecraft.class_7766
+net.minecraft.class_1054
+net.minecraft.class_1055$class_7769
+net.minecraft.class_8684
+net.minecraft.class_7764 4917
+net.minecraft.class_10209
+net.minecraft.class_3262$class_7664
+net.minecraft.class_3294$class_7081
+net.minecraft.class_10212 3814
+net.minecraft.class_3693 3814
+net.minecraft.class_3694 4924
+net.minecraft.class_3696
+net.minecraft.class_1144$class_4009
+net.minecraft.class_10214
+net.minecraft.class_3294$class_7681
+net.minecraft.class_3294$class_7682
+net.minecraft.class_378$class_8537 4343
+net.minecraft.class_378$class_8536
+net.minecraft.class_9824
+net.minecraft.class_10811
+net.minecraft.class_10151$class_10155
+net.minecraft.class_5913$class_5914
+net.minecraft.class_3544
+net.minecraft.class_9824$class_10095
+net.minecraft.class_10521
+net.minecraft.class_7756
+net.minecraft.class_5455$class_6890 1002
+net.minecraft.class_5455$class_6891 1002
+net.minecraft.class_5455$class_7781 4942 4941
+net.minecraft.class_5455$class_6892
+net.minecraft.class_5455$1 4941
+net.minecraft.class_7780
+net.minecraft.class_1092$class_10816
+net.minecraft.class_1092$class_7779
+net.minecraft.class_310$class_8764
+net.minecraft.class_8497
+net.minecraft.class_8497$1 4950
+net.minecraft.class_9919
+net.minecraft.class_4757
+net.minecraft.class_11980
+com.mojang.jtracy.DiscontinuousFrame
+net.minecraft.class_4758
+net.minecraft.class_10209$class_10210
+com.mojang.blaze3d.opengl.GlStateManager
+com.mojang.jtracy.Plot
+com.mojang.blaze3d.opengl.GlStateManager$class_1017
+net.minecraft.class_9962
+net.minecraft.class_1144$2
+net.minecraft.class_9962$class_9966
+net.minecraft.class_9962$class_9967
+net.minecraft.class_1144$class_4009$1 4300
+com.mojang.blaze3d.opengl.GlStateManager$class_1018
+com.mojang.blaze3d.opengl.GlStateManager$class_1026
+com.mojang.blaze3d.opengl.GlStateManager$class_1025
+com.mojang.blaze3d.opengl.GlStateManager$class_1031
+com.mojang.blaze3d.opengl.GlStateManager$class_1021
+com.mojang.blaze3d.opengl.GlStateManager$class_5518
+net.minecraft.class_9962$class_9965
+net.minecraft.class_9962$class_9969 4972
+net.minecraft.class_9962$class_9968 4972
+net.minecraft.class_11287
+net.minecraft.class_11287$class_11292 65
+net.minecraft.class_11287$class_11290 4975
+net.minecraft.class_11287$class_11289 4975
+net.minecraft.class_11287$class_11288 4975
+net.minecraft.class_11287$class_11293 4975
+net.minecraft.class_11287$class_11294 4975
+com.mojang.blaze3d.opengl.GlStateManager$class_1039
+com.mojang.blaze3d.opengl.GlStateManager$class_1022
+net.minecraft.class_11287$class_11295 4975
+net.minecraft.class_11287$class_11291 4975
+net.minecraft.class_7947
+net.minecraft.class_7948$class_7949
+net.minecraft.class_12180
+net.minecraft.class_12175
+net.minecraft.class_12180$class_12181
+net.minecraft.class_7947$1 4987
+net.minecraft.class_423 3808
+net.minecraft.class_8144
+net.minecraft.class_1117 4078
+net.minecraft.class_1140$class_11518
+net.minecraft.class_7771
+net.minecraft.class_1079
+net.minecraft.class_7764$class_5790
+net.minecraft.class_1080
+net.minecraft.class_12185$class_12186 3858
+net.minecraft.class_1055
+net.minecraft.class_1055$class_1056
+net.minecraft.class_1055$class_1057
+net.minecraft.class_1055$class_4726
+net.minecraft.class_1058
+net.minecraft.class_4725
+net.minecraft.class_374$class_375
+net.minecraft.class_3673
+net.minecraft.class_11540 4529
+net.minecraft.class_332$class_8214
+net.minecraft.class_7958
+net.minecraft.class_8066$class_8067 3707
+net.minecraft.class_11241 4677
+net.minecraft.class_8029
+net.minecraft.class_7368$2 4808
+net.minecraft.class_11242 4677
+net.minecraft.class_7764$class_5791
+net.minecraft.class_11246$class_11325
+net.minecraft.class_11247 4676
+net.minecraft.class_11228$class_11324
+net.minecraft.class_11228$class_11230
+net.minecraft.class_11282$class_11283 4257
+com.mojang.blaze3d.opengl.GlConst
+com.mojang.blaze3d.opengl.GlConst$1
+net.minecraft.class_10866 4253
+net.minecraft.class_11788 4636
+net.minecraft.class_9919$class_10601
+net.minecraft.class_7677$class_11554
+net.minecraft.class_378$class_8556
+net.minecraft.class_389$class_9245
+net.minecraft.class_389
+net.minecraft.class_394 65
+net.minecraft.class_386$class_387 5031
+net.minecraft.class_386 4342
+net.minecraft.class_8557 5031
+net.minecraft.class_8557$class_8558
+net.minecraft.class_7166$class_8554 5031
+net.minecraft.class_7166 4342
+net.minecraft.class_391$class_392 5031
+net.minecraft.class_6826
+net.minecraft.class_391 4342
+net.minecraft.class_391$class_8545
+net.minecraft.class_391$class_8542
+net.minecraft.class_8541 5031
+net.minecraft.class_378$class_8534
+net.minecraft.class_389$class_8539
+net.minecraft.class_378$class_8535
+net.minecraft.class_389$class_8540
+net.minecraft.class_386$class_388 4348
+net.minecraft.class_384 4348
+net.minecraft.class_391$class_8544
+net.minecraft.class_391$class_8546
+net.minecraft.class_391$class_8547 5051
+net.minecraft.class_391$class_7736 5051
+net.minecraft.class_3685
+net.minecraft.class_5600
+net.minecraft.class_5605
+net.minecraft.class_3881
+net.minecraft.class_3882
+net.minecraft.class_583 3617
+net.minecraft.class_572 5060 5058 5059
+net.minecraft.class_9953
+net.minecraft.class_9941 5062
+net.minecraft.class_391$class_393 4348
+net.minecraft.class_5609
+net.minecraft.class_5610
+net.minecraft.class_5603
+net.minecraft.class_5606
+net.minecraft.class_5604
+net.minecraft.class_5611
+net.minecraft.class_5607
+net.minecraft.class_5608
+net.minecraft.class_8532$class_8533
+net.minecraft.class_11677
+net.minecraft.class_591 5061
+net.minecraft.class_9939 5061
+net.minecraft.class_4840 5076
+net.minecraft.class_580 5060
+net.minecraft.class_549 5060
+net.minecraft.class_10648 5079
+net.minecraft.class_575 5060 5058 5059
+net.minecraft.class_12159 4722
+net.minecraft.class_10035 5082
+net.minecraft.class_5772 5060
+net.minecraft.class_4495 5060
+net.minecraft.class_597 5060
+net.minecraft.class_560 5086
+net.minecraft.class_558 5060
+net.minecraft.class_10764 5088
+net.minecraft.class_10746 5087
+net.minecraft.class_587 5086
+net.minecraft.class_10603 5091
+net.minecraft.class_563 5060
+net.minecraft.class_582 5060
+net.minecraft.class_578 5060
+net.minecraft.class_4997 5060
+net.minecraft.class_4791 5060
+net.minecraft.class_606 5061
+net.minecraft.class_10066 4722
+net.minecraft.class_3884
+net.minecraft.class_620 5060 5059 5100
+net.minecraft.class_611 5060
+net.minecraft.class_9082 5060
+net.minecraft.class_7751 5060
+net.minecraft.class_10647 5104
+net.minecraft.class_6227 5086
+net.minecraft.class_10030 4720
+net.minecraft.class_586 5086
+net.minecraft.class_10427 4720
+net.minecraft.class_10050 5109
+net.minecraft.class_601 5086
+net.minecraft.class_10063 4720
+net.minecraft.class_598 5086
+net.minecraft.class_8185 5060
+net.minecraft.class_614 5086
+net.minecraft.class_10077 4720
+net.minecraft.class_10747 5087
+net.minecraft.class_624 5060
+net.minecraft.class_619 5061 5100
+net.minecraft.class_10079
+net.minecraft.class_10086 5082
+net.minecraft.class_10087 5121 5120
+net.minecraft.class_548 5061
+net.minecraft.class_551 5123
+net.minecraft.class_9998 4722
+net.minecraft.class_3968 5061
+net.minecraft.class_623 5126
+net.minecraft.class_564 5127
+net.minecraft.class_610 5060
+net.minecraft.class_889 5060
+net.minecraft.class_599 5060
+net.minecraft.class_12150 5060
+net.minecraft.class_12151 5132
+net.minecraft.class_5602
+net.minecraft.class_5601
+net.minecraft.class_7308 5060 5058
+net.minecraft.class_9940 5060
+net.minecraft.class_10378 3617
+net.minecraft.class_553 5060
+net.minecraft.class_825 3602
+net.minecraft.class_11952 3604
+net.minecraft.class_3879$class_9948 3617
+net.minecraft.class_9942 3617
+net.minecraft.class_9943 3617
+net.minecraft.class_555 5060
+net.minecraft.class_10261 5060
+net.minecraft.class_554 5146
+net.minecraft.class_9321 5098
+net.minecraft.class_10005 5099
+net.minecraft.class_557 3617
+net.minecraft.class_8973 5060
+net.minecraft.class_3680 5094
+net.minecraft.class_561 5060
+net.minecraft.class_829 3602
+net.minecraft.class_11961 3604
+net.minecraft.class_11651 5060 5058 5059
+net.minecraft.class_10332 5060
+net.minecraft.class_562 5060
+net.minecraft.class_8188 3602
+net.minecraft.class_11963 3604
+net.minecraft.class_9945 5079
+net.minecraft.class_10019 4720
+net.minecraft.class_10013 5162
+net.minecraft.class_570 5060
+net.minecraft.class_566 5061
+net.minecraft.class_10016 4722
+net.minecraft.class_565 5060
+net.minecraft.class_625 5060
+net.minecraft.class_9946 5060
+net.minecraft.class_568 5060
+net.minecraft.class_4041 5060
+net.minecraft.class_7198 5060
+net.minecraft.class_567 5060
+net.minecraft.class_10029 4720
+net.minecraft.class_6230
+net.minecraft.class_11260 5060
+net.minecraft.class_11262 4720
+net.minecraft.class_11259 5060
+net.minecraft.class_574 5060
+net.minecraft.class_579 5060
+net.minecraft.class_581 5060
+net.minecraft.class_576 5060
+net.minecraft.class_12149 5132
+net.minecraft.class_12334 5132
+net.minecraft.class_584 5060
+net.minecraft.class_588 5060
+net.minecraft.class_9951 5075
+net.minecraft.class_9950 5075
+net.minecraft.class_10169 5060
+net.minecraft.class_590 5086
+net.minecraft.class_10057 4720
+net.minecraft.class_592 5060
+net.minecraft.class_595 5060
+net.minecraft.class_594 5060
+net.minecraft.class_596 5060
+net.minecraft.class_571 5060
+net.minecraft.class_600 3617
+net.minecraft.class_602 5060
+net.minecraft.class_603 5060
+net.minecraft.class_604 5060
+net.minecraft.class_609 5060
+net.minecraft.class_608 5060
+net.minecraft.class_7201 5060
+net.minecraft.class_613 3617
+net.minecraft.class_615 5060
+net.minecraft.class_612 5060
+net.minecraft.class_617 5060 5058
+net.minecraft.class_7280 5060
+net.minecraft.class_8974 5060
+net.minecraft.class_622 5060 5059 5100
+net.minecraft.class_621 5060
+net.minecraft.class_966 4425
+net.minecraft.class_10084 4719
+net.minecraft.class_7754 5146
+net.minecraft.class_10529 3602
+net.minecraft.class_837 5215
+net.minecraft.class_11971 3604
+net.minecraft.class_7761$class_10381 65
+net.minecraft.class_7761 5215
+net.minecraft.class_10515$class_11695$class_11696 3545
+net.minecraft.class_826 3602
+net.minecraft.class_11959 3604
+net.minecraft.class_12240
+net.minecraft.class_836$1
+net.minecraft.class_793 4389
+net.minecraft.class_630
+net.minecraft.class_793$class_795
+net.minecraft.class_10820
+net.minecraft.class_785
+net.minecraft.class_630$class_628
+net.minecraft.class_785$class_786
+net.minecraft.class_789$class_12353
+net.minecraft.class_789$class_12354 5232
+net.minecraft.class_789$class_12352 5232
+net.minecraft.class_783
+net.minecraft.class_783$class_784
+net.minecraft.class_630$class_593
+net.minecraft.class_630$class_618
+net.minecraft.class_834 3602
+net.minecraft.class_11970 3604
+net.minecraft.class_834$class_9984 3617
+net.minecraft.class_823 3602
+net.minecraft.class_11949 3604
+net.minecraft.class_804$class_805
+net.minecraft.class_809
+net.minecraft.class_809$class_810
+net.minecraft.class_11783 3617
+net.minecraft.class_11693$1
+net.minecraft.class_10504 3551
+net.minecraft.class_10419
+net.minecraft.class_10419$class_10420$class_10421
+net.minecraft.class_10419$class_10424
+net.minecraft.class_10419$class_10425 5252
+net.minecraft.class_10419$class_10420
+net.minecraft.class_10506 3550
+net.minecraft.class_8523
+net.minecraft.class_783$class_10800
+net.minecraft.class_10802 5228
+net.minecraft.class_789
+net.minecraft.class_7837
+net.minecraft.class_8218
+net.minecraft.class_1100$class_4751
+net.minecraft.class_10419$class_10422 5252
+net.minecraft.class_790
+net.minecraft.class_790$class_10888
+net.minecraft.class_790$class_9982
+net.minecraft.class_819
+net.minecraft.class_815
+net.minecraft.class_10806 5268
+net.minecraft.class_818 5268
+net.minecraft.class_9824$class_10094
+net.minecraft.class_9980
+net.minecraft.class_1087$class_10891 4052
+net.minecraft.class_7775$class_10897
+net.minecraft.class_1087$class_10891$1 5274
+net.minecraft.class_10806$class_4920 65
+net.minecraft.class_10806$class_4920$1 5276
+net.minecraft.class_10806$class_4920$2 5276
+net.minecraft.class_818$class_10808
+net.minecraft.class_818$class_10807
+net.minecraft.class_10895$class_10204
+net.minecraft.class_10895$class_816 4052
+net.minecraft.class_10895$class_816$1 5274
+net.minecraft.class_10521$class_10523
+net.minecraft.class_10521$class_10522
+net.minecraft.class_10676 934
+net.minecraft.class_10678
+net.minecraft.class_10676$class_10677 448 450
+net.minecraft.class_10676$1 3116
+net.minecraft.class_10434
+net.minecraft.class_8490
+net.minecraft.class_8490$class_8491
+net.minecraft.class_58
+net.minecraft.class_11939$class_7759
+net.minecraft.class_4089
+net.minecraft.class_9955$class_9957
+net.minecraft.class_5407$class_5408
+net.minecraft.class_10480$1 3683
+net.minecraft.class_10099
+net.minecraft.class_10099$class_10100
+net.minecraft.class_10895$class_816$class_9981
+net.minecraft.class_2464
+net.minecraft.class_10097
+net.minecraft.class_10813
+net.minecraft.class_10819 5304
+net.minecraft.class_10096
+net.minecraft.class_10097$class_10814 5305
+net.minecraft.class_10097$class_10815
+net.minecraft.class_10526$class_10103
+net.minecraft.class_801 4389
+net.minecraft.class_10895 4055
+net.minecraft.class_1097 4055
+net.minecraft.class_1092$1 4390
+net.minecraft.class_1088$class_12357 4414
+net.minecraft.class_1088$class_10812
+net.minecraft.class_10889
+net.minecraft.class_1088$class_10812$1 4415
+net.minecraft.class_10419$class_10423
+net.minecraft.class_809$1
+net.minecraft.class_1086 3535
+net.minecraft.class_1086$class_10810 3535
+net.minecraft.class_4590
+net.minecraft.class_4609
+net.minecraft.class_10817$class_10818
+net.minecraft.class_10802$1
+net.minecraft.class_796
+net.minecraft.class_753
+net.minecraft.class_753$class_755
+net.minecraft.class_753$class_12350
+net.minecraft.class_777
+net.minecraft.class_10817
+net.minecraft.class_10801 5316
+net.minecraft.class_10447 3532
+net.minecraft.class_10809
+net.minecraft.class_1088$class_7778 4415
+net.minecraft.class_10769
+net.minecraft.class_10769$class_10773
+net.minecraft.class_10769$class_10772 5337
+net.minecraft.class_10769$class_10770 5337
+net.minecraft.class_10769$class_10771
+net.minecraft.class_796$1
+net.minecraft.class_10895$class_1095
+net.minecraft.class_1088$class_10524
+net.minecraft.class_10439$class_10440 3545
+net.minecraft.class_801$class_803
+net.minecraft.class_801$class_12295
+net.minecraft.class_10432 3532
+net.minecraft.class_10451$class_10722
+net.minecraft.class_10518 3551
+net.minecraft.class_10509 3550
+net.minecraft.class_1082
+net.minecraft.class_1074
+net.minecraft.class_8666
+net.minecraft.class_284$class_11273 4814
+net.minecraft.class_7764$class_12298
+net.minecraft.class_391$class_393$1 4350
+net.minecraft.class_11714
+net.minecraft.class_11715 4358
+net.minecraft.class_11714$1 4359
+net.minecraft.class_1933
+net.minecraft.class_1926
+net.minecraft.class_10829
+net.minecraft.class_775
+net.minecraft.class_5617$class_5618
+net.minecraft.class_10197
+net.minecraft.class_10197$class_10198
+net.minecraft.class_10197$class_10199
+net.minecraft.class_5619
+net.minecraft.class_927 4427
+net.minecraft.class_9990 5369
+net.minecraft.class_909 5370
+net.minecraft.class_9993 5371
+net.minecraft.class_875 5370
+net.minecraft.class_961 5373
+net.minecraft.class_921 5370
+net.minecraft.class_951 5370
+net.minecraft.class_10262 4425
+net.minecraft.class_881 5377
+net.minecraft.class_925 4425
+net.minecraft.class_9992 5379
+net.minecraft.class_953 4425
+net.minecraft.class_4842 5371
+net.minecraft.class_9991 5373
+net.minecraft.class_5789 5376
+net.minecraft.class_908 5369
+net.minecraft.class_10263 5377
+net.minecraft.class_5617
+net.minecraft.class_7310 5369
+net.minecraft.class_9996 4721
+net.minecraft.class_3887
+net.minecraft.class_989 5390
+net.minecraft.class_6344 4425
+net.minecraft.class_9084 5370
+net.minecraft.class_9997 4720
+net.minecraft.class_877 4427
+net.minecraft.class_970 5390
+net.minecraft.class_979 5390
+net.minecraft.class_976 5390
+net.minecraft.class_876 4425
+net.minecraft.class_954 5399
+net.minecraft.class_9999 4719
+net.minecraft.class_10074 5401
+net.minecraft.class_5774 5370
+net.minecraft.class_10000 4720
+net.minecraft.class_879 5369
+net.minecraft.class_10001 4720
+net.minecraft.class_4505 5370
+net.minecraft.class_10002 4720
+net.minecraft.class_878 5369
+net.minecraft.class_8138 4425
+net.minecraft.class_8138$class_8139 5410
+net.minecraft.class_10011 4719
+net.minecraft.class_10003 5412
+net.minecraft.class_9989 5371
+net.minecraft.class_9255 5414
+net.minecraft.class_1002 5390
+net.minecraft.class_8986 5369
+net.minecraft.class_10006 4720
+net.minecraft.class_8989 5390
+net.minecraft.class_8988 5390
+net.minecraft.class_8987 4425
+net.minecraft.class_7763 5370
+net.minecraft.class_10007 4720
+net.minecraft.class_10652 5390
+net.minecraft.class_12296 5422
+net.minecraft.class_929 5370
+net.minecraft.class_10024 4720
+net.minecraft.class_10008 5427
+net.minecraft.class_3684 5390
+net.minecraft.class_949 5369
+net.minecraft.class_880 5430
+net.minecraft.class_4606 5390
+net.minecraft.class_1000 5432
+net.minecraft.class_882 5369
+net.minecraft.class_10009 4720
+net.minecraft.class_885 5369
+net.minecraft.class_11678 5369
+net.minecraft.class_11679 4721
+net.minecraft.class_7288 5390
+net.minecraft.class_11745 5390
+net.minecraft.class_884 5369
+net.minecraft.class_10750 4720
+net.minecraft.class_10337 5369
+net.minecraft.class_10338 4720
+net.minecraft.class_887 5369
+net.minecraft.class_10010 4720
+net.minecraft.class_4607 5390
+net.minecraft.class_974 5447
+net.minecraft.class_888 5370
+net.minecraft.class_10012 5109
+net.minecraft.class_977 5390
+net.minecraft.class_891 4425
+net.minecraft.class_968 5371
+net.minecraft.class_890 5453
+net.minecraft.class_980 5390
+net.minecraft.class_10072 4719
+net.minecraft.class_907 5369
+net.minecraft.class_893 5457
+net.minecraft.class_10031 4720
+net.minecraft.class_894 5369
+net.minecraft.class_985 5432
+net.minecraft.class_975 5390
+net.minecraft.class_896 5369
+net.minecraft.class_895 4425
+net.minecraft.class_10015 4719
+net.minecraft.class_892 4425
+net.minecraft.class_10014 4719
+net.minecraft.class_3729 5369
+net.minecraft.class_899 5468
+net.minecraft.class_10021 5083
+net.minecraft.class_899$1 5391
+net.minecraft.class_900 4425
+net.minecraft.class_10020 4719
+net.minecraft.class_902 4425
+net.minecraft.class_10022 4719
+net.minecraft.class_901 4425
+net.minecraft.class_10023 4719
+net.minecraft.class_903 4425
+net.minecraft.class_10025 4719
+net.minecraft.class_906 4425
+net.minecraft.class_10026 4719
+net.minecraft.class_4042 5370
+net.minecraft.class_10027 5109
+net.minecraft.class_4043 5390
+net.minecraft.class_7213 5369
+net.minecraft.class_10028 4720
+net.minecraft.class_905 5369
+net.minecraft.class_11261 5370
+net.minecraft.class_11296 5390
+net.minecraft.class_915 4425
+net.minecraft.class_10040 4719
+net.minecraft.class_6256 5370
+net.minecraft.class_9988 5370
+net.minecraft.class_4798 5493
+net.minecraft.class_10032 4720
+net.minecraft.class_910 5373
+net.minecraft.class_10033 5162
+net.minecraft.class_9947 5079
+net.minecraft.class_5167 5390
+net.minecraft.class_3886 5453
+net.minecraft.class_912 5500
+net.minecraft.class_914 5468
+net.minecraft.class_10036 5083
+net.minecraft.class_914$1 5391
+net.minecraft.class_913 5369
+net.minecraft.class_10037 4720
+net.minecraft.class_4691 5390
+net.minecraft.class_986 5390
+net.minecraft.class_916 4425
+net.minecraft.class_10428 4719
+net.minecraft.class_10039 5510
+net.minecraft.class_8138$class_8140 5410
+net.minecraft.class_10038 5412
+net.minecraft.class_920 4425
+net.minecraft.class_919 4425
+net.minecraft.class_10041 4719
+net.minecraft.class_923 4425
+net.minecraft.class_10044 4719
+net.minecraft.class_917 5369
+net.minecraft.class_10067 4720
+net.minecraft.class_926 5370
+net.minecraft.class_10047 4720
+net.minecraft.class_991 5390
+net.minecraft.class_12156 5370
+net.minecraft.class_12158 4720
+net.minecraft.class_3683 5370
+net.minecraft.class_9949 5094
+net.minecraft.class_9483 4425
+net.minecraft.class_928 4425
+net.minecraft.class_10049 4719
+net.minecraft.class_931 5370
+net.minecraft.class_990 5390
+net.minecraft.class_12297 5414
+net.minecraft.class_930 5369
+net.minecraft.class_10051 4720
+net.minecraft.class_933 5369
+net.minecraft.class_10052 4720
+net.minecraft.class_993 5432
+net.minecraft.class_932 5369
+net.minecraft.class_10053 4720
+net.minecraft.class_934 5468
+net.minecraft.class_937 5370
+net.minecraft.class_936 5369
+net.minecraft.class_10058 4720
+net.minecraft.class_939 5370
+net.minecraft.class_10059 4720
+net.minecraft.class_911 5369
+net.minecraft.class_10060 4720
+net.minecraft.class_938 5369
+net.minecraft.class_10062 4720
+net.minecraft.class_941 5370
+net.minecraft.class_10830 5390
+net.minecraft.class_994 5390
+net.minecraft.class_943 5369
+net.minecraft.class_10065 4720
+net.minecraft.class_940 4425
+net.minecraft.class_10064 4719
+net.minecraft.class_942 5369
+net.minecraft.class_946 5414
+net.minecraft.class_945 5369
+net.minecraft.class_997 5390
+net.minecraft.class_8190 5370
+net.minecraft.class_10068 4720
+net.minecraft.class_948 5369
+net.minecraft.class_10429 4720
+net.minecraft.class_996 5390
+net.minecraft.class_947 5399
+net.minecraft.class_950 5414
+net.minecraft.class_4999 5370
+net.minecraft.class_10070 4720
+net.minecraft.class_7214 5369
+net.minecraft.class_8138$class_8141 5410
+net.minecraft.class_10071 5412
+net.minecraft.class_956 4425
+net.minecraft.class_10075 4719
+net.minecraft.class_957 5379
+net.minecraft.class_10045 4719
+net.minecraft.class_10046 5577
+net.minecraft.class_955 4425
+net.minecraft.class_10073 4719
+net.minecraft.class_959 5369
+net.minecraft.class_10076 4720
+net.minecraft.class_1001 5390
+net.minecraft.class_958 5370
+net.minecraft.class_960 5369
+net.minecraft.class_10078 4721
+net.minecraft.class_963 5370
+net.minecraft.class_10080 5109 5120
+net.minecraft.class_3885 5390
+net.minecraft.class_4004 5390
+net.minecraft.class_962 5468
+net.minecraft.class_962$1 5391
+net.minecraft.class_3992 5369
+net.minecraft.class_7287 5369
+net.minecraft.class_10081 4720
+net.minecraft.class_965 5369
+net.minecraft.class_10082 5109
+net.minecraft.class_1005 5590
+net.minecraft.class_964 5369
+net.minecraft.class_10083 4720
+net.minecraft.class_1004 5447
+net.minecraft.class_967 5414
+net.minecraft.class_969 5370
+net.minecraft.class_10085 4720
+net.minecraft.class_9085 5390
+net.minecraft.class_1006 5390
+net.minecraft.class_5144 5493
+net.minecraft.class_12336 5369
+net.minecraft.class_971 5371
+net.minecraft.class_5148
+net.minecraft.class_10602
+net.minecraft.class_9273$class_4621
+net.minecraft.class_9991$class_10650
+net.minecraft.class_7730
+net.minecraft.class_7184$class_7185
+net.minecraft.class_7179
+net.minecraft.class_7179$class_7183
+net.minecraft.class_7179$class_7182
+net.minecraft.class_7186
+net.minecraft.class_7187
+net.minecraft.class_7179$class_7181
+net.minecraft.class_7179$class_7180
+net.minecraft.class_7184
+net.minecraft.class_11509
+net.minecraft.class_11509$class_11510
+net.minecraft.class_976$class_9994
+net.minecraft.class_10004 4719
+net.minecraft.class_11601
+net.minecraft.class_7288$class_7289
+net.minecraft.class_7278
+net.minecraft.class_10328
+net.minecraft.class_961$class_10651
+net.minecraft.class_12140
+net.minecraft.class_8972
+net.minecraft.class_10043 4720
+net.minecraft.class_988 5390
+net.minecraft.class_3969 5126
+net.minecraft.class_10088 5082
+net.minecraft.class_9952 5076
+net.minecraft.class_10054 4722
+net.minecraft.class_10069 4720
+net.minecraft.class_8182
+net.minecraft.class_1440$class_1443 65
+net.minecraft.class_8928
+net.minecraft.class_7188
+net.minecraft.class_9079
+net.minecraft.class_5697 5391
+net.minecraft.class_4507 5390
+net.minecraft.class_973 5648
+net.minecraft.class_978 5390
+net.minecraft.class_972 5390
+net.minecraft.class_983 5390
+net.minecraft.class_998 5390
+net.minecraft.class_4506 5648
+net.minecraft.class_4507$class_9995
+net.minecraft.class_5614$class_5615
+net.minecraft.class_5616
+net.minecraft.class_5614
+net.minecraft.class_839 3602
+net.minecraft.class_11973 3604
+net.minecraft.class_828 3602
+net.minecraft.class_11964 3604
+net.minecraft.class_3942 3602
+net.minecraft.class_11967 3604
+net.minecraft.class_3880 3602
+net.minecraft.class_11953 3604
+net.minecraft.class_3941 3602
+net.minecraft.class_11958 3604
+net.minecraft.class_8189 3602
+net.minecraft.class_11957 3604
+net.minecraft.class_8984 3602
+net.minecraft.class_9214 3602
+net.minecraft.class_11975 3604
+net.minecraft.class_11675 3602
+net.minecraft.class_11962 3604
+net.minecraft.class_11676 3602
+net.minecraft.class_11969 3604
+net.minecraft.class_7761$class_10382
+net.minecraft.class_837$class_9985
+net.minecraft.class_10649 3602
+net.minecraft.class_11974 3604
+net.minecraft.class_11950 3604
+net.minecraft.class_11955 3604
+net.minecraft.class_822 3602
+net.minecraft.class_838 3602
+net.minecraft.class_11948 3603
+net.minecraft.class_557$class_11650
+net.minecraft.class_835 3602
+net.minecraft.class_11968 3604
+net.minecraft.class_841 3603
+net.minecraft.class_11965 3605
+net.minecraft.class_11299
+net.minecraft.class_9975
+net.minecraft.class_7966
+net.minecraft.class_7966$class_7967
+net.minecraft.class_7962
+net.minecraft.class_8519
+net.minecraft.class_377$class_11766
+net.minecraft.class_386$class_388$1 4366
+net.minecraft.class_384$1 4359
+net.minecraft.class_4185$class_4241
+net.minecraft.class_4185$class_7841
+net.minecraft.class_4185$class_7840
+net.minecraft.class_4185$class_12231 3739
+net.minecraft.class_2564
+net.minecraft.class_8082
+net.minecraft.class_8662 3739
+net.minecraft.class_8662$class_8663
+net.minecraft.class_8662$class_8664 5707
+net.minecraft.class_8662$class_8665 5707
+net.minecraft.class_7077 3739
+net.minecraft.class_4399 3837
+net.minecraft.class_4399$class_8207
+net.minecraft.class_8647
+net.minecraft.class_8647$class_8648
+net.minecraft.class_4399$1 5713
+net.minecraft.class_4399$2 5713
+net.minecraft.class_4387 3837
+net.minecraft.class_4400 3837
+net.minecraft.class_4394 3837
+net.minecraft.class_8647$class_8649
+net.minecraft.class_12035 4677
+net.minecraft.class_332$class_12228
+net.minecraft.class_332$class_12229 4873
+net.minecraft.class_12225$class_12227
+net.minecraft.class_11735
+net.minecraft.class_11735$1 5726
+net.minecraft.class_11735$2 5726
+net.minecraft.class_11735$3 5726
+net.minecraft.class_5491
+net.minecraft.class_5492
+net.minecraft.class_327$class_5232 173 4379
+net.minecraft.class_382$class_10364 4375
+net.minecraft.class_11228$1 4638
+net.minecraft.class_11243 4677
+net.minecraft.class_283$class_9971
+net.minecraft.class_283$class_9972 5736
+net.minecraft.class_283
+net.minecraft.class_9909
+net.minecraft.class_9916
+net.minecraft.class_9909$class_9915
+net.minecraft.class_9909$class_9910 5741
+net.minecraft.class_9909$class_9911 4737
+net.minecraft.class_279$class_9961$1 4715
+net.minecraft.class_9923 4714
+net.minecraft.class_9909$class_9913 5741
+net.minecraft.class_9909$class_9914 5740
+net.minecraft.class_9909$class_9912$1 4716
+net.minecraft.class_283$class_12154
+net.minecraft.class_11527 4698
+net.minecraft.class_11977$class_12051
+net.minecraft.class_9111

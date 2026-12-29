@@ -36,8 +36,12 @@ public final class TuneScreen extends ClientScreen {
 	private double scroll;
 
 	public TuneScreen(Screen parent) {
+		this(parent, AutoTune.readHardware());
+	}
+
+	/** For a given PC, so that tests do not depend on the one they run on. */
+	public TuneScreen(Screen parent, Hardware pc) {
 		super(Component.literal("Auto-tune"), parent);
-		Hardware pc = AutoTune.readHardware();
 		pick = Tuner.pick(pc);
 		gpu = pc.gpu();
 		rest = pc.graphicsApi() + ", " + pc.threads() + " threads, " + (pc.ramMb() == 0 ? "" : gb(pc.ramMb()) + " GB memory, ") + gb(pc.gameMemoryMb()) + " GB for Minecraft";

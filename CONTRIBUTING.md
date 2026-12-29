@@ -22,6 +22,13 @@
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
 the tick. Do not add anything that plays for the user or shows what the game hides.
 
+**Before the title screen**
+
+`common/.../client/start` moves work to other threads while the game starts. Two threads that load or set up the same classes
+in another order can wait for each other forever, so there are two rules. Other threads only load game classes that no mod
+changes. And what the main thread hands over may only run once everything it shares with the rest of the game is ready.
+`tools/start_classes.py` makes the class lists for both. Its first lines say when and how to run it again.
+
 **Before a pull request**
 
 ```
@@ -39,4 +46,5 @@ measurement and how it was made.
 `-Probot=1,2,3` lets a robot play instead of the normal tests: random keys, clicks, settings, window sizes, worlds and
 servers. It checks that nothing crashes or logs an error, that no key stays stuck, that settings are saved, and that the
 game looks the same as before once every feature is off. Each number is always the same game, so a failure can be repeated.
+Numbers from 1000 on only use the client's own screens. Numbers from 2000 on make worlds with random settings instead.
 On GitHub: Actions > game tests > Run workflow. Turn what it finds into a normal test together with the fix.

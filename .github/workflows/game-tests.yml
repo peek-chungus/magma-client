@@ -32,10 +32,15 @@ jobs:
           - {setup: 1.21.11-plain, project: mc1.21.11}
           - {setup: 1.21.11-sodium, project: mc1.21.11, renderer: sodium}
           - {setup: 1.21.11-vulkanmod, project: mc1.21.11, renderer: vulkanmod}
+          - {setup: 26.4.1-iris, project: mc26, renderer: iris, next_to: 26.4.1-sodium}
+          - {setup: 1.21.11-iris, project: mc1.21.11, renderer: iris, next_to: 1.21.11-sodium}
+          - {setup: 1.21.11-beryl, project: mc1.21.11, renderer: beryl, next_to: 1.21.11-vulkanmod}
     env:
       SETUP: ${{ matrix.setup }}
       PROJECT: ${{ matrix.project }}
       RENDERER: ${{ matrix.renderer }}
+      # A shader mod is tested next to the mods of another setup.
+      NEXT_TO: ${{ matrix.next_to || matrix.setup }}
       ROBOT: ${{ inputs.robot }}
       STEPS: ${{ inputs.steps }}
     steps:
@@ -55,7 +60,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/mods"
           cd "$RUNNER_TEMP/mods"
-          { grep "^$SETUP " "$GITHUB_WORKSPACE/.github/game-test-mods.txt" || true; } | while read -r _ sha url; do
+          { grep -E "^($SETUP|$NEXT_TO) " "$GITHUB_WORKSPACE/.github/game-test-mods.txt" || true; } | while read -r _ sha url; do
             curl -fsSL --retry 5 -O "$url"
             echo "$sha  ${url##*/}" | sha512sum -c -
           done
@@ -76,7 +81,8 @@ jobs:
       - name: Check that the test really ran, with the right renderer
         run: |
           run="$PROJECT/build/run/clientGameTest"
-          test -n "$(find "$run/screenshots" -name '*.png')"
+          # Some robot games take no pictures.
+          if [ -n "$ROBOT" ]; then grep "ROBOT PASSED" "$run/logs/latest.log"; else test -n "$(find "$run/screenshots" -name '*.png')"; fi
           if [ -n "$RENDERER" ]; then grep -E "^\s+- $RENDERER " "$run/logs/latest.log"; fi
       - name: Show the crash report if Java itself crashed
         if: failure()

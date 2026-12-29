@@ -48,6 +48,7 @@ public final class MenuTest implements FabricClientGameTest {
 			searching(context);
 			everything(context);
 			closing(context);
+			inPortal(context, world);
 			benchmark(context);
 			sizes(context);
 		} finally {
@@ -140,6 +141,10 @@ public final class MenuTest implements FabricClientGameTest {
 		Modules.ZOOM.factor.set(10.0);
 		context.clickScreenButton("Reset");
 		check(Modules.ZOOM.factor.get().equals(Modules.ZOOM.factor.defaultValue), "reset did nothing");
+		context.runOnClient(mc -> leaveWhileSliding());
+		settle(context);
+		click(context, "Zoom", InputConstants.MOUSE_BUTTON_RIGHT);
+		settle(context);
 		context.clickScreenButton("< Back");
 		settle(context);
 		click(context, "Block outline settings", InputConstants.MOUSE_BUTTON_LEFT);
@@ -162,15 +167,31 @@ public final class MenuTest implements FabricClientGameTest {
 		settle(context);
 	}
 
+	/** Going back with Escape lets go of a slider, or the mouse would go on changing it unseen. */
+	private static void leaveWhileSliding() {
+		Screen menu = Game.screen();
+		Button back = button("< Back");
+		double x = back.getX() - 10 + Math.min(menu.width - 16, 396) - 90;
+		double y = back.getY() + 23 + 8;
+		menu.mouseClicked(leftButton(x, y), false);
+		double held = Modules.ZOOM.factor.get();
+		check(held != Modules.ZOOM.factor.defaultValue, "clicking a slider did not move it");
+		menu.onClose();
+		menu.mouseDragged(leftButton(x + 20, y), 20, 0);
+		menu.mouseReleased(leftButton(x + 20, y));
+		check(Modules.ZOOM.factor.get() == held, "the mouse still moved a slider after leaving the settings");
+		Modules.ZOOM.factor.reset();
+	}
+
+	private static MouseButtonEvent leftButton(double x, double y) {
+		return new MouseButtonEvent(x * Game.uiScale(), y * Game.uiScale(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+	}
+
 	/** Both clicks in one go, because drawing 1440p without a graphics card takes too long between real ones. */
 	private static void doubleClick(ClientGameTestContext context, String label) {
 		context.runOnClient(mc -> {
 			Button b = button(label);
-			double x = (b.getX() + b.getWidth() / 2.0) * Game.uiScale();
-			double y = (b.getY() + b.getHeight() / 2.0) * Game.uiScale();
-			for (int i = 0; i < 2; i++) {
-				Game.screen().mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), i == 1);
-			}
+			for (int i = 0; i < 2; i++) Game.screen().mouseClicked(leftButton(b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0), i == 1);
 		});
 	}
 
@@ -271,14 +292,35 @@ public final class MenuTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
 		check(context.computeOnClient(mc -> Game.screen() == null), "Escape did not close the menu");
+		enterAfterComingBack(context);
 		// It can be a mouse button too.
 		bindMenu(context, InputConstants.getKey("key.mouse.4"));
-		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.getInput().holdKey(PneumonoClient.MENU_KEY);
 		context.waitForScreen(MenuScreen.class);
+		context.getInput().releaseKey(PneumonoClient.MENU_KEY);
+		context.getInput().typeChars("zoom");
+		context.waitTick();
+		check(exists(context, "Zoom") && !exists(context, "Fullbright"), "typing did not search after a mouse button opened the menu");
 		context.getInput().pressKey(PneumonoClient.MENU_KEY);
 		context.waitTick();
 		check(context.computeOnClient(mc -> Game.screen() == null), "a mouse button as the menu key did not close the menu");
 		bindMenu(context, PneumonoClient.MENU_KEY.getDefaultKey());
+	}
+
+	/** The game shuts an inventory there, but not its own settings. */
+	private static void inPortal(ClientGameTestContext context, TestSingleplayerContext world) {
+		// In creative mode, the portal would take the player away at once.
+		world.getServer().runCommand("gamemode survival @a");
+		world.getServer().runCommand("execute at @a run setblock ~ ~ ~ nether_portal");
+		context.waitTicks(5);
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitTicks(5);
+		boolean open = context.computeOnClient(mc -> Game.screen() instanceof MenuScreen);
+		world.getServer().runCommand("execute at @a run setblock ~ ~ ~ air");
+		context.waitTicks(5);
+		world.getServer().runCommand("gamemode creative @a");
+		check(open, "the menu does not stay open in a nether portal");
+		context.setScreen(() -> null);
 	}
 
 	/** It says how long it still takes, all the time that it runs. */
@@ -292,6 +334,24 @@ public final class MenuTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
 		check(context.computeOnClient(mc -> !Benchmark.running()), "Escape did not stop the benchmark");
+		context.setScreen(() -> null);
+	}
+
+	/** The other screen gets the release of the key that opened it. */
+	private static void enterAfterComingBack(ClientGameTestContext context) {
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("HUD");
+		context.runOnClient(mc -> Game.screen().setFocused(button("Move things")));
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitForScreen(HudEditorScreen.class);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitForScreen(MenuScreen.class);
+		boolean before = Modules.ZOOM.on();
+		context.getInput().typeChars("zoom");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitTick();
+		check(Modules.ZOOM.on() != before, "the first Enter after coming back from another screen did nothing");
+		Modules.ZOOM.enabled.set(before);
 		context.setScreen(() -> null);
 	}
 

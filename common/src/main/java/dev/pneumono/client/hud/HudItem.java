@@ -25,5 +25,17 @@ public abstract class HudItem extends HudModule {
 
 	public abstract int height();
 
+	/** The most this box usually takes up. Its place depends on that, so that nothing jumps while its content changes. */
+	public int fullWidth() {
+		return width();
+	}
+
+	public int fullHeight() {
+		return height();
+	}
+
+	/** How wide the box may get where it is now. Only boxes with text of any length need to care. */
+	public void limit(int width) {}
+
 	public abstract void draw(Draw draw);
 }

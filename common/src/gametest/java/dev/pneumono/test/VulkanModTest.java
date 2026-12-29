@@ -9,6 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 
 import javax.imageio.ImageIO;
@@ -16,10 +17,14 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntPredicate;
 
 /** Checks our fixes for VulkanMod, so it only runs next to it. */
@@ -30,8 +35,10 @@ public final class VulkanModTest implements FabricClientGameTest {
 		frameWhileResizing(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
+			terrainThreadHearsSignals(context);
 			closedMenu(context);
 			glowOutline(context, world);
+			pictureOfAnotherSize(context);
 			spectatorView(context, world);
 		}
 	}
@@ -94,6 +101,88 @@ public final class VulkanModTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * A terrain thread looks for work and then goes to sleep. It missed signals that came between the two. Then the game waited
+	 * forever for a thread that should stop. That is rare, so this sends both signals at exactly that moment.
+	 */
+	private static void terrainThreadHearsSignals(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			try {
+				Class<?> renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer");
+				Object threads = renderer.getMethod("getTaskDispatcher").invoke(renderer.getMethod("getInstance").invoke(null));
+				Class<?> taskType = Class.forName("net.vulkanmod.render.chunk.build.task.ChunkTask");
+				Object task = Arrays.stream(taskType.getMethods()).filter(m -> m.getName().equals("createSortTask")).findFirst().orElseThrow().invoke(null, null, null);
+				taskType.getMethod("cancel").invoke(task); // So it ends at once.
+				Call schedule = () -> threads.getClass().getMethod("schedule", taskType).invoke(threads, task);
+				Call stop = () -> threads.getClass().getMethod("stopThreads").invoke(threads);
+				Field work = field(threads.getClass(), "lowPriorityTasks");
+				Object before = work.get(threads);
+				stop.run();
+				EmptyMoment queue = new EmptyMoment();
+				work.set(threads, queue);
+
+				queue.whenEmpty = schedule;
+				threads.getClass().getMethod("createThreads", int.class).invoke(threads, 1);
+				boolean worked = soon(() -> queue.whenEmpty == null && queue.isEmpty());
+
+				Thread stopping = new Thread(() -> queue.run(stop), "Stops the terrain thread");
+				queue.whenEmpty = () -> {
+					stopping.start();
+					while (stopping.isAlive() && stopping.getState() != Thread.State.WAITING) Thread.sleep(1);
+				};
+				schedule.run();
+				boolean stopped = soon(() -> queue.whenEmpty == null && !stopping.isAlive());
+				if (!stopped) {
+					synchronized (threads) {
+						threads.notifyAll();
+					}
+					stopping.join(5000);
+				}
+				work.set(threads, before);
+				threads.getClass().getMethod("createThreads").invoke(threads);
+				if (queue.problem != null) throw queue.problem;
+				if (!worked) throw new AssertionError("a terrain thread went to sleep although there was work");
+				if (!stopped) throw new AssertionError("a terrain thread went to sleep although it should stop, and the game would wait for it forever");
+			} catch (Exception e) {
+				throw new AssertionError("VulkanMod changed inside, so check that the fix for its terrain threads is still needed and still works", e);
+			}
+		});
+	}
+
+	private static boolean soon(BooleanSupplier done) throws InterruptedException {
+		for (int i = 0; i < 300 && !done.getAsBoolean(); i++) Thread.sleep(10);
+		return done.getAsBoolean();
+	}
+
+	private interface Call {
+		void run() throws Exception;
+	}
+
+	/** Runs something in the moment in which a terrain thread has just found nothing to do. */
+	private static final class EmptyMoment extends ConcurrentLinkedQueue<Object> {
+		volatile Call whenEmpty;
+		volatile Exception problem;
+
+		@Override
+		public Object poll() {
+			Object task = super.poll();
+			Call now = whenEmpty;
+			if (task == null && now != null) {
+				run(now);
+				whenEmpty = null;
+			}
+			return task;
+		}
+
+		void run(Call call) {
+			try {
+				call.run();
+			} catch (Exception e) {
+				problem = e;
+			}
+		}
+	}
+
+	/**
 	 * Once a menu is closed, its blur may not remember any texture: after the window changed size, that texture is gone and the
 	 * next menu would crash the game. The crash itself comes only now and then, so this looks at the cause.
 	 */
@@ -105,6 +194,38 @@ public final class VulkanModTest implements FabricClientGameTest {
 			context.setScreen(() -> null);
 			context.waitTicks(ticks);
 			context.runOnClient(mc -> checkForgotten());
+		}
+	}
+
+	/**
+	 * In a minimized window VulkanMod's picture has another size than the game thinks. A screenshot was garbled then, and so was the
+	 * picture for the world list, which is only taken once. The desktop here can't minimize, so this makes only the window smaller.
+	 */
+	private static void pictureOfAnotherSize(ClientGameTestContext context) {
+		int width = context.computeOnClient(mc -> mc.getWindow().getWidth());
+		int height = context.computeOnClient(mc -> mc.getWindow().getHeight());
+		context.runOnClient(mc -> resize(mc.getWindow().handle(), width - 200, height - 100));
+		context.waitTicks(5);
+		BufferedImage image = read(context.takeScreenshot("vulkan-picture-of-another-size"));
+		if (image.getWidth() != width - 200 || image.getHeight() != height - 100) throw new AssertionError("the screenshot does not have the size of the picture: " + image.getWidth() + "x" + image.getHeight());
+		if (takesWorldPicture(context)) throw new AssertionError("the picture for the world list was taken in a minimized window");
+		context.runOnClient(mc -> resize(mc.getWindow().handle(), width, height));
+		context.waitTicks(5);
+		if (!takesWorldPicture(context)) throw new AssertionError("no picture for the world list");
+	}
+
+	private static boolean takesWorldPicture(ClientGameTestContext context) {
+		try {
+			Path file = Files.createTempDirectory("pneumono").resolve("icon.png");
+			context.runOnClient(mc -> {
+				Method take = GameRenderer.class.getDeclaredMethod("takeAutoScreenshot", Path.class);
+				take.setAccessible(true);
+				take.invoke(mc.gameRenderer, file);
+			});
+			context.waitTicks(10);
+			return Files.exists(file);
+		} catch (IOException | ReflectiveOperationException e) {
+			throw new AssertionError("could not take the picture for the world list", e);
 		}
 	}
 
@@ -125,9 +246,13 @@ public final class VulkanModTest implements FabricClientGameTest {
 	}
 
 	private static int count(Path screenshot, IntPredicate color) {
+		BufferedImage image = read(screenshot);
+		return (int) Arrays.stream(image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth())).filter(color).count();
+	}
+
+	private static BufferedImage read(Path screenshot) {
 		try {
-			BufferedImage image = ImageIO.read(screenshot.toFile());
-			return (int) Arrays.stream(image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth())).filter(color).count();
+			return ImageIO.read(screenshot.toFile());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
@@ -151,16 +276,12 @@ public final class VulkanModTest implements FabricClientGameTest {
 
 	/** Average of the middle of the picture, from 0 to 255. */
 	private static double middleBrightness(Path screenshot) {
-		try {
-			BufferedImage image = ImageIO.read(screenshot.toFile());
-			int w = image.getWidth() / 5;
-			int h = image.getHeight() / 5;
-			long sum = 0;
-			for (int rgb : image.getRGB(2 * w, 2 * h, w, h, null, 0, w)) sum += (rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255);
-			return sum / (3.0 * w * h);
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
+		BufferedImage image = read(screenshot);
+		int w = image.getWidth() / 5;
+		int h = image.getHeight() / 5;
+		long sum = 0;
+		for (int rgb : image.getRGB(2 * w, 2 * h, w, h, null, 0, w)) sum += (rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255);
+		return sum / (3.0 * w * h);
 	}
 
 	private static void checkForgotten() {

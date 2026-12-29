@@ -9,7 +9,14 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudPreset;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /** The HUD screens right after the game starts. Must run first: opening a world hides the crash this looks for. */
 public final class HudScreensTest implements FabricClientGameTest {
@@ -61,7 +68,38 @@ public final class HudScreensTest implements FabricClientGameTest {
 		context.clickScreenButton("Undo");
 		if (!HudPreset.of(Modules.HUD).equals(mine)) throw new AssertionError("undo did not bring back the player's own HUD");
 		context.setScreen(() -> null);
+		presetFromBeforeABox(context);
 		context.runOnClient(mc -> before.apply(Modules.HUD));
+	}
+
+	/** It shows the boxes it does not know as they are now, and it counts as used once it is. */
+	private static void presetFromBeforeABox(ClientGameTestContext context) {
+		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "clock", "food").apply(Modules.HUD));
+		Path file = FabricLoader.getInstance().getConfigDir().resolve("pneumono-presets.json");
+		try {
+			byte[] saved = Files.exists(file) ? Files.readAllBytes(file) : null;
+			HudPreset old = new HudPreset(HudPreset.defaults(Modules.HUD, "fps").boxes().stream().filter(b -> !b.id().equals("food")).toList());
+			Files.writeString(file, "{\"Old one\": \"" + old.code() + "\"}");
+			context.setScreen(() -> new HudPresetScreen(null));
+			double[] row = context.computeOnClient(mc -> {
+				double unit = mc.getWindow().getGuiScale() * Game.uiScale();
+				return new double[] {(Math.max(8, Game.screen().width / 2.0 - 200) + 20) * unit, (32 + 15 * (1 + HudPresetScreen.builtIn().size()) + 5) * unit};
+			});
+			context.getInput().setCursorPos(row[0], row[1]);
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			context.takeScreenshot("hud-presets-old-one");
+			context.clickScreenButton("Use this");
+			context.waitTick();
+			boolean used = context.computeOnClient(mc -> Game.screen().children().stream().noneMatch(c -> c instanceof Button b && b.active && b.getMessage().getString().equals("Use this")));
+			if (!used) throw new AssertionError("a preset from before a box existed never counts as used");
+			if (!Modules.FOOD.enabled.get() || !Modules.HUD.getFirst().on()) throw new AssertionError("the old preset changed a box it does not know, or not the one it does");
+			context.setScreen(() -> null);
+			if (saved == null) Files.delete(file);
+			else Files.write(file, saved);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static void typingSurvivesResize(ClientGameTestContext context) {

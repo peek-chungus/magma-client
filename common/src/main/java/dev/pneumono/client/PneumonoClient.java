@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
 import dev.pneumono.core.Config;
 import net.fabricmc.api.ClientModInitializer;
@@ -36,6 +37,7 @@ public final class PneumonoClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		SupportedFaces.stop(); // every mod has added its blocks by now
 		if (BASELINE) {
 			Modules.ALL.forEach(m -> m.enabled.set(false));
 			LOGGER.info("Baseline mode: every client feature is off");
@@ -58,12 +60,15 @@ public final class PneumonoClient implements ClientModInitializer {
 			EarlyWorld.tick();
 			Modules.SERVER_LOCK.tick(minecraft);
 			AutoTune.tick();
+			Modules.SHADERS.tick();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null) Game.setScreen(new MenuScreen(null));
 			}
 		});
+		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop(minecraft);
+			Modules.SHADERS.gameStops();
 			save();
 		});
 	}

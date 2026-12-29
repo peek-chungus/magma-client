@@ -2,17 +2,19 @@ package dev.pneumono.client;
 
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.CrosshairShape;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import net.minecraft.client.Minecraft;
 
+import java.util.List;
+
 /** Draws a crosshair of the player's own in place of the game's. All sizes are in real screen pixels. */
 public final class Crosshair extends Module {
-	public enum Shape { CROSS, T_SHAPE, CIRCLE, DOT }
+	/** The height and width the preview has in the menu. */
+	private static final int PREVIEW = 26;
 
-	private static final int OUTLINE = 0x000000;
-
-	public final Setting.Choice<Shape> shape = add(new Setting.Choice<>("shape", "Shape", Shape.CROSS));
+	public final Setting.Choice<CrosshairShape> shape = add(new Setting.Choice<>("shape", "Shape", CrosshairShape.CROSS));
 	public final Setting.Num size = add(new Setting.Num("size", "Size", 8, 1, 24, 1));
 	public final Setting.Num thickness = add(new Setting.Num("thickness", "Thickness", 2, 1, 8, 1));
 	public final Setting.Num gap = add(new Setting.Num("gap", "Gap in the middle", 4, 0, 16, 1));
@@ -22,6 +24,10 @@ public final class Crosshair extends Module {
 	public final Setting.Num green = add(new Setting.Num("green", "Green", 255, 0, 255, 5));
 	public final Setting.Num blue = add(new Setting.Num("blue", "Blue", 120, 0, 255, 5));
 	public final Setting.Num opacity = add(new Setting.Num("opacity", "Opacity (%)", 100, 10, 100, 5));
+
+	private List<CrosshairShape.Part> parts = List.of();
+	/** The settings the parts were made from. */
+	private int look = -1;
 
 	Crosshair() {
 		super("crosshair", "Crosshair", "Your own shape, size and color for the aiming cross", Category.VISUAL, false);
@@ -35,64 +41,39 @@ public final class Crosshair extends Module {
 		draw.pop();
 	}
 
-	/** Around a point of one of the client's screens, at the size it has in the game. */
+	/** Around a point of one of the client's screens, at the size it has in the game unless that is too big for its place. */
 	public void drawPreview(Draw draw, int x, int y) {
-		draw.push(x, y, 1F / (Minecraft.getInstance().getWindow().getGuiScale() * Game.uiScale()));
+		int reach = 1;
+		for (CrosshairShape.Part p : parts()) reach = Math.max(reach, Math.max(Math.max(-p.x1(), p.x2()), Math.max(-p.y1(), p.y2())));
+		float real = 1F / (Minecraft.getInstance().getWindow().getGuiScale() * Game.uiScale());
+		draw.push(x, y, Math.min(real, PREVIEW / 2F / reach));
 		draw(draw, 0, 0);
 		draw.pop();
 	}
 
 	private void draw(Draw draw, int x, int y) {
 		int alpha = (int) Math.round(opacity.get() * 2.55) << 24;
-		if (outline.get()) parts(draw, x, y, 1, alpha | OUTLINE);
-		parts(draw, x, y, 0, alpha | red.asInt() << 16 | green.asInt() << 8 | blue.asInt());
+		int color = alpha | red.asInt() << 16 | green.asInt() << 8 | blue.asInt();
+		for (CrosshairShape.Part p : parts()) draw.fill(x + p.x1(), y + p.y1(), x + p.x2(), y + p.y2(), p.outline() ? alpha : color);
 	}
 
-	/** Every part, made bigger by {@code grow} on each side. */
-	private void parts(Draw draw, int x, int y, int grow, int color) {
-		int t = thickness.asInt();
-		int left = x - t / 2;
-		int top = y - t / 2;
-		int near = gap.asInt();
-		int far = near + size.asInt();
-		switch (shape.get()) {
-			case CROSS, T_SHAPE -> {
-				if (shape.get() == Shape.CROSS) part(draw, left, top - far, left + t, top - near, grow, color);
-				part(draw, left, top + t + near, left + t, top + t + far, grow, color);
-				part(draw, left - far, top, left - near, top + t, grow, color);
-				part(draw, left + t + near, top, left + t + far, top + t, grow, color);
-			}
-			case CIRCLE -> ring(draw, x, y, far + grow, Math.max(0, far - t - grow), color);
-			case DOT -> {
-				int half = size.asInt() / 2;
-				part(draw, x - half, y - half, x - half + size.asInt(), y - half + size.asInt(), grow, color);
-			}
+	/** Worked out again only when a setting changed. */
+	private List<CrosshairShape.Part> parts() {
+		int now = shape.get().ordinal() << 20 | size.asInt() << 15 | thickness.asInt() << 10 | gap.asInt() << 5 | (dot.get() ? 2 : 0) | (outline.get() ? 1 : 0);
+		if (now != look) {
+			look = now;
+			parts = shape.get().parts(size.asInt(), thickness.asInt(), gap.asInt(), dot.get(), outline.get());
 		}
-		// Without a gap the arms meet, so the middle belongs to them.
-		boolean joined = near == 0 && (shape.get() == Shape.CROSS || shape.get() == Shape.T_SHAPE);
-		if (joined || dot.get() && shape.get() != Shape.DOT) part(draw, left, top, left + t, top + t, grow, color);
+		return parts;
 	}
 
-	private static void part(Draw draw, int x1, int y1, int x2, int y2, int grow, int color) {
-		draw.fill(x1 - grow, y1 - grow, x2 + grow, y2 + grow, color);
-	}
-
-	private static void ring(Draw draw, int x, int y, int outer, int inner, int color) {
-		for (int row = -outer; row < outer; row++) {
-			int far = halfWidth(outer, row);
-			int near = halfWidth(inner, row);
-			if (near == 0) {
-				draw.fill(x - far, y + row, x + far, y + row + 1, color);
-			} else {
-				draw.fill(x - far, y + row, x - near, y + row + 1, color);
-				draw.fill(x + near, y + row, x + far, y + row + 1, color);
-			}
-		}
-	}
-
-	/** Half the width of a circle in the row of pixels that starts this far below its middle. */
-	private static int halfWidth(int radius, int row) {
-		double y = row + 0.5;
-		return Math.abs(y) >= radius ? 0 : (int) Math.round(Math.sqrt(radius * radius - y * y));
+	/** The circle has no arms, so no gap. The dot is all middle. */
+	@Override
+	public List<Setting<?>> shownSettings() {
+		return switch (shape.get()) {
+			case CROSS, T_SHAPE -> settings();
+			case CIRCLE -> settings().stream().filter(s -> s != gap).toList();
+			case DOT -> settings().stream().filter(s -> s != gap && s != thickness && s != dot).toList();
+		};
 	}
 }
