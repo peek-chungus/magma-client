@@ -15,8 +15,8 @@ import java.util.function.BooleanSupplier;
 /** The test API allows one server at a time and moves it and the client along in step. This makes early worlds follow that. */
 @Mixin(value = EarlyWorld.class, remap = false)
 abstract class EarlyWorldMixin {
-	/** The test API opens this screen for its own servers too. */
-	@Inject(method = "opened", at = @At("HEAD"), cancellable = true)
+	/** The test API opens these screens for its own servers too. */
+	@Inject(method = {"prepare", "opened"}, at = @At("HEAD"), cancellable = true)
 	private static void pneumono$onlyWhenAsked(CallbackInfo info) {
 		if (!EarlyWorlds.allowed()) info.cancel();
 	}

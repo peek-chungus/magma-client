@@ -3,6 +3,7 @@ package dev.pneumono.client.platform;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.Lifecycle;
+import dev.pneumono.client.early.PreparedData;
 import dev.pneumono.client.mixin.PrimaryLevelDataAccess;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelDataAndDimensions;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.WorldData;
@@ -45,8 +47,7 @@ public final class GameData {
 	public record Source(List<String> enabled, List<String> disabled, FeatureFlagSet features, JsonElement dimensions) {
 		public static Source of(WorldCreationContext screen) {
 			WorldDataConfiguration packs = screen.dataConfiguration();
-			return new Source(List.copyOf(packs.dataPacks().getEnabled()), List.copyOf(packs.dataPacks().getDisabled()), packs.enabledFeatures(),
-					write(screen.selectedDimensions(), screen.worldgenLoadContext()));
+			return new Source(List.copyOf(packs.dataPacks().getEnabled()), List.copyOf(packs.dataPacks().getDisabled()), packs.enabledFeatures(), write(screen.selectedDimensions(), screen.worldgenLoadContext()));
 		}
 
 		private WorldDataConfiguration packs() {
@@ -73,19 +74,21 @@ public final class GameData {
 		this.dimensions = dimensions;
 	}
 
-	/** Loads the data packs and dimensions picked on the Create World screen. The render thread calls {@code ready} once the data is in use. */
-	public static CompletableFuture<GameData> load(Source source, PackRepository packs, Executor background, Executor renderThread, Consumer<GameData> ready) {
+	/** Loads the data packs and dimensions picked on the Create World screen, unless they were loaded before. The render thread calls {@code ready} once the data is in use. */
+	public static CompletableFuture<GameData> load(Source source, PackRepository packs, PreparedData prepared, Executor background, Executor renderThread, Consumer<GameData> ready) {
 		WorldLoader.InitConfig config = new WorldLoader.InitConfig(new WorldLoader.PackConfig(packs, source.packs(), false, false),
 				Commands.CommandSelection.INTEGRATED, LevelBasedPermissionSet.GAMEMASTER);
-		return WorldLoader.load(config, context -> {
+		WorldLoader.WorldDataSupplier<Dimensions> details = context -> {
 			WorldDimensions picked = WorldDimensions.CODEC.codec().parse(context.datapackWorldRegistries().createSerializationContext(JsonOps.INSTANCE), source.dimensions).getOrThrow();
 			WorldDimensions.Complete complete = picked.bake(context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM));
 			return new WorldLoader.DataLoadOutput<>(new Dimensions(source, picked, complete), complete.dimensionsRegistryAccess());
-		}, (resources, managers, registries, dimensions) -> {
+		};
+		WorldLoader.ResultFactory<Dimensions, GameData> result = (resources, managers, registries, dimensions) -> {
 			GameData data = new GameData(resources, managers, registries, dimensions);
 			ready.accept(data);
 			return data;
-		}, background, renderThread);
+		};
+		return PreparedData.finish(prepared, config, details, result, renderThread, () -> WorldLoader.load(config, details, result, background, renderThread));
 	}
 
 	/** Everything a server needs to make a world. */
@@ -118,11 +121,20 @@ public final class GameData {
 
 	/** Every item's properties and all block and item tags are shared by the whole game, and belong to the data that was loaded last. This makes it this data again. */
 	public void makeCurrent() {
-		managers.updateComponentsAndStaticRegistryTags();
+		makeCurrent(managers);
 	}
 
-	/** Makes it the Create World screen's data again. */
-	public static void makeCurrent(WorldCreationContext screen) {
-		screen.dataPackResources().updateComponentsAndStaticRegistryTags();
+	/** The overworld, Nether and End of a normal new world. */
+	public static WorldDimensions normalDimensions(WorldLoader.DataLoadContext data) {
+		return WorldPresets.createNormalWorldDimensions(data.datapackWorldRegistries());
+	}
+
+	/** The same data, but with the list of data packs of another world that uses the same ones. */
+	public static WorldLoader.DataLoadContext context(WorldLoader.DataLoadContext data, WorldDataConfiguration packs) {
+		return new WorldLoader.DataLoadContext(data.resources(), packs, data.datapackWorldRegistries(), data.datapackDimensions());
+	}
+
+	public static void makeCurrent(ReloadableServerResources managers) {
+		managers.updateComponentsAndStaticRegistryTags();
 	}
 }

@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.device.DeviceInfo;
 import dev.pneumono.core.tune.Hardware.GpuType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.gui.components.debug.DebugEntrySystemSpecs;
 
 /** What the game knows about the graphics card and screen, for auto-tune. */
 public final class Pc {
@@ -30,6 +31,11 @@ public final class Pc {
 
 	public static String graphicsApi() {
 		return device().backendName();
+	}
+
+	/** Asks the system the first time, which takes a while. */
+	public static String cpuName() {
+		return DebugEntrySystemSpecs.getCpuInfo();
 	}
 
 	/** Pixels on the screen the game is on, or 0 when unknown. */

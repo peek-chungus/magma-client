@@ -1,15 +1,24 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.network.chat.Component;
 
 import javax.imageio.ImageIO;
@@ -20,6 +29,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -37,12 +47,16 @@ public final class VulkanModTest implements FabricClientGameTest {
 			Chunks.waitFor(world);
 			terrainThreadHearsSignals(context);
 			closedMenu(context);
+			fullUploadBuffer(context);
+			improvedTransparency(context);
 			glowOutline(context, world);
 			bannersInOneColor(context, world);
 			waterUnderIce(context, world);
 			spectatorInsideBlock(context, world);
 			pictureOfAnotherSize(context);
 			spectatorView(context, world);
+			clouds(context, world);
+			pipelines(context, world);
 		}
 	}
 
@@ -67,6 +81,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 
 	/** Every size change built all drawing programs again and kept the old ones, a few megabytes each time. */
 	private static void keepsDrawingPrograms(ClientGameTestContext context) {
+		waitForPipelines(context);
 		int before = context.computeOnClient(mc -> drawingPrograms());
 		int width = context.computeOnClient(mc -> mc.getWindow().getWidth());
 		int height = context.computeOnClient(mc -> mc.getWindow().getHeight());
@@ -201,6 +216,37 @@ public final class VulkanModTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * A sharp texture pack fills VulkanMod's upload buffer. Then it starts a new list of commands in the middle of a frame, and the texture
+	 * sheets that came next were drawn without a pipeline, which crashed the game. This draws a sheet twice, and in between the buffer is full.
+	 */
+	private static void fullUploadBuffer(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			try {
+				Object buffer = Class.forName("net.vulkanmod.vulkan.Vulkan").getMethod("getStagingBuffer").invoke(null);
+				Class<?> type = Class.forName("net.vulkanmod.vulkan.memory.buffer.Buffer");
+				Method draw = TextureAtlas.class.getDeclaredMethod("uploadInitialContents");
+				draw.setAccessible(true);
+				Object sheet = mc.getTextureManager().getTexture(Sheets.CHEST_SHEET);
+				draw.invoke(sheet);
+				field(type, "usedBytes").set(buffer, type.getMethod("getBufferSize").invoke(buffer));
+				draw.invoke(sheet);
+				if ((long) type.getMethod("getUsedBytes").invoke(buffer) > 1 << 24) throw new AssertionError("the upload buffer was not emptied");
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("VulkanMod changed inside, so check that the fix for its upload buffer is still needed and still works", e);
+			}
+		});
+		context.waitTicks(3);
+	}
+
+	/** VulkanMod can't draw this, and the game crashed. It can be on when the settings come from another game folder. */
+	private static void improvedTransparency(ClientGameTestContext context) {
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(true));
+		context.waitTicks(10);
+		context.takeScreenshot("vulkan-improved-transparency");
+		context.runOnClient(mc -> mc.options.improvedTransparency().set(false));
+	}
+
+	/**
 	 * In a minimized window VulkanMod's picture has another size than the game thinks. A screenshot was garbled then, and so was the
 	 * picture for the world list, which is only taken once. The desktop here can't minimize, so this makes only the window smaller.
 	 */
@@ -323,6 +369,133 @@ public final class VulkanModTest implements FabricClientGameTest {
 			if (brightness < 20) throw new AssertionError("the view of a spectator in powder snow is black: " + brightness);
 		}
 		for (Module m : Modules.ALL) m.enabled.reset();
+	}
+
+	/**
+	 * Clouds that were made in the background, for a camera a few clouds away, have to look like the ones that VulkanMod makes for
+	 * the right place. Looks at them from below, from inside and from above. Nothing moves meanwhile, because time stands still.
+	 */
+	private static void clouds(ClientGameTestContext context, TestSingleplayerContext world) {
+		if (!(boolean) ours("KnownVersionOnly", "MATCHES")) throw new AssertionError("this is a new VulkanMod, so check that our fixes in mixin/vulkan are still right for it");
+		CloudStatus clouds = context.computeOnClient(mc -> mc.options.cloudStatus().get());
+		// Tests start without clouds. Players have them from the start, and after each reload we see to it that there is room for them.
+		context.runOnClient(mc -> {
+			mc.options.cloudStatus().set(CloudStatus.FANCY);
+			mc.reloadResourcePacks();
+		});
+		context.waitTick();
+		context.waitFor(mc -> !Game.loading() && Pipelines.done(), 1200);
+		Object room = roomForCorners();
+		for (Module m : Modules.ALL) m.enabled.set(false);
+		context.getInput().pressKey(InputConstants.KEY_F1);
+		world.getServer().runCommand("fill -4 106 -4 4 114 4 air");
+		world.getServer().runCommand("tick freeze");
+		int[][] views = {{150, -25}, {194, 5}, {230, 30}};
+		List<BufferedImage> normal = cloudPictures(context, world, views, "normal");
+		Modules.FEWER_FREEZES.enabled.set(true);
+		int before = (int) ours("VulkanClouds", "used");
+		List<BufferedImage> kept = cloudPictures(context, world, views, "kept");
+		int used = (int) ours("VulkanClouds", "used") - before;
+		if (used < views.length) throw new AssertionError("clouds from the background were used only " + used + " times");
+		double empty = differentPixels(normal.get(0), normal.get(normal.size() - 1));
+		if (empty < 0.05) throw new AssertionError("no clouds in the pictures");
+		for (int i = 0; i < normal.size(); i++) {
+			double different = differentPixels(normal.get(i), kept.get(i));
+			PneumonoClient.LOGGER.info("Cloud picture {}: {}% of it is different", i, String.format("%.3f", different * 100));
+			if (different > 0.002) throw new AssertionError("clouds from the background look different in picture " + i + ": " + different);
+		}
+		if (roomForCorners() != room) throw new AssertionError("VulkanMod had to make more room for these clouds, which stops the picture");
+		world.getServer().runCommand("tick unfreeze");
+		context.runOnClient(mc -> mc.options.cloudStatus().set(clouds));
+		context.getInput().pressKey(InputConstants.KEY_F1);
+		for (Module m : Modules.ALL) m.enabled.reset();
+	}
+
+	private static Object roomForCorners() {
+		try {
+			Object drawer = Class.forName("net.vulkanmod.vulkan.Renderer").getMethod("getDrawer").invoke(null);
+			Object list = drawer.getClass().getMethod("getQuadsIndexBuffer").invoke(drawer);
+			return list.getClass().getMethod("getIndexBuffer").invoke(list);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** Moves in steps of about three clouds, and then far away. The first picture at each height is of new clouds, the ones after that may not be. */
+	private static List<BufferedImage> cloudPictures(ClientGameTestContext context, TestSingleplayerContext world, int[][] views, String name) {
+		List<BufferedImage> pictures = new ArrayList<>();
+		for (int[] view : views) {
+			for (int step = 0; step < 5; step++) {
+				world.getServer().runCommand("tp @a " + (step < 4 ? step * 40 : 2000) + " " + view[0] + " " + step * 15 + " 30 " + view[1]);
+				context.waitTicks(10);
+				Chunks.waitFor(world);
+				context.waitTicks(20);
+				pictures.add(read(context.takeScreenshot("vulkan-clouds-" + view[0] + "-" + step + "-" + name)));
+			}
+		}
+		return pictures;
+	}
+
+	/** Once the title screen is up, no menu, item or new window size may make the game stop to make a pipeline. */
+	private static void pipelines(ClientGameTestContext context, TestSingleplayerContext world) {
+		waitForPipelines(context);
+		world.getServer().runCommand("gamemode survival @a");
+		context.waitTicks(20);
+		int before = (int) ours("VulkanPipelines", "stops");
+		world.getServer().runCommand("give @a diamond_sword[enchantments={sharpness:5}]");
+		world.getServer().runCommand("give @a diamond_chestplate[enchantments={protection:4}]");
+		world.getServer().runCommand("effect give @a poison");
+		context.waitTicks(20);
+		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+		context.waitTicks(5);
+		context.setScreen(() -> new PauseScreen(true));
+		context.waitTicks(5);
+		context.setScreen(() -> null);
+		int width = context.computeOnClient(mc -> mc.getWindow().getScreenWidth());
+		int height = context.computeOnClient(mc -> mc.getWindow().getScreenHeight());
+		context.getInput().resizeWindow(width + 60, height + 30);
+		context.waitTicks(10);
+		context.getInput().resizeWindow(width, height);
+		context.waitTicks(10);
+		int made = (int) ours("VulkanPipelines", "stops") - before;
+		if (made > 0) throw new AssertionError("the game stopped " + made + " times to make a pipeline");
+		// New resources mean new shaders, so everything has to be made again.
+		context.runOnClient(Minecraft::reloadResourcePacks);
+		context.waitTick();
+		context.waitFor(mc -> !Game.loading(), 1200);
+		waitForPipelines(context);
+		context.waitTicks(20);
+		context.takeScreenshot("vulkan-after-reload");
+	}
+
+	private static void waitForPipelines(ClientGameTestContext context) {
+		context.waitFor(mc -> (boolean) ours("VulkanPipelines", "done"), 1200);
+	}
+
+	/** Reads a field or calls a method of ours that only this version has. */
+	private static Object ours(String type, String name) {
+		try {
+			Class<?> found = Class.forName("dev.pneumono.client.vulkan." + type);
+			for (Field field : found.getFields()) {
+				if (field.getName().equals(name)) return field.get(null);
+			}
+			return found.getMethod(name).invoke(null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** The part of the picture, from 0 to 1, that anyone could see a difference in. */
+	private static double differentPixels(BufferedImage a, BufferedImage b) {
+		int different = 0;
+		for (int y = 0; y < a.getHeight(); y++) {
+			for (int x = 0; x < a.getWidth(); x++) {
+				int p = a.getRGB(x, y), q = b.getRGB(x, y);
+				int most = Math.max(Math.abs((p >> 16 & 255) - (q >> 16 & 255)), Math.max(Math.abs((p >> 8 & 255) - (q >> 8 & 255)), Math.abs((p & 255) - (q & 255))));
+				if (most > 6) different++;
+			}
+		}
+		return different / (double) (a.getWidth() * a.getHeight());
 	}
 
 	/** Average of the middle of the picture, from 0 to 255. */
