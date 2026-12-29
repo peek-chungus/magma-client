@@ -32,7 +32,8 @@ mod can run shader packs next to VulkanMod. So in the `1.21.11` pack VulkanMod i
 
 Every start sets the file back to no shaders, and closing the game with shaders on asks for them again. So after a crash the next start is
 without them. If a mod that the player added needs VulkanMod or refuses Sodium or Iris, the client says so and does not ask for shaders
-(`ModSwap`), because Fabric Loader would stop that start. If the game ever refuses to start because of the shader mods, delete the file.
+(`ModSwap`), because Fabric Loader would stop that start. The other way round, if an added mod needs Sodium, the game stays on Sodium after
+shaders are off. If the game ever refuses to start because of the shader mods, delete the file.
 
 | Pack | Without shaders | With shaders |
 |---|---|---|

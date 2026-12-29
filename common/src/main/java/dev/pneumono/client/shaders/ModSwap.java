@@ -3,6 +3,7 @@ package dev.pneumono.client.shaders;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.pneumono.core.OnDemandMod;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.Version;
@@ -26,6 +27,18 @@ import java.util.zip.ZipFile;
  */
 final class ModSwap {
 	private ModSwap() {}
+
+	/**
+	 * A player can add a mod that needs Sodium while shaders are on. Then the next start keeps the mods that came with shaders, also if
+	 * those are off by then. Returns the name of such a mod, or null if the start without shaders works.
+	 */
+	static String loadWithoutShaders(OnDemandMod nextStart) throws IOException {
+		FabricLoader loader = FabricLoader.getInstance();
+		boolean back = (loader.isModLoaded("iris") || loader.isModLoaded("beryl")) && !nextStart.jarsOtherwise().isEmpty();
+		String clash = back ? clash(nextStart.jarsOtherwise(), nextStart.jars()) : null;
+		nextStart.loadNext(clash != null);
+		return clash;
+	}
 
 	/** The name of a loaded mod that would stop the next start, or null. */
 	static String clash(List<Path> comingJars, List<Path> leavingJars) {

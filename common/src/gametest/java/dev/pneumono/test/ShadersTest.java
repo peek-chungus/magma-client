@@ -116,6 +116,7 @@ public final class ShadersTest implements FabricClientGameTest {
 			openMenu(context);
 			clickTile(context);
 			check(!Modules.SHADERS.on(), "the tile did not turn shaders off");
+			backToAnotherMod(context);
 			context.setScreen(() -> null);
 		} finally {
 			context.getInput().resizeWindow(width, height);
@@ -156,6 +157,31 @@ public final class ShadersTest implements FabricClientGameTest {
 			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.OTHERWISE), "the tile asks for a start that can't work");
 			Files.delete(jar);
 			Files.delete(jar.getParent());
+			Files.delete(list);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** What a start without shaders loads after one with them. A mod that the player added may need one that only comes with shaders. */
+	private static void backToAnotherMod(ClientGameTestContext context) {
+		Path game = FabricLoader.getInstance().getGameDir(), list = game.resolve(OnDemandMod.LIST);
+		Path other = game.resolve(OnDemandMod.OTHERWISE).resolve("renderer.jar"), needed = game.resolve(OnDemandMod.FOLDER).resolve("needed.jar");
+		try {
+			Files.createDirectories(other.getParent());
+			mod(other, "a-renderer");
+			context.runOnClient(mc -> Modules.SHADERS.gameStops());
+			check(Files.readString(list).equals(OnDemandMod.OTHERWISE), "the other mod does not come back after shaders");
+			// Our own mod needs Fabric API.
+			mod(needed, "fabric-api");
+			clickTile(context);
+			clickTile(context);
+			context.takeScreenshot("shaders-stays");
+			context.runOnClient(mc -> Modules.SHADERS.gameStops());
+			check(!Modules.SHADERS.on() && Files.readString(list).equals(OnDemandMod.FOLDER), "the next start can't work, because it lacks a mod that another one needs");
+			Files.delete(needed);
+			Files.delete(other);
+			Files.delete(other.getParent());
 			Files.delete(list);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
