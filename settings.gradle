@@ -13,4 +13,4 @@ pluginManagement {
 }
 
 rootProject.name = 'pneumono'
-include 'core', 'mc26', 'mc1.21.11'
+include 'core', 'mc26', 'mc1.21.11', 'updater'
