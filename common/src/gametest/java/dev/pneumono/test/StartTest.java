@@ -38,6 +38,7 @@ public final class StartTest implements FabricClientGameTest {
 			check(Integer.parseInt(m.group(2)) < 100, "many listed classes are gone, so make the lists again with tools/start_classes.py: " + result);
 		}
 		if ("again".equals(WorldLoadTest.START)) archive();
+		else firstOptions();
 		fullSpeed(context);
 		context.runOnClient(mc -> {
 			for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
@@ -49,6 +50,16 @@ public final class StartTest implements FabricClientGameTest {
 				}
 			}
 		});
+	}
+
+	/** What a new player gets. Only the file shows it, because the test framework puts back all options of the game before each test. */
+	private static void firstOptions() {
+		try {
+			String options = Files.readString(Path.of("options.txt"));
+			check(options.contains("enableVsync:true") && options.contains("maxFps:260"), "a new player's FPS limit holds back a fast monitor");
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	/** Windows is only asked for full speed while the game loads something, and loading the resource packs again brings the loading screen back. */
