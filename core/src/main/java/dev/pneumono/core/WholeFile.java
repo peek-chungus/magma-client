@@ -6,15 +6,19 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import java.util.zip.CRC32C;
 
 /** Files that are read and written in one piece. Whoever reads one finds the old or the new contents, never half of them. */
 public final class WholeFile {
+	private static final int MOST_TRIES = 10;
+
 	private WholeFile() {}
 
 	/**
@@ -57,11 +61,19 @@ public final class WholeFile {
 		}
 	}
 
+	/** Windows doesn't replace a file while another program has it open, like a virus scanner or a backup. Mostly that is over in a moment. */
 	private static void replace(Path file, Path fresh) throws IOException {
-		try {
-			Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-		} catch (AtomicMoveNotSupportedException e) {
-			Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
+		for (int tries = 1; ; tries++) {
+			try {
+				Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+				return;
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
+				return;
+			} catch (FileSystemException e) {
+				if (tries == MOST_TRIES) throw e;
+				LockSupport.parkNanos(20_000_000);
+			}
 		}
 	}
 
