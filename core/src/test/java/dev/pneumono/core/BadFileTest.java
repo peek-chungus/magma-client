@@ -107,6 +107,19 @@ class BadFileTest {
 		assertThrows(IOException.class, () -> new PresetStore(file).load());
 	}
 
+	/** Linux also replaces files that are open, so an empty folder stands for one that Windows doesn't replace yet. */
+	@Test void filesInUseAreReplacedAMomentLater(@TempDir Path dir) throws Exception {
+		Path file = Files.createDirectory(dir.resolve("a.json"));
+		Thread otherProgram = new Thread(() -> {
+			while (!Files.exists(dir.resolve("a.json.tmp"))) Thread.onSpinWait();
+			file.toFile().delete();
+		});
+		otherProgram.start();
+		WholeFile.save(file, "new");
+		otherProgram.join();
+		assertEquals("new", Files.readString(file));
+	}
+
 	@Test void presetsThisVersionCannotReadSurviveASave(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("p.json");
 		HudPreset preset = HudPreset.of(List.of(new Box("fps")));
