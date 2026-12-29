@@ -23,7 +23,7 @@ abstract class ItemFaceMixin implements ItemFaces.Quad {
 	@Override
 	public ItemFaces.Face pneumono$face() {
 		if (pneumono$face == null) pneumono$face = new ItemFaces.Face(position0, position1, position2, position3,
-				new long[] {turned(packedUV0), turned(packedUV1), turned(packedUV2), turned(packedUV3)}, direction, tintIndex, lightEmission, sprite.contents().isAnimated());
+				new long[] {turned(packedUV0), turned(packedUV1), turned(packedUV2), turned(packedUV3)}, sprite, direction, tintIndex, lightEmission);
 		return pneumono$face;
 	}
 

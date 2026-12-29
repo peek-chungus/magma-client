@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3f;
@@ -42,7 +43,7 @@ public final class ItemFaces {
 		private final int side;
 		private final Vector3f light;
 
-		public Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, long[] picture, Direction direction, int tint, int glow, boolean moves) {
+		public Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, long[] spots, TextureAtlasSprite picture, Direction direction, int tint, int glow) {
 			ax = a.x();
 			ay = a.y();
 			az = a.z();
@@ -55,13 +56,13 @@ public final class ItemFaces {
 			dx = d.x();
 			dy = d.y();
 			dz = d.z();
-			this.a = picture[0];
-			this.b = picture[1];
-			this.c = picture[2];
-			this.d = picture[3];
+			this.a = spots[0];
+			this.b = spots[1];
+			this.c = spots[2];
+			this.d = spots[3];
 			this.tint = tint;
 			this.glow = glow;
-			this.moves = moves && SODIUM;
+			moves = SODIUM && picture != null && picture.contents().isAnimated();
 			Vector3f normal = normal(a, b, c);
 			nx = normal.x;
 			ny = normal.y;
