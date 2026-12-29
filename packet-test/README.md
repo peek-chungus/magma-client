@@ -46,13 +46,18 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
   player moves and gets hit. From the hits, the comparison works out how late the game shows others. An anticheat on the
   server checks every hit too. With `--break late-targets` the game sees others half a second too late, and both must
   complain.
+- `--foe` lets a second player join, who runs normal Minecraft on the cores of the other slot, and adds 12 fights between the
+  two: trading hits, moving sideways, jumping, clicking fast, chasing and fleeing, pushing each other, shields and arrows.
 - `--zoom` adds looking around while zoomed, which turns the camera in smaller steps than the normal game does.
-- `--ping 50` makes the server seem 50 ms away.
+- `--ping 50` makes the server seem 50 ms away. `--ping 80 --bad-connection` makes that 80 to 160 ms by chance, and lets nothing
+  through for up to 0.8 seconds every few seconds.
 - `--unfocused` adds 30 seconds with the window in the background, while the server drops the player from 6 blocks up every
   5 seconds.
 - `--fps 15` limits the frame rate, and `--freeze 200` stops the game that many milliseconds while walking.
 - `--only idle` tests just joining, in about 40 seconds. The game joins as soon as it has started. `--wait 12` gives it 12
   seconds to settle first, as with a player who picks a server from the menu.
+- `--again` starts the game, closes it and plays in its second start. Our client then uses the changed classes that it kept
+  when the first one ended.
 - `LP_NO_RAST=1` in front of the command and `--fps 260` leave the picture empty. Without a graphics card, the game then
   makes about 100 frames a second instead of 36.
 - `--slot 1` lets a second run go in parallel on its own pair of cores.
@@ -61,8 +66,21 @@ To test a whole pack, give `--mod` our jar and the pack's other mods. A run with
 normal Minecraft with nothing but Fabric. Add it to the normal ones, because every Fabric client tells servers what it is
 while joining.
 
-GitHub makes this comparison for both versions, with the mods of the packs, on `main` and on every pull request that changes
-the client. That is the "packets" check. The anticheat is left to runs by hand, for the reasons below.
+GitHub makes this comparison for both versions, with the mods of the packs and in the second start of our client, on `main` and
+on every pull request that changes the client. That is the "packets" check. The anticheat is left to runs by hand, for the
+reasons below.
+
+## Before a version goes out
+
+Play the pack's exact files with the anticheat on the server. This takes about 15 minutes for each version of the game, and as
+long again for normal Minecraft with the same options.
+
+```
+ours() { run --server LAB/grim-26.4.1.json --launch LAB/launch-ours-26.4.1.json --again "$@"; }
+ours --out LAB/ours-1.jsonl --more --pack --duel
+ours --out LAB/ours-2.jsonl --rare --mobs
+ours --out LAB/ours-3.jsonl --only idle --foe
+```
 
 ## What is compared
 
@@ -113,6 +131,6 @@ Minecraft too.
 
 ## Not covered
 
-Fights between two real players, a bad connection, high frame rates on a real graphics card, server plugins, and other
-anticheats. One of those, Intave 15, was tried by hand on a Paper server with its default settings, once with each version.
-It found nothing in the client that it does not also find in normal Minecraft.
+High frame rates on a real graphics card, server plugins, and other anticheats. One of those, Intave 15, was tried by hand on
+a Paper server with its default settings, once with each version. It found nothing in the client that it does not also find
+in normal Minecraft.

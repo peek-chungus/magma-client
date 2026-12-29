@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
  */
 public final class LowLatency extends Module {
 	LowLatency() {
-		super("low_latency", "Less input delay", "Reads the mouse right before drawing and keeps fewer finished frames waiting", Category.PERFORMANCE, true);
+		super("low_latency", "Less input delay", "Reads the mouse right before drawing" + (FrameQueue.BY_DEFAULT ? " and keeps fewer finished frames waiting" : ""), Category.PERFORMANCE, true);
 		if (FrameQueue.AVAILABLE) add(FrameQueue.SETTING);
 	}
 

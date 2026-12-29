@@ -27,14 +27,14 @@ class LooksTest {
 	@Test void codeRoundTripsThroughAnotherClient() {
 		HudModule a = box("fps");
 		a.enabled.set(true);
-		a.position.moveTo(900, 300, 1000, 600, 50, 20, 2);
+		a.position.moveTo(900, 300, 1000, 600, 50, 20, 2, 2);
 		a.scale.set(1.35);
 		a.background.set(false);
 		HudModule b = box("fps");
 		HudPreset.parse("  " + HudPreset.of(List.of(a)).code() + "\n").apply(List.of(b));
 		assertTrue(b.on());
-		assertEquals(a.position.x(1000, 50), b.position.x(1000, 50));
-		assertEquals(a.position.y(600, 20), b.position.y(600, 20));
+		assertEquals(a.position.x(1000, 50, 50), b.position.x(1000, 50, 50));
+		assertEquals(a.position.y(600, 20, 20), b.position.y(600, 20, 20));
 		assertEquals(1.35, b.scale.get(), 1e-9);
 		assertFalse(b.background.get());
 	}

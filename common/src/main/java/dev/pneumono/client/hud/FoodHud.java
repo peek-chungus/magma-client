@@ -22,20 +22,28 @@ public final class FoodHud extends TextHud {
 
 	/** The real value in a world that runs on this computer. Written by the server thread. */
 	private static volatile float hosted = Float.NaN;
+	/** The food in the hand comes and goes, and that must not move the saturation. So it goes where the box grows. */
+	private boolean foodFirst;
 
 	public FoodHud() {
 		super("food", "Food", "Your saturation (hidden hunger, used up first) and what held food gives. It says \"up to\" where the server rarely sends it", false,
-				Anchor.CENTER, Anchor.END, -210, -4, List.of("Saturation 5", "+8 food, +12.8 sat."), "Saturation up to 12.8", FoodHud::lines);
+				Anchor.CENTER, Anchor.END, -210, -4, List.of("+8 food, +12.8 sat.", "Saturation 5"), "Saturation up to 12.8", null);
 	}
 
-	private static List<String> lines(Minecraft mc) {
+	@Override
+	public void placed(int room, boolean growsUp) {
+		foodFirst = growsUp;
+	}
+
+	@Override
+	List<String> content(Minecraft mc) {
 		if (mc.player == null || !mc.gameMode.canHurtPlayer()) return List.of();
 		FoodProperties held = food(mc.player.getMainHandItem());
 		if (held == null) held = food(mc.player.getOffhandItem());
 		List<String> lines = new ArrayList<>();
 		String now = saturation(mc);
 		if (now != null) lines.add(now);
-		if (held != null) lines.add("+" + held.nutrition() + " food, +" + number(held.saturation()) + " sat.");
+		if (held != null) lines.add(foodFirst ? 0 : lines.size(), "+" + held.nutrition() + " food, +" + number(held.saturation()) + " sat.");
 		return lines;
 	}
 
@@ -65,8 +73,9 @@ public final class FoodHud extends TextHud {
 		if (food != null) lines.add(Component.literal("+" + food.nutrition() + " food, +" + number(food.saturation()) + " saturation").withColor(0xFFB36B));
 	}
 
+	/** What eating it gives, or null. A server can make an item with a food value that can't be eaten. */
 	private static FoodProperties food(ItemStack stack) {
-		return stack.get(DataComponents.FOOD);
+		return stack.has(DataComponents.CONSUMABLE) ? stack.get(DataComponents.FOOD) : null;
 	}
 
 	private static String number(float value) {

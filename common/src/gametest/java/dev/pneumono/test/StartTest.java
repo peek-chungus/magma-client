@@ -11,6 +11,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,6 +33,7 @@ public final class StartTest implements FabricClientGameTest {
 			check(m.matches() && Integer.parseInt(m.group(1)) > 3000, "hardly any classes were loaded ahead of time, so the list is out of date: " + result);
 			check(Integer.parseInt(m.group(2)) < 100, "many listed classes are gone, so make the lists again with tools/start_classes.py: " + result);
 		}
+		if ("again".equals(WorldLoadTest.START)) archive();
 		context.runOnClient(mc -> {
 			for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
 				for (Direction side : Direction.values()) {
@@ -39,6 +44,22 @@ public final class StartTest implements FabricClientGameTest {
 				}
 			}
 		});
+	}
+
+	/** The first start had Java make an archive of all classes. This one has to get the game's classes from it. */
+	private static void archive() {
+		int all = 0, archived = 0;
+		try {
+			for (String line : Files.readAllLines(Path.of("class-load.txt"))) {
+				if (!line.startsWith("net.minecraft.") || line.contains("/0x")) continue;
+				all++;
+				if (line.contains("source: shared objects file")) archived++;
+			}
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		PneumonoClient.LOGGER.info("Start: Java had {} of {} classes of the game in its archive", archived, all);
+		check(all > 5000 && archived > all * 0.95, "Java took only " + archived + " of " + all + " classes from its archive");
 	}
 
 	private static void check(boolean ok, String problem) {

@@ -20,6 +20,11 @@ public abstract class HudItem extends HudModule {
 	/** Refreshes what the box shows. In the editor, boxes with nothing to show use sample content. */
 	public abstract void prepare(boolean editing);
 
+	/** Whether the box can have something to show in this world. One that can't leaves its place to the others. */
+	public boolean possible() {
+		return true;
+	}
+
 	/** Zero hides the box. */
 	public abstract int width();
 
@@ -34,8 +39,11 @@ public abstract class HudItem extends HudModule {
 		return height();
 	}
 
-	/** How wide the box may get where it is now. Only boxes with text of any length need to care. */
-	public void limit(int width) {}
+	/**
+	 * Says how wide the box may get where it is now, and whether its lower edge stays when it shows more. What comes and goes
+	 * then belongs at the top, so that the rest does not move. Most boxes need neither.
+	 */
+	public void placed(int room, boolean growsUp) {}
 
 	public abstract void draw(Draw draw);
 }

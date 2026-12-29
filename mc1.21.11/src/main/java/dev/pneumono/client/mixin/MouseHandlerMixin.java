@@ -28,7 +28,7 @@ abstract class MouseHandlerMixin {
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void pneumono$scrollZoom(long handle, double x, double y, CallbackInfo info) {
-		if (handle == minecraft.getWindow().handle() && ZoomState.scroll(y)) info.cancel();
+		if (handle == minecraft.getWindow().handle() && ZoomState.scroll(x, y)) info.cancel();
 	}
 
 	@WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))

@@ -5,8 +5,9 @@ import java.util.function.BooleanSupplier;
 import dev.pneumono.client.Modules;
 
 /**
- * BadOptimizations works out the light only when something changed that it knows about, and asks the class named in
- * fabric.mod.json about the rest. It makes one of these long before the game starts, so nothing may load until it asks.
+ * Whether Fullbright changed since the last time it was asked. BadOptimizations works out the light only when something
+ * changed that it knows about, and asks the class named in fabric.mod.json about the rest. It makes one of these long before
+ * the game starts, so nothing may load until it asks.
  */
 public final class FullbrightChanged implements BooleanSupplier {
 	private double last;
