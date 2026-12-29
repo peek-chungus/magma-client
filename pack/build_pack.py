@@ -47,12 +47,13 @@ UPDATER = {
 
 # Java options for Prism, which ignores the ones Mojang recommends. ZGC cleans up memory without stopping the game.
 # 26.4.1 gets the ones from Mojang's version file. How much memory to use is left to Prism, which looks at the computer.
+# After a minute without use, memory goes back to the computer. Java's own choice is five minutes.
 # With the ones for both versions, Java opens its class archive, if the last game made one. See ClassArchive.java.
 JAVA_ARCHIVE = ("-XX:+IgnoreUnrecognizedVMOptions -XX:SharedArchiveFile=.pneumono/classes.jsa -XX:+UnlockDiagnosticVMOptions "
                 "-XX:ArchiveRelocationMode=0 -Xlog:cds=off")
 JAVA_OPTIONS = {
-    "26.4.1": "-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication",
-    "1.21.11": "-XX:+UseZGC -XX:+ZGenerational",
+    "26.4.1": "-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:ZUncommitDelay=60",
+    "1.21.11": "-XX:+UseZGC -XX:+ZGenerational -XX:ZUncommitDelay=60",
 }
 
 # Mods in the "shader-mod" folder wait there. Fabric Loader loads them only if this file names the folder, and the client

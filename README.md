@@ -26,6 +26,8 @@ claims here until they have been measured against normal Minecraft.
 - Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade. It also asks Windows for full speed while the game loads, because behind another window Windows may move it to slow cores.
   With the Prism files, a small program sometimes works on for about ten seconds after you close the game: the first time, and
   after updates. It gets the game's code ready for the next start, in a file of about 150 MB in the game's folder
+- Less memory: with the Java options of the Prism files, Java fills up nearly all the memory the launcher allows, no matter how little the
+  game needs. The client tells it all the time how much is enough, so more is left for your browser and other programs
 - Faster world loading: while you are still in the menus, the game loads what your worlds need and already makes the next new one.
   In your own worlds it also loads the land at the other end of a Nether portal while you stand in it, and at your spawn point
   while you look at "You died!" New land around you is there sooner too, because more of it is made at the same time, by more of
@@ -62,8 +64,8 @@ tile opens the list of shader packs, and you can get more of them in Prism: sele
 The first time you enter a world, the Nether or the End, Iris needs a moment to prepare the shaders, and the game stands still for that.
 
 If you use the Modrinth App, download the `.mrpack` file and open it there. That one does not update itself, and it
-cannot set Java options. For fewer stutters, add these in the app's Java arguments for that game: `-XX:+UseZGC` on 26.4.1, or
-`-XX:+UseZGC -XX:+ZGenerational` on 1.21.11. It also comes without shaders. For `26.4.1` and
+cannot set Java options. For fewer stutters, add these in the app's Java arguments for that game: `-XX:+UseZGC -XX:ZUncommitDelay=60`
+on 26.4.1, or `-XX:+UseZGC -XX:+ZGenerational -XX:ZUncommitDelay=60` on 1.21.11. It also comes without shaders. For `26.4.1` and
 `1.21.11-sodium` you can add the Iris mod in the app.
 
 ### Why you can trust it

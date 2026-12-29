@@ -43,6 +43,9 @@ final class Icons {
 			Map.entry("crowds", icon("Servers",
 					".............", "...###.......", "..#####.+++..", "..#####+++++.", "..#####+++++.", "...###..+++..", ".............",
 					"..#####.++++.", ".#######+++++", ".#######+++++", ".#######+++++", ".#######+++++", ".............")),
+			Map.entry("less_memory", icon("Memory",
+					".............", "..#..#..#..#.", "..#..#..#..#.", ".###########.", ".#.........#.", ".#.++......#.", ".#.++......#.",
+					".#.++......#.", ".#.........#.", ".###########.", "..#..#..#..#.", "..#..#..#..#.", ".............")),
 			Map.entry("fast_drawing", icon("Fast draw",
 					".............", "......#......", "....##.##....", "..##.....##..", ".#.........#.", ".###.....###.", ".#..##.##..+.",
 					".#....#....+.", ".#....#....+.", ".#....#....+.", "..##..#..++..", "....###++....", ".............")),
@@ -130,6 +133,7 @@ final class Icons {
 
 	/** Other words players use for a feature, for the search. */
 	private static final Map<String, String> WORDS = Map.ofEntries(
+			Map.entry("less_memory", "ram gb gigabyte java"),
 			Map.entry("crowds", "crowd lobby hypixel multiplayer fps lag"),
 			Map.entry("motion_blur", "smooth camera shader"),
 			Map.entry("fog", "mist haze render distance"),

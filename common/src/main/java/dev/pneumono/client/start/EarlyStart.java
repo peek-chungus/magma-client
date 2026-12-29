@@ -40,6 +40,7 @@ public final class EarlyStart implements PreLaunchEntrypoint {
 		// -Dpneumono.startAhead=false leaves the game's own start alone, and a number sets how many threads load classes.
 		quick = !"false".equals(System.getProperty("pneumono.startAhead")) && !Boolean.getBoolean("pneumono.baseline")
 				&& !Config.turnedOff(FabricLoader.getInstance().getConfigDir().resolve("pneumono.json"), "quick_start");
+		MemoryKeeper.set(!Boolean.getBoolean("pneumono.baseline") && !Config.turnedOff(FabricLoader.getInstance().getConfigDir().resolve("pneumono.json"), "less_memory"));
 		if (quick && !"false".equals(System.getProperty("pneumono.keepClasses"))) KeptClasses.install();
 	}
 

@@ -18,7 +18,8 @@ import java.util.Locale;
 public final class Benchmark {
 	private static final long WARM_UP = 5_000_000_000L;
 	private static final long LENGTH = 30_000_000_000L;
-	private static final FrameStats STATS = new FrameStats(200_000);
+	/** Takes 3 MB, so only from the first benchmark on. */
+	private static FrameStats stats;
 	private static boolean running;
 	private static long start;
 	private static float startYaw;
@@ -36,7 +37,7 @@ public final class Benchmark {
 	public static String start(Minecraft minecraft) {
 		if (running) return "A benchmark is already running";
 		if (minecraft.player == null || !minecraft.hasSingleplayerServer()) return "The benchmark only runs in singleplayer";
-		STATS.clear();
+		stats = new FrameStats(200_000);
 		oldLimit = minecraft.options.framerateLimit().get();
 		oldVsync = minecraft.options.enableVsync().get();
 		minecraft.options.framerateLimit().set(260);
@@ -54,7 +55,7 @@ public final class Benchmark {
 		if (minecraft.player == null || Game.screen() != null) return;
 		long elapsed = now - start;
 		yaw = startYaw + (float) (elapsed / 1e9 * 36);
-		if (elapsed > WARM_UP) STATS.record(frame);
+		if (elapsed > WARM_UP) stats.record(frame);
 	}
 
 	/** Where the camera looks instead of where the player looks. The player never turns, so nothing has to be turned back. */
@@ -80,7 +81,7 @@ public final class Benchmark {
 			say("Benchmark stopped early, so nothing was saved");
 			return;
 		}
-		FrameStats.Summary result = STATS.summarize();
+		FrameStats.Summary result = stats.summarize();
 		say(String.format(Locale.ROOT, "Benchmark: %.0f FPS average, %.0f FPS 1%% low, slowest frame %.1f ms",
 				result.averageFps(), result.onePercentLow(), result.worstFrameMs()));
 		try {

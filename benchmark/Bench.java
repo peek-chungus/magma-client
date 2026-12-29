@@ -33,7 +33,7 @@ public class Bench {
 	static final List<String> OLD_LAUNCHER_JVM = List.of("-Xmx2G", "-XX:+UnlockExperimentalVMOptions", "-XX:+UseG1GC",
 			"-XX:G1NewSizePercent=20", "-XX:G1ReservePercent=20", "-XX:MaxGCPauseMillis=50", "-XX:G1HeapRegionSize=32M");
 	/** What our 1.21.11 packs use instead, from JAVA_OPTIONS in pack/build_pack.py, with the same memory limit. On 26.4.1 they use the launcher's. */
-	static final List<String> PACK_JVM = List.of("-Xmx2G", "-XX:+UseZGC", "-XX:+ZGenerational");
+	static final List<String> PACK_JVM = List.of("-Xmx2G", "-XX:+UseZGC", "-XX:+ZGenerational", "-XX:ZUncommitDelay=60");
 	static final List<Version> VERSIONS = List.of(
 			new Version("26.4.1", "mc26", null,
 					new Pinned(MODRINTH + "AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
