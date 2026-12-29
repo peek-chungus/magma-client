@@ -14,8 +14,10 @@ import java.util.Map;
 
 @Mixin(ShaderManager.class)
 abstract class PackShadersMixin {
-	/** The game does this in the background. It is "loadConfigs" in 26.4.1, and "prepare" in 1.21.11. */
-	@ModifyExpressionValue(method = {"loadConfigs", "prepare"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/ResourceManager;listResources(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;"))
+	/** The game does this in the background. The first names are the ones in 26.4.1, the second ones those in 1.21.11. */
+	@ModifyExpressionValue(method = {"loadConfigs", "prepare"}, at = {
+			@At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/ResourceManager;listResources(Ljava/lang/String;Lnet/minecraft/server/packs/resources/ResourceManager$Selector;)Ljava/util/Map;"),
+			@At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/ResourceManager;listResources(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;")})
 	private static Map<Identifier, Resource> pneumono$found(Map<Identifier, Resource> shaders) {
 		PackShaders.found(shaders);
 		return shaders;

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.pneumono.client.Corners;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import java.util.ArrayList;
@@ -31,6 +32,8 @@ public final class Caught implements AutoCloseable {
 				if (mesh == null) return;
 				byte[] bytes = new byte[mesh.vertexBuffer().remaining()];
 				mesh.vertexBuffer().get(bytes);
+				// The last byte of a corner means nothing. The game leaves in it what was there before.
+				if (type.format().getVertexSize() == Corners.WHOLE) for (int i = Corners.WHOLE - 1; i < bytes.length; i += Corners.WHOLE) bytes[i] = 0;
 				all.put(type, bytes);
 			}
 		});

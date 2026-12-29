@@ -94,12 +94,12 @@ final class AllItems {
 		}
 	}
 
-	/** Not every mod keeps the direction at its full length, so that can be one step of 127 off. The byte after it means nothing. */
+	/** Not every mod keeps the direction at its full length, so that can be one step of 127 off. */
 	private static void same(String name, byte[] normal, byte[] ours, int corner) {
 		boolean same = normal.length == ours.length;
 		for (int i = 0; same && i < normal.length; i++) {
 			int at = corner == Corners.WHOLE ? i % corner : 0;
-			same = at == 35 || Math.abs(normal[i] - ours[i]) <= (at < 32 ? 0 : 1);
+			same = Math.abs(normal[i] - ours[i]) <= (at < 32 ? 0 : 1);
 			if (!same) name += ", face " + i / corner / 4 + ", corner " + i / corner % 4 + ", byte " + i % corner + ": " + normal[i] + " became " + ours[i];
 		}
 		if (!same) throw new AssertionError("not the same numbers: " + name + ", " + normal.length + " and " + ours.length + " bytes");
