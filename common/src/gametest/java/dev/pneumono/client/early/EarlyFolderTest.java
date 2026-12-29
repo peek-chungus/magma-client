@@ -37,10 +37,23 @@ public final class EarlyFolderTest implements FabricClientGameTest {
 			for (String name : List.of("1-empty-note.txt", "2-zeros.txt")) {
 				if (Files.deleteIfExists(Path.of(name).toAbsolutePath())) problems.add(name + " was moved into the game's folder");
 			}
+			context.runOnClient(minecraft -> diskIsFull(early, real));
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** The note only matters after a crash. When it can't be written, the player still gets the world. */
+	private void diskIsFull(Path early, Path real) throws IOException {
+		EarlyFolder folder = EarlyFolder.create(early);
+		Files.createDirectory(folder.path().resolve("belongs-to.txt"));
+		try {
+			folder.moveTo(real);
+		} catch (Exception e) {
+			problems.add("the game would crash because of a note that can't be written: " + e);
+		}
+		folder.close();
 	}
 
 	/** The world of an early server that is gone, with a file that a mod wrote into it. */

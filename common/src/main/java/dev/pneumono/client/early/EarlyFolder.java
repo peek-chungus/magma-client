@@ -74,8 +74,13 @@ public final class EarlyFolder {
 	}
 
 	/** Points everything at the world's real folder. Runs on the server thread. */
-	void moveTo(Path real) throws IOException {
-		Files.writeString(folder.resolve(BELONGS_TO), real.toAbsolutePath().toString());
+	void moveTo(Path real) {
+		try {
+			Files.writeString(folder.resolve(BELONGS_TO), real.toAbsolutePath().toString());
+		} catch (IOException e) {
+			// That is only for after a crash. With a full disk, the game goes on as well.
+			PneumonoClient.LOGGER.warn("Could not write down that {} is the world's folder now", real, e);
+		}
 		movedTo = real;
 		for (KeepsWorldFolder keeper : keepers) keeper.pneumono$worldMoved(path -> real.resolve(world.relativize(path)));
 	}
