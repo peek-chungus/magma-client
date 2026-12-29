@@ -22,17 +22,20 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Consumer;
 
 /** Draws every item in the game in the normal way and in ours. Every number must be the same, and what is left out must point away from the eye. */
 final class AllItems {
 	private static final int FACE = 4 * Corners.WHOLE;
+	/** Counted by {@link #compare}. */
+	static int faces, left, slow;
 
 	private AllItems() {}
 
 	static void check(Minecraft mc) {
 		Random random = new Random(7);
 		ItemStackRenderState item = new ItemStackRenderState();
-		int faces = 0, left = 0, slow = 0;
+		faces = left = slow = 0;
 		long start = System.nanoTime();
 		for (Item kind : BuiltInRegistries.ITEM) {
 			ItemStack stack = new ItemStack(kind);
@@ -42,25 +45,7 @@ final class AllItems {
 				if (!equal(size(mc, item, stack, where, false), size(mc, item, stack, where, true))) throw new AssertionError(name + " has another size at first");
 				if (!equal(size(mc, item, stack, where, false), size(mc, item, stack, where, true))) throw new AssertionError(name + " has another size later");
 				if (random.nextInt(3) > 0) continue;
-				for (Parts part : Parts.of(item, pose(random), random.nextInt(16) << 4 | random.nextInt(16) << 20, random)) {
-					Map<RenderType, byte[]> normal = draw(part, false, false);
-					int before = Work.faces;
-					Map<RenderType, byte[]> all = draw(part, true, false), seen = draw(part, true, true);
-					slow += Work.faces - before;
-					if (!normal.keySet().equals(all.keySet())) throw new AssertionError(name + " is drawn as " + all.keySet() + ", not " + normal.keySet());
-					for (RenderType type : normal.keySet()) {
-						byte[] whole = all.get(type), some = seen.getOrDefault(type, new byte[0]);
-						same(name, normal.get(type), whole, type.format().getVertexSize());
-						if (type.format().getVertexSize() == Corners.GLINT) {
-							// The faces of a glint can't be told apart, but there have to be as many as the item has.
-							if (seen.values().stream().noneMatch(other -> other != some && other.length / Corners.WHOLE == some.length / Corners.GLINT)) throw new AssertionError(name + " and its glint have different faces");
-							continue;
-						}
-						if (type.format().getVertexSize() == Corners.WHOLE && !Arrays.equals(whole, some)) pointAway(name, whole, some);
-						faces += whole.length / FACE;
-						left += (whole.length - some.length) / FACE;
-					}
-				}
+				for (Parts part : Parts.of(item, pose(random), light(random), random)) compare(name, part::draw);
 			}
 		}
 		Modules.FAST_DRAWING.enabled.reset();
@@ -68,7 +53,32 @@ final class AllItems {
 		if (!BackFaces.SHADERS && (left < faces / 4 || slow > faces / 10)) throw new AssertionError("hardly any item is drawn in the new way");
 	}
 
-	private static PoseStack pose(Random random) {
+	/** Draws something in the normal way, in ours, and in ours in the world, where some faces are left out. */
+	static void compare(String name, Consumer<Caught> thing) {
+		Map<RenderType, byte[]> normal = draw(thing, false, false);
+		int before = Work.faces + Work.blocks;
+		Map<RenderType, byte[]> all = draw(thing, true, false), seen = draw(thing, true, true);
+		slow += Work.faces + Work.blocks - before;
+		if (!normal.keySet().equals(all.keySet())) throw new AssertionError(name + " is drawn as " + all.keySet() + ", not " + normal.keySet());
+		for (RenderType type : normal.keySet()) {
+			byte[] whole = all.get(type), some = seen.getOrDefault(type, new byte[0]);
+			same(name, normal.get(type), whole, type.format().getVertexSize());
+			if (type.format().getVertexSize() == Corners.GLINT) {
+				// The faces of a glint can't be told apart, but there have to be as many as the item has.
+				if (seen.values().stream().noneMatch(other -> other != some && other.length / Corners.WHOLE == some.length / Corners.GLINT)) throw new AssertionError(name + " and its glint have different faces");
+				continue;
+			}
+			if (type.format().getVertexSize() == Corners.WHOLE && !Arrays.equals(whole, some)) pointAway(name, whole, some);
+			faces += whole.length / FACE;
+			left += (whole.length - some.length) / FACE;
+		}
+	}
+
+	static int light(Random random) {
+		return random.nextInt(16) << 4 | random.nextInt(16) << 20;
+	}
+
+	static PoseStack pose(Random random) {
 		PoseStack pose = new PoseStack();
 		pose.translate(random.nextGaussian() * 4, random.nextGaussian() * 4, random.nextGaussian() * 4);
 		pose.mulPose(new Matrix4f().rotationXYZ(random.nextFloat() * 7, random.nextFloat() * 7, random.nextFloat() * 7));
@@ -88,11 +98,11 @@ final class AllItems {
 		return a.minX == b.minX && a.minY == b.minY && a.minZ == b.minZ && a.maxX == b.maxX && a.maxY == b.maxY && a.maxZ == b.maxZ;
 	}
 
-	private static Map<RenderType, byte[]> draw(Parts part, boolean fast, boolean inWorld) {
+	private static Map<RenderType, byte[]> draw(Consumer<Caught> thing, boolean fast, boolean inWorld) {
 		Modules.FAST_DRAWING.enabled.set(fast);
 		BackFaces.inWorld = inWorld;
 		try (Caught caught = new Caught()) {
-			part.draw(caught);
+			thing.accept(caught);
 			return caught.bytes();
 		} finally {
 			BackFaces.inWorld = false;

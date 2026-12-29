@@ -14,12 +14,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
@@ -53,10 +58,10 @@ public final class SearchTest implements FabricClientGameTest {
 		boolean frame(Walk walk) throws ReflectiveOperationException;
 
 		/** The parts of the world that it draws now. */
-		Set<?> found() throws ReflectiveOperationException;
+		Set<Long> found() throws ReflectiveOperationException;
 
 		/** What it finds if it searches for just this view. */
-		Set<?> inView(Walk walk) throws ReflectiveOperationException;
+		Set<Long> inView(Walk walk) throws ReflectiveOperationException;
 	}
 
 	@Override
@@ -108,14 +113,34 @@ public final class SearchTest implements FabricClientGameTest {
 			walk.on();
 			if (!mod.frame(walk)) continue;
 			looks++;
-			Set<?> found = mod.found(), inView = mod.inView(walk);
-			most = Math.max(most, inView.size());
-			for (Object part : inView) if (!found.contains(part)) throw new AssertionError("Walk " + walk.seed + ", frame " + i + ": " + part + " is in view, but was not found");
+			Set<Long> missing = mod.inView(walk);
+			most = Math.max(most, missing.size());
+			missing.removeAll(mod.found());
+			// They also take land close beside or behind the eyes and behind walls, and how much of it depends on the way they search.
+			missing.removeIf(part -> !inSight(walk, part));
+			if (!missing.isEmpty()) throw new AssertionError("Walk " + walk.seed + ", frame " + i + ": in sight, but not found: " + missing.stream().map(SectionPos::of).toList());
 		}
 		int searches = searches() - before;
 		PneumonoClient.LOGGER.info("Search for what is in view: {} searches for {} frames, up to {} parts in view, {} looks", searches, FRAMES, most, looks);
 		if (searches == 0 || searches > FRAMES / 2) throw new AssertionError(searches + " searches for " + FRAMES + " frames");
 		if (most < 50 || looks < FRAMES / 4) throw new AssertionError("Not a good test: only " + most + " parts of the world were in view, and only " + looks + " frames were compared");
+	}
+
+	/** Whether a line from the eyes through any point of the screen gets to this part of the world before a block stops it. With the eyes in a block, none does. */
+	private static boolean inSight(Walk walk, long part) {
+		Minecraft mc = Minecraft.getInstance();
+		Vec3 eyes = new Vec3(walk.x, walk.y, walk.z);
+		BlockPos corner = SectionPos.of(part).origin();
+		AABB box = AABB.encapsulatingFullBlocks(corner, corner.offset(15, 15, 15));
+		float up = (float) Math.tan(Math.toRadians(walk.fov / 2)), across = up * 16 / 9;
+		for (int i = -80; i <= 80; i++) for (int j = -45; j <= 45; j++) {
+			Vec3 way = new Vec3(new Vector3f(across * i / 80, up * j / 45, -1).rotate(walk.rotation()));
+			BlockHitResult hit = mc.level.clip(new ClipContext(eyes, eyes.add(way.scale(200)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+			if (hit.isInside()) return false;
+			// A hair further than the block, which can be right at the edge of that part.
+			if (box.contains(eyes) ? hit.getType() == HitResult.Type.BLOCK && SectionPos.asLong(hit.getBlockPos()) == part : box.clip(eyes, eyes.lerp(hit.getLocation(), 1.0001)).isPresent()) return true;
+		}
+		return false;
 	}
 
 	private record Shots(CompletableFuture<BufferedImage> without, CompletableFuture<BufferedImage> with, boolean kept) {}
@@ -209,7 +234,8 @@ public final class SearchTest implements FabricClientGameTest {
 	private static final class VulkanMod implements Searcher {
 		private final Object renderer, graph;
 		private final Method frame, search;
-		private Set<Object> found = Set.of();
+		private final Field x, y, z;
+		private Set<Long> found = Set.of();
 
 		VulkanMod() throws ReflectiveOperationException {
 			Class<?> type = Class.forName("net.vulkanmod.render.chunk.WorldRenderer");
@@ -217,6 +243,10 @@ public final class SearchTest implements FabricClientGameTest {
 			graph = field(type, "sectionGraph").get(renderer);
 			frame = method(type, "setupRenderer");
 			search = method(graph.getClass(), "update");
+			Class<?> part = Class.forName("net.vulkanmod.render.chunk.RenderSection");
+			x = field(part, "xOffset");
+			y = field(part, "yOffset");
+			z = field(part, "zOffset");
 		}
 
 		@Override
@@ -229,22 +259,22 @@ public final class SearchTest implements FabricClientGameTest {
 		}
 
 		@Override
-		public Set<?> found() {
+		public Set<Long> found() {
 			return found;
 		}
 
 		@Override
-		public Set<?> inView(Walk walk) throws ReflectiveOperationException {
+		public Set<Long> inView(Walk walk) throws ReflectiveOperationException {
 			search.invoke(graph, walk, walk.getCullFrustum(), walk.spectator);
 			return list();
 		}
 
-		private Set<Object> list() throws ReflectiveOperationException {
-			Set<Object> parts = new HashSet<>();
+		private Set<Long> list() throws ReflectiveOperationException {
+			Set<Long> parts = new HashSet<>();
 			Object areas = graph.getClass().getMethod("getChunkAreaQueue").invoke(graph);
 			for (Iterator<?> area = (Iterator<?>) areas.getClass().getMethod("iterator").invoke(areas); area.hasNext(); ) {
 				Object next = area.next();
-				for (Object part : (Iterable<?>) next.getClass().getField("sectionQueue").get(next)) parts.add(part);
+				for (Object part : (Iterable<?>) next.getClass().getField("sectionQueue").get(next)) parts.add(SectionPos.asLong(x.getInt(part) >> 4, y.getInt(part) >> 4, z.getInt(part) >> 4));
 			}
 			return parts;
 		}
@@ -290,7 +320,7 @@ public final class SearchTest implements FabricClientGameTest {
 				// A part that got ready in this frame is found by the next search. That is the same without us.
 				if (search == null) return !(boolean) builtMore.invoke(manager);
 				// Until the search is done, Sodium draws what it found before, and that can lack something. Now and then the eyes stay until it is.
-				if (walk.random.nextInt(3) > 0) return false;
+				if (walk.patience.nextInt(3) > 0) return false;
 				task.getMethod("getResult").invoke(search);
 			}
 		}
@@ -346,6 +376,8 @@ public final class SearchTest implements FabricClientGameTest {
 		/** Walks through walls. */
 		private final boolean spectator;
 		private final Random random;
+		/** Not {@link #random}, because it is asked more or less often, depending on the computer. The way should be the same on all of them. */
+		private final Random patience;
 		private double x, y, z, speedX, speedY, speedZ, turnX, turnY, fov = 70;
 		private float yaw, pitch;
 		private Frustum view;
@@ -358,6 +390,7 @@ public final class SearchTest implements FabricClientGameTest {
 			this.high = high;
 			spectator = seed % 2 == 1;
 			random = new Random(seed);
+			patience = new Random(seed);
 			jump();
 		}
 

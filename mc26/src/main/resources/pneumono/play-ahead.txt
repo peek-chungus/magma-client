@@ -2042,8 +2042,17 @@ dev.pneumono.client.Corners
 dev.pneumono.client.ItemFaces$Quad
 dev.pneumono.client.ItemFaces$Face
 dev.pneumono.client.ItemFaces
+dev.pneumono.client.platform.BlockFaces$Part
+dev.pneumono.client.platform.BlockFaces
 dev.pneumono.client.ItemSize$Known
 dev.pneumono.client.ItemSize
+dev.pneumono.client.Rainfall$Sky
+dev.pneumono.client.Rainfall$Column
+dev.pneumono.client.Rainfall
+dev.pneumono.client.DebugText$Line
+dev.pneumono.client.DebugText$Lines
+dev.pneumono.client.DebugText$1
+dev.pneumono.client.DebugText
 net.minecraft.client.renderer.feature.FeatureFrameContext
 net.minecraft.client.renderer.SubmitNodeCollection
 com.google.common.collect.Iterables$4
