@@ -2,6 +2,8 @@ package dev.pneumono.client.mixin;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.pneumono.client.Corners;
 import org.spongepowered.asm.mixin.Final;
@@ -13,6 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 abstract class CornersMixin implements Corners.Room {
 	@Shadow @Final private ByteBufferBuilder buffer;
 	@Shadow @Final private PrimitiveTopology primitiveTopology;
+	@Shadow @Final private VertexFormat format;
 	@Shadow @Final private boolean entityFormat;
 	@Shadow @Final private int vertexSize;
 	@Shadow private int vertices;
@@ -25,7 +28,7 @@ abstract class CornersMixin implements Corners.Room {
 
 	@Override
 	public int pneumono$corner() {
-		return entityFormat && primitiveTopology == PrimitiveTopology.QUADS && ((Object) this).getClass() == BufferBuilder.class ? vertexSize : 0;
+		return (entityFormat || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR || format == DefaultVertexFormat.POSITION_TEX_COLOR) && primitiveTopology == PrimitiveTopology.QUADS && ((Object) this).getClass() == BufferBuilder.class ? vertexSize : 0;
 	}
 
 	@Override

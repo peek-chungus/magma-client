@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.LetterRun;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.ClientScreen;
@@ -32,22 +33,33 @@ public final class TextTest implements FabricClientGameTest {
 			context.setScreen(Texts::new);
 			BufferedImage normal = compare(context, "from-left");
 			int[] off = work(context, false), on = work(context, true);
-			PneumonoClient.LOGGER.info("Texts in one frame, in this order: orders, texture lists, matrices, letters. Normally: {}. With the feature: {}", Arrays.toString(off), Arrays.toString(on));
+			PneumonoClient.LOGGER.info("Texts in one frame, in this order: orders, texture lists, matrices, letters one by one, letters together. Normally: {}. With the feature: {}", Arrays.toString(off), Arrays.toString(on));
 			if (off[0] < 20 || off[1] < 300 || off[2] < 300) throw new AssertionError("this does not count the work: " + Arrays.toString(off));
 			if (on[0] > 0) throw new AssertionError("the order of the letters is still worked out in every frame");
 			if (on[1] > off[1] / 4) throw new AssertionError("every letter still gets its own list of textures");
 			if (on[2] > 1) throw new AssertionError("every letter still gets its own matrix");
 			// Only 1.21.11 needs this, and Sodium has its own way.
 			if (on[3] > 0) throw new AssertionError("every letter is still written one number at a time");
+			if (off[4] > 0 || on[4] < 200) throw new AssertionError("the letters of a text are not drawn together");
 
 			// The same texts in a language that starts on the right. What was remembered before is wrong now.
 			context.runOnClient(mc -> Language.inject(ClientLanguage.loadFrom(mc.getResourceManager(), List.of("en_us"), true)));
 			if (Pictures.differences(normal, compare(context, "from-right")) == 0) throw new AssertionError("the texts did not follow the language");
 			context.runOnClient(mc -> Language.inject(language));
 			if (Pictures.differences(normal, compare(context, "from-left-again")) > 0) throw new AssertionError("the texts did not change back");
+
+			// Another font while the texts are shown. All pictures of the old letters are gone then.
+			context.runOnClient(mc -> mc.options.forceUnicodeFont().set(true));
+			if (Pictures.differences(normal, compare(context, "unicode")) == 0) throw new AssertionError("the texts did not get the other font");
+			context.runOnClient(mc -> mc.options.forceUnicodeFont().set(false));
+			// The letters now have other places in the picture that holds them all, which moves the edge of a few big ones.
+			if (Pictures.differences(normal, compare(context, "after-unicode")) > 20) throw new AssertionError("the texts did not get their font back");
 		} finally {
 			Modules.FAST_DRAWING.enabled.reset();
-			context.runOnClient(mc -> Language.inject(language));
+			context.runOnClient(mc -> {
+				Language.inject(language);
+				mc.options.forceUnicodeFont().set(false);
+			});
 			context.setScreen(() -> null);
 		}
 	}
@@ -70,9 +82,12 @@ public final class TextTest implements FabricClientGameTest {
 	private static int[] work(ClientGameTestContext context, boolean on) {
 		context.runOnClient(mc -> Modules.FAST_DRAWING.enabled.set(on));
 		context.waitTicks(3);
-		context.runOnClient(mc -> Work.reset());
+		int before = context.computeOnClient(mc -> {
+			Work.reset();
+			return LetterRun.drawn;
+		});
 		context.waitFor(mc -> Work.frames >= 5);
-		return context.computeOnClient(mc -> new int[] {Work.orders / Work.frames, Work.pages / Work.frames, Work.matrices / Work.frames, Work.letters / Work.frames});
+		return context.computeOnClient(mc -> new int[] {Work.orders / Work.frames, Work.pages / Work.frames, Work.matrices / Work.frames, Work.letters / Work.frames, (LetterRun.drawn - before) / Work.frames});
 	}
 
 	private static final class Texts extends ClientScreen {

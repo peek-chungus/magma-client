@@ -10,12 +10,14 @@ public final class Corners {
 	public static final int WHOLE = 36;
 	/** Bytes for one corner of the enchantment glint in 1.21.11: only its place, and the place in the picture. */
 	public static final int GLINT = 20;
-	/** Bytes for one corner of a letter in the world in 1.21.11: place, color, place in the picture and light. */
+	/** Bytes for one corner of a letter: place, color, place in the picture and light. The order is another one in 26.4.1. */
 	public static final int LETTER = 28;
+	/** Bytes for one corner of a letter on the screen in 26.4.1: place, place in the picture and color. */
+	public static final int SCREEN_LETTER = 24;
 
 	/** The game's own buffer. */
 	public interface Room {
-		/** {@link #WHOLE}, {@link #GLINT} or {@link #LETTER} if the corners in here look like that and every four make a face, otherwise 0. */
+		/** One of the sizes above if the corners in here look like that and every four make a face, otherwise 0. */
 		int pneumono$corner();
 
 		/** The address for that many corners. They have to be written right away. */
