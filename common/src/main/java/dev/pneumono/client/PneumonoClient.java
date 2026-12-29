@@ -8,6 +8,7 @@ import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.FullSpeed;
+import dev.pneumono.client.start.JarsAhead;
 import dev.pneumono.client.start.KeptClasses;
 import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
@@ -71,6 +72,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			TickCache.newTick();
 			FullSpeed.tick(Game.loading() || Game.screen() instanceof LevelLoadingScreen);
+			JarsAhead.tick(minecraft.level != null);
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);
