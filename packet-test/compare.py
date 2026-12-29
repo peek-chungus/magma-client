@@ -171,6 +171,7 @@ def main(ours, *normal):
         mine, normals = o["steps"].get(step, {}), [v["steps"][step] for v in vs if step in v["steps"]]
         for n in sorted(set(mine).union(*normals)):
             if n in LOOSE | {"accept_teleportation"} or n in MOVES and n != "move_player_pos": continue
+            if n in MOVES and step == "late_pack": continue   # the player walks for as long as the loading takes
             # Which kind of movement packet goes out depends on when a frame was drawn, so count them together.
             count = (lambda s: sum(s.get(m, 0) for m in MOVES)) if n in MOVES else (lambda s: s.get(n, 0))
             c = [count(v) for v in normals]
