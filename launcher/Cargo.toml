@@ -28,6 +28,10 @@ windows-sys = { version = "0.61", features = [
 	"Win32_UI_WindowsAndMessaging",
 ] }
 
+# For the stand-in for Prism in examples/, which opens a window.
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
 [build-dependencies]
 winresource = { version = "0.1", default-features = false }
 

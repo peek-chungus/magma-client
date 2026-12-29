@@ -1,0 +1,117 @@
+// Installs the launcher on this Windows, uses it like a player and takes it away again:
+//
+//   cargo build --release --example prism
+//   node try_setup.mjs target/Pneumono-Setup.exe target/release/examples/prism.exe
+//
+// Not for a PC that somebody plays on: it puts a stand-in where Prism Launcher would be. Pictures of the screen go to target/pictures.
+import { execFileSync, spawn } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const [setup, standIn] = process.argv.slice(2).map(path => resolve(path));
+const { LOCALAPPDATA, APPDATA } = process.env;
+const HOME = join(LOCALAPPDATA, "Programs/Pneumono"), DATA = join(LOCALAPPDATA, "Pneumono"), PRISM = join(LOCALAPPDATA, "Programs/PrismLauncher");
+const PROGRAM = join(HOME, "Pneumono.exe"), PORT = 9222, PICTURES = resolve("target/pictures");
+const pause = seconds => new Promise(done => setTimeout(done, seconds * 1000));
+
+async function until(what, test, seconds = 30) {
+	for (const end = Date.now() + seconds * 1000; Date.now() < end; await pause(0.2)) {
+		const result = await test();
+		if (result) {
+			console.log(`ok   ${what}`);
+			return result;
+		}
+	}
+	picture("failed");
+	throw new Error(`Not in ${seconds} seconds: ${what}`);
+}
+
+const shell = command => execFileSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).trim();
+const running = () => Number(shell("@(Get-Process Pneumono -ErrorAction SilentlyContinue).Count"));
+let taken = 0;
+function picture(name) {
+	mkdirSync(PICTURES, { recursive: true });
+	shell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s = [Windows.Forms.SystemInformation]::VirtualScreen; $b = New-Object Drawing.Bitmap $s.Width, $s.Height;
+		[Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save('${join(PICTURES, `${++taken}-${name}.png`)}')`);
+}
+
+/** Starts the launcher and returns a function that runs code inside of its page. */
+async function open() {
+	spawn(PROGRAM, { detached: true, stdio: "ignore", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` } });
+	const page = await until("the window opens", async () => {
+		const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then(answer => answer.json(), () => []);
+		return pages.find(one => one.type === "page" && one.url.startsWith("https://pneumono.localhost/"));
+	});
+	const socket = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map();
+	await new Promise((done, failed) => Object.assign(socket, { onopen: done, onerror: failed }));
+	socket.onmessage = ({ data }) => {
+		const { id, result } = JSON.parse(data);
+		waiting.get(id)?.(result);
+	};
+	let last = 0;
+	const run = expression => new Promise((done, failed) => {
+		waiting.set(++last, ({ result, exceptionDetails }) => exceptionDetails ? failed(new Error(exceptionDetails.exception?.description)) : done(result.value));
+		socket.send(JSON.stringify({ id: last, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }));
+	});
+	await until("its page is there", () => run(`!!document.querySelector(".big")?.textContent`));
+	return run;
+}
+
+const says = text => `document.body.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())})`;
+/** Clicks the first button with this text, or with this name for people who can't see it. */
+const click = (run, text, inside = "body") => until(`click "${text}"`, () => run(`(button => {
+	button?.click();
+	return !!button;
+})([...document.querySelectorAll(${JSON.stringify(`${inside} button`)})].find(one => !one.disabled && [one.textContent.trim(), one.getAttribute("aria-label")].includes(${JSON.stringify(text)})))`));
+
+execFileSync(setup, ["/S"]);
+await until("the installer puts everything in its place", () => existsSync(PROGRAM) && existsSync(join(HOME, "licenses.txt")) && readdirSync(join(HOME, "client")).length === 2);
+
+let page = await open();
+await until("it says that Prism is missing", () => page(says("Get Prism Launcher")));
+await pause(1);
+picture("no-prism");
+
+mkdirSync(PRISM, { recursive: true });
+copyFileSync(standIn, join(PRISM, "prismlauncher.exe"));
+shell(`New-Item -Force HKCU:\\Software\\PrismLauncher | Out-Null; Set-ItemProperty HKCU:\\Software\\PrismLauncher InstallDir '${PRISM}'`);
+await page(`dispatchEvent(new Event("focus"))`);
+await until("it finds Prism", () => page(`document.querySelector(".big").textContent === "Play"`));
+
+await click(page, "Mods", "nav");
+await until("the mods of the client are in the list", () => page(says("Fabric API")));
+picture("mods");
+await click(page, "Get more");
+await until("Modrinth has mods", () => page(`document.querySelectorAll(".row.opens").length > 10`));
+picture("more-mods");
+await page(`(field => { field.value = "Mod Menu"; field.dispatchEvent(new Event("input", { bubbles: true })); })(document.querySelector("input[type=search], .tools input"))`);
+await until("the search finds Mod Menu", () => page(`document.querySelector(".row.opens")?.textContent.includes("Mod Menu")`));
+await click(page, "Add", ".row.opens");
+const mods = join(DATA, "games/26.4.1/mods");
+await until("the mod is in the game's folder", () => existsSync(mods) && readdirSync(mods).some(name => name.startsWith("modmenu")), 60);
+
+await click(page, "Settings", "nav");
+await pause(0.5);
+picture("settings");
+await click(page, "Play", "nav");
+await click(page, "Play", ".go");
+await until("Prism is asked to start the game", () => existsSync(join(PRISM, "asked.txt")), 120);
+picture("starts");
+const asked = readFileSync(join(PRISM, "asked.txt"), "utf8").split("\n"), game = join(APPDATA, "PrismLauncher/instances", asked[1]);
+await until("Prism sees the mod in its own folder", () => asked[0] === "--launch" && readdirSync(join(game, "minecraft/mods")).some(name => name.startsWith("modmenu")));
+await until("Prism has the settings", () => readFileSync(join(game, "instance.cfg"), "utf8").includes("client-mods.txt"));
+await until("the launcher closes once the game has a window", () => running() === 0);
+
+page = await open();
+execFileSync(PROGRAM);
+await until("a second start only shows the first window", () => running() === 1);
+await page(`document.querySelector(".window .close").click()`).catch(() => {});
+await until("the cross closes it", () => running() === 0);
+
+page = await open();
+execFileSync(setup, ["/S"]);
+await until("an update closes the launcher first", () => running() === 0);
+execFileSync(join(HOME, "Uninstall.exe"), ["/S"]);
+await until("it is gone again", () => !existsSync(HOME));
+await until("the player's mods are still there", () => readdirSync(mods).length > 0);
+process.exit();
