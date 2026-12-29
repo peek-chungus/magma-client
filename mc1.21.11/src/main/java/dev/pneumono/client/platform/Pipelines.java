@@ -8,6 +8,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.mixin.PostChainAccessor;
 import dev.pneumono.client.mixin.PostPassAccessor;
 import dev.pneumono.client.vulkan.KnownVersionOnly;
+import dev.pneumono.client.vulkan.PackFog;
 import dev.pneumono.client.vulkan.VulkanPipelines;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -41,6 +42,7 @@ public final class Pipelines {
 
 	/** The game has made its own pipelines. It does that each time it loads its resources. */
 	public static void shadersLoaded() {
+		if (KnownVersionOnly.MATCHES && !PneumonoClient.BASELINE) PackFog.load();
 		shadersLoaded = true;
 		loads++;
 	}

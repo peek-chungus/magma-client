@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.WideView;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.Module;
@@ -46,6 +47,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested() || !FabricLoader.getInstance().isModLoaded("vulkanmod")) return;
+		unreadableSettings(context);
 		frameWhileResizing(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
@@ -64,10 +66,30 @@ public final class VulkanModTest implements FabricClientGameTest {
 			spectatorView(context, world);
 			clouds(context, world);
 			anotherWorld(context, world);
+			landMemory(context, world);
+			changesWithoutSearch(context, world);
 			pipelines(context, world);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("VulkanMod changed inside, so check that our fixes for it are still needed and still work", e);
 		}
+	}
+
+	/** A PC that goes down right after the settings were saved leaves a file with nothing or only zeros in it. */
+	private static void unreadableSettings(ClientGameTestContext context) {
+		Path file = FabricLoader.getInstance().getGameDir().resolve("vulkanmod_settings.json"), old = file.resolveSibling("vulkanmod_settings.json.broken");
+		context.runOnClient(mc -> {
+			try {
+				Method load = Class.forName("net.vulkanmod.config.Config").getMethod("load", Path.class);
+				for (String text : new String[] {"", "\0\0\0\0\0\0\0\0", "{\"device\": "}) {
+					Files.writeString(file, text);
+					if (load.invoke(null, file) == null || Files.size(file) < 100 || !Files.readString(old).equals(text)) throw new AssertionError("VulkanMod did not start over with settings that it can't read: " + text);
+				}
+				// It remembers where to save them
+				load.invoke(null, FabricLoader.getInstance().getConfigDir().resolve("vulkanmod_settings.json"));
+			} catch (ReflectiveOperationException | IOException e) {
+				throw new AssertionError("the game does not start when VulkanMod can't read its settings", e);
+			}
+		});
 	}
 
 	/**
@@ -549,6 +571,79 @@ public final class VulkanModTest implements FabricClientGameTest {
 			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
 			((List<?>) field(renderer.getClass(), "onAllChangedCallbacks").get(renderer)).remove(count);
 		});
+	}
+
+	/**
+	 * Walks to and fro over the border of a chunk and puts up and removes glass. VulkanMod did not free the memory on the graphics card
+	 * of what left the view or was removed, so there were more pieces of memory in use than parts of the world with something in them.
+	 */
+	private static void landMemory(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runCommand("fill 2 149 20 5 150 20 glass");
+		for (int i = 0; i < 6; i++) {
+			world.getServer().runCommand("tp @a 8 150 " + (i % 2 == 0 ? 8 : 24) + " 0 40");
+			context.waitTicks(10);
+			Chunks.waitFor(world);
+		}
+		world.getServer().runCommand("fill 2 149 20 5 150 20 air");
+		context.waitTicks(10);
+		Chunks.waitFor(world);
+		context.waitTicks(5); // Memory is freed once no frame uses it any more.
+		context.runOnClient(mc -> {
+			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+			Object areas = renderer.getClass().getMethod("getChunkAreaManager").invoke(renderer);
+			Object[] kinds = Class.forName("net.vulkanmod.render.vertex.TerrainRenderType").getEnumConstants();
+			Method place = Class.forName("net.vulkanmod.render.chunk.buffer.DrawParametersBuffer").getMethod("getParamsPtr", long.class, int.class, int.class, int.class);
+			int inUse = 0, needed = 0;
+			for (Object area : (Object[]) field(areas.getClass(), "chunkAreasArr").get(areas)) {
+				Object land = area.getClass().getMethod("getDrawBuffers").invoke(area);
+				long list = (long) land.getClass().getMethod("getDrawParamsPtr").invoke(land);
+				for (int kind = 0; kind < kinds.length; kind++) {
+					Object faces = ((Map<?, ?>) land.getClass().getMethod("getVertexBuffers").invoke(land)).get(kinds[kind]);
+					if (faces == null) continue;
+					inUse += ((Map<?, ?>) field(faces.getClass(), "usedSegments").get(faces)).size();
+					for (int part = 0; part < 512; part++) {
+						boolean any = false;
+						// The third number is where the faces start, or -1.
+						for (int side = 0; side < 7; side++) any |= MemoryUtil.memGetInt((long) place.invoke(null, list, part, kind, side) + 8) != -1;
+						if (any) needed++;
+					}
+				}
+			}
+			if (needed == 0 || inUse != needed) throw new AssertionError(needed + " parts of the world have faces, but " + inUse + " pieces of memory are in use");
+		});
+	}
+
+	/** Blocks that change in view and behind you get drawn, without a new search of the whole world for each. */
+	private static void changesWithoutSearch(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		for (String command : List.of("gamemode spectator @a", "fill 0 144 24 15 159 24 stone", "fill 0 144 -8 15 159 -8 stone", "tp @a 8 150 8 0 0")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		int before = context.computeOnClient(mc -> searches());
+		for (int i = 0; i < 21; i++) {
+			String color = i % 2 == 0 ? "lime_concrete" : "stone";
+			world.getServer().runCommand("fill 0 144 24 15 159 24 " + color);
+			world.getServer().runCommand("fill 0 144 -8 15 159 -8 " + color);
+			context.waitTicks(3);
+		}
+		Chunks.waitFor(world);
+		int searches = (short) (context.computeOnClient(mc -> searches()) - before);
+		int front = count(context.takeScreenshot("vulkan-changed-in-view"), VulkanModTest::isLime);
+		world.getServer().runCommand("tp @a 8 150 8 180 0");
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		int back = count(context.takeScreenshot("vulkan-changed-behind"), VulkanModTest::isLime);
+		if (front < 50000 || back < 50000) throw new AssertionError("changed walls are not drawn: " + front + " green pixels in front, " + back + " behind");
+		if (WideView.on() && searches > 5) throw new AssertionError(searches + " searches for 21 changes that can't bring anything new into view");
+		world.getServer().runCommand("fill 0 144 24 15 159 24 air");
+		world.getServer().runCommand("fill 0 144 -8 15 159 -8 air");
+	}
+
+	/** VulkanMod counts its searches. */
+	private static int searches() throws ReflectiveOperationException {
+		Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+		return (short) renderer.getClass().getMethod("getLastFrame").invoke(renderer);
 	}
 
 	/** What is in a new list. Then writes something else into it and gives it back. */

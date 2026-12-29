@@ -37,21 +37,26 @@ public final class PackShaders {
 
 	/** The shader without the resource packs of the player or a server, or null if there is none. */
 	public static String own(Identifier shader, ShaderType type) {
-		String source = read(type.idConverter().idToFile(shader));
+		return read(type.idConverter().idToFile(shader), false);
+	}
+
+	/** The file with everything that it imports, or null if there is none. */
+	static String read(Identifier file, boolean packs) {
+		String source = readAlone(file, packs);
 		if (source == null) return null;
 		Set<String> imported = new HashSet<>();
 		return String.join("", new GlslPreprocessor() {
 			@Override
 			public String applyImport(boolean relative, String name) {
-				return imported.add(name) ? read(Identifier.parse(name).withPrefix("shaders/include/")) : null;
+				return imported.add(name) ? readAlone(Identifier.parse(name).withPrefix("shaders/include/"), packs) : null;
 			}
 		}.process(source));
 	}
 
-	private static String read(Identifier file) {
+	private static String readAlone(Identifier file, boolean packs) {
 		for (Resource resource : Minecraft.getInstance().getResourceManager().getResourceStack(file).reversed()) {
 			PackSource from = resource.source().location().source();
-			if (from == PackSource.DEFAULT || from == PackSource.SERVER || from == PackSource.WORLD) continue;
+			if (!packs && (from == PackSource.DEFAULT || from == PackSource.SERVER || from == PackSource.WORLD)) continue;
 			try (Reader in = resource.openAsReader()) {
 				return IOUtils.toString(in);
 			} catch (IOException e) {

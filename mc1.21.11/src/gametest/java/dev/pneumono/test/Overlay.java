@@ -24,6 +24,11 @@ final class Overlay {
 		return text == null ? "" : text.getString();
 	}
 
+	/** How dark the edge of the screen is, from 0 to 1, until the next tick. */
+	static void darkEdge(Minecraft minecraft, float darkness) {
+		minecraft.gui.vignetteBrightness = darkness;
+	}
+
 	/** Popups and chat. */
 	static void clearPopups(Minecraft minecraft) {
 		minecraft.getToastManager().clear();
