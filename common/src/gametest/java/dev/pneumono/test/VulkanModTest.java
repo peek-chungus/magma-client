@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.system.MemoryUtil;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -31,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -46,6 +48,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
 			terrainThreadHearsSignals(context);
+			fadedIn(context);
 			closedMenu(context);
 			fullUploadBuffer(context);
 			clearedTextures(context);
@@ -370,7 +373,6 @@ public final class VulkanModTest implements FabricClientGameTest {
 		for (String command : List.of("fill 28 144 0 28 159 15 air", "fill 20 160 0 20 175 15 air", "fill 40 160 0 40 175 15 air")) world.getServer().runCommand(command);
 	}
 
-
 	private static boolean isLime(int rgb) {
 		return 4 * (rgb >> 8 & 255) > 5 * (rgb >> 16 & 255) && (rgb >> 8 & 255) > 2 * (rgb & 255);
 	}
@@ -386,6 +388,32 @@ public final class VulkanModTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	/** New land fades in for most of a second. If nothing told VulkanMod in the end that it is all there, it would stay a bit too bright. */
+	private static void fadedIn(ClientGameTestContext context) {
+		context.waitTicks(40);
+		context.runOnClient(mc -> {
+			int parts = 0;
+			try {
+				Class<?> renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer");
+				Object graph = field(renderer, "sectionGraph").get(renderer.getMethod("getInstance").invoke(null));
+				Object areas = graph.getClass().getMethod("getChunkAreaQueue").invoke(graph);
+				for (Iterator<?> area = (Iterator<?>) areas.getClass().getMethod("iterator").invoke(areas); area.hasNext(); ) {
+					Object next = area.next(), buffers = field(next.getClass(), "drawBuffers").get(next);
+					if (field(buffers.getClass(), "lastFadeUpdate").getLong(buffers) < 0) continue;
+					Object values = field(buffers.getClass(), "sectionDataBuffer").get(buffers);
+					long address = (long) values.getClass().getMethod("getPointer").invoke(values) + 512 * Integer.BYTES;
+					for (int i = 0; i < 512; i++, parts++) {
+						float there = MemoryUtil.memGetFloat(address + i * Float.BYTES);
+						if (there != 1) throw new AssertionError("land that came into view two seconds ago is only " + there * 100 + "% there");
+					}
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("VulkanMod changed inside, so check that new land still fades in right", e);
+			}
+			if (parts == 0) throw new AssertionError("no land was drawn");
+		});
 	}
 
 	/** A spectator in powder snow sees no sky, and with our HUD and the command messages off nothing else either. This view was black. */

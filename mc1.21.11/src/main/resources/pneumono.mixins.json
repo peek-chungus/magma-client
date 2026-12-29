@@ -26,6 +26,7 @@
 		"FramerateLimitTrackerMixin",
 		"FrustumAccessor",
 		"GameRendererMixin",
+		"GizmosMixin",
 		"ItemIconMixin",
 		"ItemModelMixin",
 		"ItemQuadMixin",
@@ -95,11 +96,13 @@
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin",
 		"vulkan.CloudRendererMixin",
+		"vulkan.DrawBuffersMixin",
 		"vulkan.GraphicsPipelineMixin",
 		"vulkan.PipelineStateMixin",
 		"vulkan.PostPassMixin",
 		"vulkan.RendererMixin",
-		"vulkan.SectionGraphMixin"
+		"vulkan.SectionGraphMixin",
+		"vulkan.WorldRendererMixin"
 	],
 	"injectors": {"defaultRequire": 1}
 }
