@@ -1,0 +1,28 @@
+// The small program that the Prism packs run before every start of the game. It must run on the Java of both Minecraft versions.
+plugins {
+	id 'java'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
+	options.encoding = 'UTF-8'
+}
+
+jar {
+	archiveVersion = ''
+	manifest.attributes 'Main-Class': 'dev.pneumono.updater.Updater'
+}
+
+test {
+	useJUnitPlatform()
+}

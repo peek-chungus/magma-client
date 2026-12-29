@@ -8,6 +8,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.awt.image.BufferedImage;
 
@@ -63,6 +66,8 @@ public final class DrawingTest implements FabricClientGameTest {
 			}
 			mustShow(context, world, "items", "kill @e[type=item_display]");
 			mustShow(context, world, "pots", "fill -6 100 2 6 100 2 air");
+			changedWhileMoving(context, world);
+			changedWhileLoading(context, world);
 			context.runOnClient(Air::check);
 		} finally {
 			for (Module m : Modules.ALL) m.enabled.reset();
@@ -119,6 +124,72 @@ public final class DrawingTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		int different = Pictures.differences(with, shot(context, true, "drawing-no-" + name));
 		if (different < 500) throw new AssertionError("the " + name + " were never on screen");
+	}
+
+	/**
+	 * See-through faces are drawn from the farthest to the nearest, so they get a new order when the player moves. VulkanMod mixed up old
+	 * and new faces when blocks changed at the same moment, and left holes in glass and water until the player moved on.
+	 */
+	private static void changedWhileMoving(ClientGameTestContext context, TestSingleplayerContext world) {
+		command(world, "tp @a 8.5 130 8.5 0 -90");
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		BufferedImage last = null;
+		for (int i = 0; i < 4; i++) {
+			int round = i;
+			context.runOnClient(mc -> {
+				for (BlockPos pos : BlockPos.betweenClosed(1, 136, 1, 14, 136, 14)) {
+					boolean glass = round % 2 == 0 || (pos.getX() + pos.getZ()) % 3 == 0;
+					mc.level.setBlock(pos, (glass ? Blocks.GLASS : Blocks.AIR).defaultBlockState(), 19, 512);
+				}
+				mc.player.setPos(round % 2 == 0 ? 6.5 : 10.5, 130, 8.5);
+				mc.player.setOldPosAndRot();
+			});
+			context.waitTicks(30);
+			BufferedImage moved = Pictures.take(context, "drawing-changed-while-moving-" + i);
+			context.runOnClient(mc -> mc.level.setSectionDirtyWithNeighbors(0, 8, 0));
+			context.waitTicks(30);
+			int different = Pictures.differences(moved, Pictures.take(context, "drawing-changed-and-redrawn-" + i));
+			if (different > 0) throw new AssertionError("glass that changed while the player moved is drawn wrong: " + different + " pixels");
+			if (last != null && Pictures.differences(last, moved) < 500) throw new AssertionError("the glass was never on screen");
+			last = moved;
+		}
+	}
+
+	/**
+	 * The first drawing of a part of the world does not know a change that comes a moment after it has started. Sodium never drew such a
+	 * change, so the block kept its old look.
+	 */
+	private static void changedWhileLoading(ClientGameTestContext context, TestSingleplayerContext world) {
+		command(world, "fill -48 96 40 47 143 40 stone");
+		command(world, "tp @a 0 120 -20 0 0");
+		redraw(context, world);
+		for (int wait = 0; wait < 5; wait++) {
+			BlockState block = (wait % 2 == 0 ? Blocks.GOLD_BLOCK : Blocks.STONE).defaultBlockState();
+			context.runOnClient(mc -> Chunks.redraw());
+			context.waitTicks(wait);
+			context.runOnClient(mc -> {
+				for (int x = -40; x < 48; x += 16) {
+					for (int y = 104; y < 144; y += 16) mc.level.setBlock(new BlockPos(x, y, 40), block, 19, 512);
+				}
+			});
+			settle(context, world);
+			BufferedImage changed = Pictures.take(context, "drawing-changed-while-loading-" + wait);
+			redraw(context, world);
+			int different = Pictures.differences(changed, Pictures.take(context, "drawing-changed-while-loading-redrawn-" + wait));
+			if (different > 0) throw new AssertionError("blocks that change " + wait + " ticks after the world is drawn from scratch keep their old look: " + different + " pixels");
+		}
+	}
+
+	private static void redraw(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.runOnClient(mc -> Chunks.redraw());
+		settle(context, world);
+	}
+
+	private static void settle(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(10);
 	}
 
 	private static void command(TestSingleplayerContext world, String command) {

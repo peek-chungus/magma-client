@@ -2,6 +2,7 @@ package dev.pneumono.client.start;
 
 import dev.pneumono.core.Config;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import net.minecraft.util.datafix.DataFixers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,10 +17,10 @@ import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 /**
- * The part of "Quick start" that runs before the window opens, from the first line of the game's main method. Nothing else of
- * the client is ready by then, and the game isn't either, so this only uses its own classes and what it says it does.
+ * The part of "Quick start" that runs before the window opens. Nothing else of the client is ready by then, and the game isn't
+ * either, so this only uses its own classes and what it says it does.
  */
-public final class EarlyStart {
+public final class EarlyStart implements PreLaunchEntrypoint {
 	static final Logger LOGGER = LoggerFactory.getLogger("pneumono");
 	/** Classes that code changed by mods calls while it runs. Loaded first, so that no two threads can wait for each other over them. */
 	private static final List<String> USED_BY_CHANGED_CODE = List.of("injector.wrapoperation.Operation", "sugar.ref.LocalRef", "sugar.ref.LocalBooleanRef",
@@ -31,18 +32,23 @@ public final class EarlyStart {
 	private static ExecutorService helper;
 	private static CompletableFuture<Void> libraries = CompletableFuture.completedFuture(null);
 
-	private EarlyStart() {}
-
-	public static void begin() {
+	@Override
+	public void onPreLaunch() {
 		// -Dpneumono.startAhead=false leaves the game's own start alone, and a number sets how many threads load classes.
 		quick = !"false".equals(System.getProperty("pneumono.startAhead")) && !Boolean.getBoolean("pneumono.baseline")
 				&& !Config.turnedOff(FabricLoader.getInstance().getConfigDir().resolve("pneumono.json"), "quick_start");
+		if (quick && !"false".equals(System.getProperty("pneumono.keepClasses"))) KeptClasses.install();
+	}
+
+	/** The first line of the game's main method. */
+	public static void begin() {
 		if (quick) SupportedFaces.start();
 		int cores = Runtime.getRuntime().availableProcessors();
 		threads = quick && cores > 2;
 		if (!threads) return;
 		helper = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("pneumono start").factory());
 		for (String name : USED_BY_CHANGED_CODE) load("com.llamalad7.mixinextras." + name, true);
+		helper.execute(KeptClasses::makeRefs);
 		ClassesAhead.start(Integer.getInteger("pneumono.startAhead", Math.clamp(cores / 4, 1, 3)));
 	}
 

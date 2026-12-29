@@ -27,8 +27,10 @@ SHORT_NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis"
 PACK_URL = f"https://raw.githubusercontent.com/{REPO}/pack"
 RELEASE_URL = f"https://github.com/{REPO}/releases/download"
 
-# The updater that Prism runs before the game: packwiz-installer (MIT) and the small program that starts it.
-# Both are pinned: a different file fails the build, and the updater never updates itself.
+# Before the game Prism runs our small program in ../updater. It only starts packwiz-installer (MIT) if there is something to
+# download, because that takes two seconds to find out that there is not.
+OUR_UPDATER = HERE.parent / "updater/build/libs/updater.jar"
+# Both files are pinned: a different one fails the build, and packwiz-installer never updates itself.
 UPDATER = {
     "packwiz-installer-bootstrap.jar": (
         "https://github.com/packwiz/packwiz-installer-bootstrap/releases/download/v0.0.3/packwiz-installer-bootstrap.jar",
@@ -183,14 +185,20 @@ def write_update_feed(folder, minecraft, version, loader, mods, inside=None):
 
 
 def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
-    command = ('"$INST_JAVA" -jar "$INST_DIR/packwiz-installer-bootstrap.jar" --bootstrap-no-update '
+    # The two Java options make small programs start faster.
+    command = (f'"$INST_JAVA" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -jar "$INST_DIR/updater.jar" {pack_toml} '
+               '-jar "$INST_DIR/packwiz-installer-bootstrap.jar" --bootstrap-no-update '
                '--bootstrap-main-jar "$INST_DIR/packwiz-installer.jar" '
                f'--title "{NAME}" {pack_toml}')
     escaped = command.replace("\\", "\\\\").replace('"', '\\"')
+    options = f"{JAVA_OPTIONS[minecraft]} -Dfabric.addMods=@{SHADER_LIST}"
+    if not feed:
+        # The client looks there for a new version while the game runs, so that the updater doesn't have to before every start.
+        options += f" -Dpneumono.pack={pack_toml}"
     config = ("[General]\nConfigVersion=1.3\nInstanceType=OneSix\n"
               f"name={NAME} {pack}\n"
               f'OverrideCommands=true\nPreLaunchCommand="{escaped}"\n'
-              f"OverrideJavaArgs=true\nJvmArgs={JAVA_OPTIONS[minecraft]} -Dfabric.addMods=@{SHADER_LIST}\n")
+              f"OverrideJavaArgs=true\nJvmArgs={options}\n")
     components = {"formatVersion": 1, "components": [
         {"uid": "net.minecraft", "version": minecraft, "important": True},
         {"uid": "net.fabricmc.fabric-loader", "version": loader},
@@ -235,6 +243,7 @@ def build(version, jars, out, pack_url, release_url, private):
     for name, data in updater.items():
         if sha256(data) != UPDATER[name][1]:
             sys.exit(f"{name} is not the pinned file, stopping")
+    updater[OUR_UPDATER.name] = OUR_UPDATER.read_bytes()
 
     shutil.rmtree(out, ignore_errors=True)
     release = out / "release"

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.start.KeptClasses;
 import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
 import dev.pneumono.core.Config;
@@ -61,6 +62,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.SERVER_LOCK.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
+			UpdateCheck.tick();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null) Game.setScreen(new MenuScreen(null));
 			}
@@ -70,6 +72,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Benchmark.stop(minecraft);
 			Modules.SHADERS.gameStops();
 			save();
+			KeptClasses.stopping();
 		});
 	}
 

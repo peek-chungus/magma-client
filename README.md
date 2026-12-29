@@ -84,3 +84,4 @@ Each version's jar ends up in its own `build/libs/`.
 | `mc26/` | What is specific to Minecraft 26.4.1 |
 | `mc1.21.11/` | What is specific to Minecraft 1.21.11 |
 | `pack/` | Makes the files people install |
+| `updater/` | A small program in those files that starts the updater only when there is something to update |
