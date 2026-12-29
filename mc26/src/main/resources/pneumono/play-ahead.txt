@@ -2053,6 +2053,10 @@ dev.pneumono.client.DebugText$Line
 dev.pneumono.client.DebugText$Lines
 dev.pneumono.client.DebugText$1
 dev.pneumono.client.DebugText
+dev.pneumono.client.Skins$Skin
+dev.pneumono.client.Skins
+dev.pneumono.client.platform.SkinPage$Place
+dev.pneumono.client.platform.SkinPage
 net.minecraft.client.renderer.feature.FeatureFrameContext
 net.minecraft.client.renderer.SubmitNodeCollection
 com.google.common.collect.Iterables$4

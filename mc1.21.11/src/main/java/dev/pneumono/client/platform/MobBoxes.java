@@ -161,7 +161,7 @@ public final class MobBoxes {
 		for (int i = 0, size = boxes.size(); i < size; i++) if (!shape(boxes, i).known) return false;
 
 		Matrix4f m = pose.pose();
-		Unseen unseen = room.pneumono$unseen();
+		Unseen unseen = sprite instanceof SkinPage.Place skin ? skin.unseen : room.pneumono$unseen();
 		boolean look = unseen != null && unseen != Unseen.NOTHING && BackFaces.start(m) && (unseen.dropped ? !BackFaces.mirrored : color >>> 24 == 255);
 		Corners.light(pose.normal(), LIGHT);
 		long tint = Integer.toUnsignedLong(ARGB.toABGR(color)) << 32, rest = Corners.two(overlay, light);
