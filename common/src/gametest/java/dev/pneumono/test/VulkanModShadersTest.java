@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.screens.PauseScreen;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -24,34 +25,57 @@ import java.util.function.UnaryOperator;
 
 /** Resource packs with changed shaders, as servers send them, on VulkanMod. */
 public final class VulkanModShadersTest implements FabricClientGameTest {
-	private static final String SHADER = "shaders/core/rendertype_text.vsh";
+	private static final String TEXT = "shaders/core/rendertype_text.vsh";
+	private static final String ITEMS = "shaders/core/rendertype_item_entity_translucent_cull";
+	private static final String BLUR = "shaders/post/box_blur.fsh";
+	private static final int PINK = 0xFF00FF, BLUE = 0x0000FF, YELLOW = 0xFFFF55;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested() || !FabricLoader.getInstance().isModLoaded("vulkanmod")) return;
-		String original = Packs.read(context, SHADER);
-		writePack("pneumono-pink", original, s -> s.replace("texCoord0 = UV0;", "texCoord0 = UV0; if (Color.r > 0.99 && Color.g > 0.99 && Color.b < 0.4) vertexColor.rgb = vec3(1.0, 0.0, 1.0);"));
-		writePack("pneumono-broken", original, s -> s.replace("void main() {", "void main() { this is not a shader;"));
+		String yellow = "if (Color.r > 0.99 && Color.g > 0.99 && Color.b < 0.4) ";
+		change(context, "pneumono-pink", TEXT, s -> s.replace("texCoord0 = UV0;", "texCoord0 = UV0; " + yellow + "vertexColor.rgb = vec3(1.0, 0.0, 1.0);"));
+		// All of this works on a graphics card, and VulkanMod knows none of it
+		change(context, "pneumono-odd", TEXT, s -> "// Blue\n" + s.replace("in vec3 Position;", "/* You may deal in the Software * without / restriction */\nlayout(location = 0) in vec3 Position;")
+				.replace("void main() {", "#ifndef PLAIN\nfloat place(in float corner) { return corner; }\n#endif\nvoid main() {")
+				.replace("texCoord0 = UV0;", "texCoord0 = UV0; if (place(gl_VertexID - gl_BaseVertex) >= 0f) " + yellow + "vertexColor.rgb = vec3(0f, 0f, 1f);"));
+		change(context, "pneumono-broken", TEXT, s -> s.replace("void main() {", "void main() { this is not a shader;"));
+		change(context, "pneumono-broken", BLUR, s -> s.replace("void main() {", "void main() { this is not a shader;"));
+		// One more thing that the first shader hands to the second
+		change(context, "pneumono-items", ITEMS + ".vsh", s -> s.replace("void main() {", "out vec3 paint;\n\nvoid main() {\n    paint = vec3(1.0, 0.0, 1.0);"));
+		change(context, "pneumono-items", ITEMS + ".fsh", s -> s.replace("void main() {", "in vec3 paint;\n\nvoid main() {").replace("fragColor = ", "fragColor = vec4(paint, 1.0) + 0.0 * "));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
 			world.getServer().runCommand("title @a times 0 9999 0");
 			world.getServer().runCommand("title @a title {text:\"SHADERS\",color:\"yellow\"}");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with paper");
 			context.waitTicks(10);
-			check(pink(context, "vulkan-shader-none") == 0, "pink text before there was a pack");
+			check(count(context, "vulkan-shader-none", PINK) == 0, "pink text before there was a pack");
 
+			// Pipelines that were made while the feature was off are made again once
+			usePack(context, null);
 			// Beryl swaps the pipelines for its own, so next to that they are all made again
 			boolean kept = Modules.FEWER_FREEZES.on() && !FabricLoader.getInstance().isModLoaded("beryl");
 			Map<RenderPipeline, Object> first = made(context);
 			usePack(context, "pneumono-pink");
 			int pipelines = pipelines(context);
-			if (kept) onlyTextChanged(first, made(context));
-			check(pink(context, "vulkan-shader-pack") > 200, "the pack's shader does nothing");
+			if (kept) onlyChanged(first, made(context), TEXT);
+			check(count(context, "vulkan-shader-pack", PINK) > 200, "the pack's shader does nothing");
 			usePack(context, "pneumono-broken");
-			check(pink(context, "vulkan-shader-broken") > 200, "a broken shader did not leave the last one that worked");
+			check(count(context, "vulkan-shader-broken", PINK) == 0, "a broken shader leaves the one of the pack before it");
+			check(count(context, "vulkan-shader-broken", YELLOW) > 200, "no text with a broken shader");
+			context.setScreen(() -> new PauseScreen(true));
+			context.waitTicks(10);
+			context.takeScreenshot("vulkan-shader-broken-blur");
+			context.setScreen(() -> null);
+			usePack(context, "pneumono-odd");
+			check(count(context, "vulkan-shader-odd", BLUE) > 200, "a shader that VulkanMod does not understand does nothing");
+			usePack(context, "pneumono-items");
+			check(count(context, "vulkan-shader-items", PINK) > 200, "the pack's shader for items does nothing");
 			usePack(context, null);
-			check(pink(context, "vulkan-shader-removed") == 0, "the shader stayed after its pack was gone");
+			check(count(context, "vulkan-shader-removed", PINK) == 0, "the shader stayed after its pack was gone");
 			check(pipelines(context) <= pipelines, "old pipelines stay in memory: " + pipelines + " -> " + pipelines(context));
-			if (kept) onlyTextChanged(first, made(context));
+			if (kept) onlyChanged(first, made(context), TEXT, ITEMS + ".vsh");
 
 			Modules.FEWER_FREEZES.enabled.set(false);
 			int translated = translated();
@@ -78,20 +102,21 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 	}
 
 	/** Loading a resource pack leaves everything as it was, except for what the pack changes. */
-	private static void onlyTextChanged(Map<RenderPipeline, Object> before, Map<RenderPipeline, Object> after) {
+	private static void onlyChanged(Map<RenderPipeline, Object> before, Map<RenderPipeline, Object> after, String... shaders) {
 		int same = 0;
 		for (RenderPipeline type : before.keySet()) {
-			boolean text;
+			boolean changed;
 			try {
-				text = type.getClass().getMethod("getVertexShader").invoke(type).toString().equals("minecraft:core/rendertype_text");
+				String shader = type.getClass().getMethod("getVertexShader").invoke(type).toString().replace("minecraft:", "shaders/") + ".vsh";
+				changed = List.of(shaders).contains(shader);
 			} catch (ReflectiveOperationException e) {
 				throw new AssertionError(e);
 			}
 			if (before.get(type) == after.get(type)) {
 				same++;
-				check(!text, type.getLocation() + " still has its old shader");
+				check(!changed, type.getLocation() + " still has its old shader");
 			} else {
-				check(text, type.getLocation() + " was made again, although its shaders are the same");
+				check(changed, type.getLocation() + " was made again, although its shaders are the same");
 			}
 		}
 		check(same > 50, "only " + same + " pipelines");
@@ -106,10 +131,10 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void writePack(String name, String original, UnaryOperator<String> change) {
-		String changed = change.apply(original);
-		check(!changed.equals(original), "the text shader looks different now, so this test has to change");
-		Packs.write(name, SHADER, changed);
+	private static void change(ClientGameTestContext context, String pack, String shader, UnaryOperator<String> change) {
+		String original = Packs.read(context, shader), changed = change.apply(original);
+		check(!changed.equals(original), shader + " looks different now, so this test has to change");
+		Packs.write(pack, shader, changed);
 	}
 
 	private static void usePack(ClientGameTestContext context, String name) {
@@ -120,17 +145,22 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 		context.waitFor(mc -> Pipelines.done(), 1200);
 	}
 
-	private static int pink(ClientGameTestContext context, String name) {
+	/** How many dots of a new picture have this color. */
+	private static int count(ClientGameTestContext context, String name, int color) {
 		try {
 			BufferedImage image = ImageIO.read(context.takeScreenshot(name).toFile());
 			int count = 0;
 			for (int rgb : image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth())) {
-				if ((rgb >> 16 & 255) > 240 && (rgb >> 8 & 255) < 15 && (rgb & 255) > 240) count++;
+				if (near(rgb >> 16, color >> 16) && near(rgb >> 8, color >> 8) && near(rgb, color)) count++;
 			}
 			return count;
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	private static boolean near(int a, int b) {
+		return Math.abs((a & 255) - (b & 255)) < 15;
 	}
 
 	private static int pipelines(ClientGameTestContext context) {
