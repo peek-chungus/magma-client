@@ -1,8 +1,8 @@
 package dev.pneumono.client.mixin;
 
 import com.mojang.blaze3d.platform.SDLEventHandler;
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.platform.NewestMouse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Final;
@@ -21,7 +21,7 @@ abstract class MinecraftFrameMixin {
 	@Inject(method = "renderFrame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/DeltaTracker$Timer;advanceRealTime(J)V"))
 	private void pneumono$newestMouse(boolean advanceGameTime, CallbackInfo info) {
 		if (!advanceGameTime || !Modules.LOW_LATENCY.shouldReadMouse()) return;
-		RenderSystem.pollEvents(sdlEventHandler);
+		NewestMouse.read(sdlEventHandler);
 		mouseHandler.handleAccumulatedMovement();
 	}
 }
