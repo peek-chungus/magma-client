@@ -71,6 +71,8 @@
 		"NameTagMixin",
 		"NameTextMixin",
 		"NameWidthMixin",
+		"NewestLandMixin",
+		"NewestLandTaskMixin",
 		"PackShadersMixin",
 		"ParticleCollisionMixin",
 		"ParticleEngineMixin",
