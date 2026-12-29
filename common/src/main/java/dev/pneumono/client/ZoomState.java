@@ -6,16 +6,35 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 
+import java.util.Locale;
+
 public final class ZoomState {
 	private static final Smooth SMOOTH = new Smooth(1);
 	private static final double MAX = 50;
 	private static double scrolled = 1;
 	private static float lastFov;
+	private static boolean wasDown;
+	private static boolean taken;
 
 	private ZoomState() {}
 
 	public static boolean held() {
-		return Modules.ZOOM.on() && PneumonoClient.ZOOM_KEY.isDown() && Game.screen() == null;
+		boolean down = Modules.ZOOM.on() && PneumonoClient.ZOOM_KEY.isDown() && Game.screen() == null;
+		// Looked up once for each press, not for each frame, because it goes through all keys.
+		if (down && !wasDown) taken = taken();
+		wasDown = down;
+		return down && !taken;
+	}
+
+	/**
+	 * Whether another mod zooms with the same key. Zoomify, OK Zoomer, Logical Zoom and Essential all start out on C, like this
+	 * one, and both zooms at once would multiply. The player added that mod to zoom with it, so this one steps back.
+	 */
+	public static boolean taken() {
+		for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
+			if (other != PneumonoClient.ZOOM_KEY && other.getName().toLowerCase(Locale.ROOT).endsWith("zoom") && PneumonoClient.ZOOM_KEY.same(other)) return true;
+		}
+		return false;
 	}
 
 	/** Whether the player is zooming with the key that this other action is on as well. */
