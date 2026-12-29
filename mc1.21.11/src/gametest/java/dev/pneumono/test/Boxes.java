@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.pneumono.client.BackFaces;
+import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.MobBoxes;
@@ -35,7 +36,7 @@ import java.util.Random;
 
 /** Draws every model in the game with VulkanMod's way and with ours. Every number must be the same, and what is left out must be out of sight. */
 final class Boxes {
-	private static final int SIDE = 4 * MobBoxes.CORNER, SIZE = 64;
+	private static final int SIDE = 4 * Corners.WHOLE, SIZE = 64;
 	private static final Identifier SKIN = Identifier.fromNamespaceAndPath("pneumono", "test_skin");
 
 	private Boxes() {}
@@ -52,7 +53,7 @@ final class Boxes {
 			Vector3d[] p = new Vector3d[4];
 			float[] spot = new float[8];
 			for (int i = 0; i < 4; i++) {
-				int corner = i * MobBoxes.CORNER;
+				int corner = i * Corners.WHOLE;
 				p[i] = new Vector3d(in.getFloat(corner), in.getFloat(corner + 4), in.getFloat(corner + 8));
 				spot[i * 2] = in.getFloat(corner + 16);
 				spot[i * 2 + 1] = in.getFloat(corner + 20);

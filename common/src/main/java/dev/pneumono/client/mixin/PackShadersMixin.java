@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ShaderManager.class)
-abstract class ShaderManagerMixin {
+abstract class PackShadersMixin {
 	@Inject(method = "apply", at = @At("HEAD"))
 	private void pneumono$newShaders(CallbackInfo info) {
 		PackShaders.forget();

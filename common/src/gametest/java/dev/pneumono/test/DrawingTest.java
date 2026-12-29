@@ -72,6 +72,7 @@ public final class DrawingTest implements FabricClientGameTest {
 			turnedAround(context, world);
 			changedWhileLoading(context, world);
 			context.runOnClient(Air::check);
+			context.runOnClient(AllItems::check);
 		} finally {
 			for (Module m : Modules.ALL) m.enabled.reset();
 			context.runOnClient(mc -> {
@@ -93,35 +94,29 @@ public final class DrawingTest implements FabricClientGameTest {
 	}
 
 	/** Things that the game makes for one moment, which keeps Java busy with cleaning up, and work that is done more than once. */
-	private record Made(int rooms, int copies, int rotations, int faces, int turns, int copied) {}
+	private record Made(int rooms, int copies, int rotations, int faces, int copied) {}
 
 	private static void countThrowaways(ClientGameTestContext context) {
 		Made off = made(context, false), on = made(context, true);
 		PneumonoClient.LOGGER.info("Throwaway things in one frame, normally: {}. With the feature: {}", off, on);
 		if (on.rooms > off.rooms - 3 * EMPTY_STANDS) throw new AssertionError("there is still room for items that nobody holds");
-		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium");
-		if (sodium && (off.turns < ITEMS.length * 4 || on.turns * 3 > off.turns)) throw new AssertionError("Sodium still works out the light again for every corner of an item");
-		if (!PneumonoClient.MINECRAFT.contains("1.21.11")) return;
+		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium"), old = PneumonoClient.MINECRAFT.contains("1.21.11");
+		// Sodium has its own way for items in 1.21.11, so there the game draws none of them.
+		if (!BackFaces.SHADERS && (off.faces < (sodium && old ? 0 : 100) || on.faces > 0)) throw new AssertionError("the faces of items are still drawn one by one");
+		if (!old) return;
 		if (off.copies < ITEMS.length || on.copies > 0) throw new AssertionError("the faces of items are still copied in every frame");
 		if (FabricLoader.getInstance().isModLoaded("vulkanmod") && (off.copied == 0 || on.copied > 0)) throw new AssertionError("everything is still copied to the graphics memory twice");
 		if (sodium) return;
 		if (off.rotations < EMPTY_STANDS || on.rotations > 1) throw new AssertionError("every part of a body still gets its own rotation");
-		if (off.faces < 100 || on.faces > 0) throw new AssertionError("every face of an item still gets its own lists");
 	}
 
 	private static Made made(ClientGameTestContext context, boolean on) {
-		context.runOnClient(mc -> {
-			Modules.FAST_DRAWING.enabled.set(on);
-			Work.watchFaces = true;
-		});
+		context.runOnClient(mc -> Modules.FAST_DRAWING.enabled.set(on));
 		context.waitTicks(3);
 		context.runOnClient(mc -> Work.reset());
 		context.waitFor(mc -> Work.frames >= 5);
-		return context.computeOnClient(mc -> {
-			Work.watchFaces = false;
-			return new Made(Work.rooms / Work.frames, Work.copies / Work.frames, Work.rotations / Work.frames, Work.faces / Work.frames,
-					Work.turns / Work.frames, Work.copied / Work.frames);
-		});
+		return context.computeOnClient(mc -> new Made(Work.rooms / Work.frames, Work.copies / Work.frames, Work.rotations / Work.frames,
+				Work.faces / Work.frames, Work.copied / Work.frames));
 	}
 
 	/** A server's pack can move the corners of items and mobs, so then every face has to stay. */

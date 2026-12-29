@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pneumono.client.BackFaces;
+import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.mixin.SpriteCoordinateExpanderAccessor;
 import net.fabricmc.loader.api.FabricLoader;
@@ -28,17 +29,9 @@ import java.util.Set;
 public final class MobBoxes {
 	/** Sodium has a fast way of its own, and Beryl also draws mobs as the sun sees them. */
 	public static final boolean ON = FabricLoader.getInstance().isModLoaded("vulkanmod") && !BackFaces.SHADERS;
-	/** Bytes for one corner: place, color, place in the picture, overlay, light, direction. */
-	public static final int CORNER = 36;
 
-	/** Where the corners go: the game's own buffer. */
-	public interface Room {
-		/** Whether the corners of mobs fit in. */
-		boolean pneumono$forMobs();
-
-		/** The address for that many corners. */
-		long pneumono$room(int corners);
-
+	/** Where the corners go. */
+	public interface Room extends Corners.Room {
 		/** What you can't see, or null if nobody knows. */
 		Unseen pneumono$unseen();
 
@@ -113,13 +106,13 @@ public final class MobBoxes {
 			if (polygon.vertices().length != 4) return false;
 			int x = Math.round(polygon.normal().x()), y = Math.round(polygon.normal().y()), z = Math.round(polygon.normal().z());
 			if (Math.abs(x) + Math.abs(y) + Math.abs(z) != 1 || polygon.normal().lengthSquared() != 1) return false;
-			side[i] = x != 0 ? (x + 1) / 2 : y != 0 ? 2 + (y + 1) / 2 : 4 + (z + 1) / 2;
+			side[i] = Corners.side(x, y, z);
 			for (int j = 0; j < 4; j++) {
 				ModelPart.Vertex vertex = polygon.vertices()[j];
 				int bits = end(vertex.worldX(), x0, x1) | end(vertex.worldY(), y0, y1) << 1 | end(vertex.worldZ(), z0, z1) << 2;
 				if (bits < 0) return false;
 				corner[i * 4 + j] = bits;
-				spot[i * 4 + j] = two(vertex.u(), vertex.v());
+				spot[i * 4 + j] = Corners.two(vertex.u(), vertex.v());
 				// Each side has to be where it says, or it would be left out at the wrong time.
 				if (!thin && (bits >> side[i] / 2 & 1) != side[i] % 2) return false;
 			}
@@ -140,7 +133,6 @@ public final class MobBoxes {
 
 	/** How many sides were left out so far. Only the test reads it. */
 	public static int skipped;
-	private static final Vector3f NORMAL = new Vector3f();
 	/** For each way a side can look, how it catches the light. */
 	private static final int[] LIGHT = new int[6];
 	/** For each corner of a box, its place on the screen and its color. */
@@ -156,18 +148,14 @@ public final class MobBoxes {
 			sprite = ((SpriteCoordinateExpanderAccessor) out).pneumono$sprite();
 			out = ((SpriteCoordinateExpanderAccessor) out).pneumono$delegate();
 		}
-		if (!(out instanceof Room room) || !room.pneumono$forMobs()) return false;
+		if (!(out instanceof Room room) || room.pneumono$corner() != Corners.WHOLE) return false;
 		for (int i = 0, size = boxes.size(); i < size; i++) if (!shape(boxes, i).known) return false;
 
 		Matrix4f m = pose.pose();
 		Unseen unseen = room.pneumono$unseen();
 		boolean look = unseen != null && unseen != Unseen.NOTHING && BackFaces.start(m) && (unseen.dropped ? !BackFaces.mirrored : color >>> 24 == 255);
-		for (int axis = 0; axis < 3; axis++) {
-			Vector3f normal = pose.normal().getColumn(axis, NORMAL).normalize();
-			LIGHT[axis * 2] = light(-normal.x, -normal.y, -normal.z);
-			LIGHT[axis * 2 + 1] = light(normal.x, normal.y, normal.z);
-		}
-		long tint = Integer.toUnsignedLong(ARGB.toABGR(color)) << 32, rest = Integer.toUnsignedLong(overlay) | (long) light << 32;
+		Corners.light(pose.normal(), LIGHT);
+		long tint = Integer.toUnsignedLong(ARGB.toABGR(color)) << 32, rest = Corners.two(overlay, light);
 		for (int i = 0, size = boxes.size(); i < size; i++) {
 			Shape shape = shape(boxes, i);
 			int hidden = look && !shape.thin ? hidden(shape, unseen) : 0, sides = shape.side.length, left = 0;
@@ -179,10 +167,10 @@ public final class MobBoxes {
 			for (int s = 0; s < sides; s++) {
 				if ((hidden >> shape.side[s] & 1) != 0) continue;
 				int normal = LIGHT[shape.side[s]];
-				for (int j = s * 4, end = j + 4; j < end; j++, to += CORNER) {
+				for (int j = s * 4, end = j + 4; j < end; j++, to += Corners.WHOLE) {
 					int corner = shape.corner[j];
 					long spot = shape.spot[j];
-					if (sprite != null) spot = two(sprite.getU(first(spot)), sprite.getV(second(spot)));
+					if (sprite != null) spot = Corners.two(sprite.getU(first(spot)), sprite.getV(second(spot)));
 					MemoryUtil.memPutLong(to, XY[corner]);
 					MemoryUtil.memPutLong(to + 8, Z_COLOR[corner]);
 					MemoryUtil.memPutLong(to + 16, spot);
@@ -212,8 +200,8 @@ public final class MobBoxes {
 		for (int i = 0; i < 4; i++) {
 			float y = (i & 1) == 0 ? shape.y0 : shape.y1, z = (i & 2) == 0 ? shape.z0 : shape.z1;
 			float px = m.m10() * y + (m.m20() * z + m.m30()), py = m.m11() * y + (m.m21() * z + m.m31()), pz = m.m12() * y + (m.m22() * z + m.m32());
-			XY[i * 2] = two(m.m00() * shape.x0 + px, m.m01() * shape.x0 + py);
-			XY[i * 2 + 1] = two(m.m00() * shape.x1 + px, m.m01() * shape.x1 + py);
+			XY[i * 2] = Corners.two(m.m00() * shape.x0 + px, m.m01() * shape.x0 + py);
+			XY[i * 2 + 1] = Corners.two(m.m00() * shape.x1 + px, m.m01() * shape.x1 + py);
 			Z_COLOR[i * 2] = Integer.toUnsignedLong(Float.floatToRawIntBits(m.m02() * shape.x0 + pz)) | tint;
 			Z_COLOR[i * 2 + 1] = Integer.toUnsignedLong(Float.floatToRawIntBits(m.m02() * shape.x1 + pz)) | tint;
 		}
@@ -221,14 +209,6 @@ public final class MobBoxes {
 
 	private static Shape shape(List<ModelPart.Cube> boxes, int i) {
 		return ((Box) boxes.get(i)).pneumono$shape();
-	}
-
-	private static int light(float x, float y, float z) {
-		return (int) (x * 127) & 255 | ((int) (y * 127) & 255) << 8 | ((int) (z * 127) & 255) << 16;
-	}
-
-	private static long two(float first, float second) {
-		return Integer.toUnsignedLong(Float.floatToRawIntBits(first)) | (long) Float.floatToRawIntBits(second) << 32;
 	}
 
 	static float first(long two) {

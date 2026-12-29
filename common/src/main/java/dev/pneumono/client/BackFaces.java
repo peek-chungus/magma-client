@@ -4,34 +4,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
-import org.joml.Vector3fc;
 
 /**
  * Finds the faces of an item in the world that point away from you. The graphics card never shows those, so preparing
  * them is wasted work. Render thread only.
  */
 public final class BackFaces {
-	/** A face that remembers its plane. */
-	public interface Face {
-		Plane pneumono$plane();
-	}
-
-	/** Where a face is and which way it points. */
-	public static final class Plane {
-		private final Vector3f normal;
-		private final float at;
-
-		public Plane(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d) {
-			normal = normal(a, b, c);
-			// A bent face, or one without a size, has no plane. NaN is never behind anything, so it is always kept.
-			at = normal.dot(normal(c, d, a)) > 0.9999f ? normal.dot(a) : Float.NaN;
-		}
-
-		private static Vector3f normal(Vector3fc a, Vector3fc b, Vector3fc c) {
-			return b.sub(a, new Vector3f()).cross(c.x() - a.x(), c.y() - a.y(), c.z() - a.z()).normalize();
-		}
-	}
-
 	/** View bobbing moves the eye a little without telling us, so faces seen almost edge-on are always kept. In blocks. */
 	private static final float SLACK = 0.25f;
 	/** Shader mods also draw the world as the sun sees it, so with one of them every face is kept. */
@@ -65,9 +43,9 @@ public final class BackFaces {
 		return true;
 	}
 
-	/** Whether a face of that thing certainly points away. */
-	public static boolean hidden(Plane face) {
-		float behind = face.at - face.normal.dot(EYE);
+	/** Whether a face of that thing certainly points away. Every place on it has the same {@code normal.dot(place)}. */
+	public static boolean hidden(Vector3f normal, float at) {
+		float behind = at - normal.dot(EYE);
 		if (!((mirrored ? -behind : behind) > slack)) return false;
 		skipped++;
 		return true;
