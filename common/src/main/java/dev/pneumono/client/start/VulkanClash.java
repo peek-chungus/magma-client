@@ -1,5 +1,6 @@
 package dev.pneumono.client.start;
 
+import dev.pneumono.core.Digits;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import net.fabricmc.loader.impl.FormattedException;
@@ -23,8 +24,10 @@ public final class VulkanClash implements PreLaunchEntrypoint {
 	@Override
 	public void onPreLaunch() {
 		FabricLoader loader = FabricLoader.getInstance();
+		if (!loader.isModLoaded("vulkanmod")) return;
+		Digits.useLatin();
 		// For trying out a newer version of one of them.
-		if (!loader.isModLoaded("vulkanmod") || Boolean.getBoolean("pneumono.allowClashes")) return;
+		if (Boolean.getBoolean("pneumono.allowClashes")) return;
 		// There is an add-on that makes Distant Horizons draw with VulkanMod. Whether it fits the version is up to the player who added it.
 		List<String> names = CLASHING.stream().filter(mod -> loader.isModLoaded(mod.id)).filter(mod -> !mod.id.equals("distanthorizons") || !loader.isModLoaded("dh-vulkanmod")).map(Clash::name).toList();
 		if (names.isEmpty()) return;

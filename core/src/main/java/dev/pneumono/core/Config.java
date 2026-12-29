@@ -8,8 +8,6 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -27,6 +25,8 @@ public final class Config {
 	private final Path file;
 	/** What the file held when it was read, so that entries only another version of the client knows are written back. */
 	private JsonObject read = new JsonObject();
+	/** What the file holds now. A menu that is closed without a change doesn't have to wait for the disk. */
+	private String written;
 
 	public Config(Path file) {
 		this.file = file;
@@ -38,7 +38,9 @@ public final class Config {
 		if (!Files.exists(file)) return problems;
 		JsonObject root;
 		try {
-			root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			String text = Files.readString(file);
+			root = JsonParser.parseString(text).getAsJsonObject();
+			written = text;
 		} catch (IOException | RuntimeException e) {
 			problems.add("config unreadable, using defaults: " + e);
 			try {
@@ -105,7 +107,6 @@ public final class Config {
 		else out.add(key, setting.save());
 	}
 
-	/** Writes to a temporary file and then swaps it in, so a crash cannot leave half a config. */
 	public void save(List<? extends Module> modules) throws IOException {
 		JsonObject root = read.deepCopy();
 		root.addProperty(VERSION, CURRENT);
@@ -124,13 +125,9 @@ public final class Config {
 			}
 			if (!out.isEmpty()) root.add(m.id, out);
 		}
-		Files.createDirectories(file.toAbsolutePath().getParent());
-		Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-		Files.write(tmp, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
-		try {
-			Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-		} catch (AtomicMoveNotSupportedException e) {
-			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-		}
+		String text = GSON.toJson(root);
+		if (text.equals(written) && Files.exists(file)) return;
+		WholeFile.save(file, text);
+		written = text;
 	}
 }
