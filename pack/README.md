@@ -61,7 +61,8 @@ you click Launch, and it does not update itself.
 2. Play the packs through the [packet test](../packet-test/README.md#before-a-version-goes-out) with the anticheat.
 3. On GitHub: **Actions**, **release**, **Run workflow**.
 
-That makes a GitHub release and updates the `pack` branch, which installed copies look at while the game runs. They update at their next start.
+That makes a GitHub release and updates the `pack` branch, which installed copies look at while the game runs. They update at the start
+after that, so a player usually gets a new version the second time they click Launch.
 A version can only be published once.
 
 ## How updating works
