@@ -13,7 +13,7 @@ public final class TickCache {
 	private TickCache() {}
 
 	/** One table for each kind of value, keyed by the object it was worked out from. */
-	public enum Kind {SIDEBAR, PLAYER_LIST, NAME, WIDTH, LINES}
+	public enum Kind {SIDEBAR, PLAYER_LIST, NAME, WIDTH, LINES, NAME_TAG, BELOW_NAME}
 
 	/** Item icons with an enchantment glint are redrawn at most this often. The glint moves slowly, so 60 per second looks the same. */
 	public static final long ICON_NANOS = 15_000_000;

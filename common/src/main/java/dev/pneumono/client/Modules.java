@@ -39,13 +39,13 @@ public final class Modules {
 
 	public static final class Crowds extends Module {
 		Crowds() {
-			super("crowds", "Smoother servers", "Spends less time drawing the sidebar, player list and enchanted items", Category.PERFORMANCE, true);
+			super("crowds", "Smoother servers", "Spends less time drawing the sidebar, the player list, names over players and enchanted items", Category.PERFORMANCE, true);
 		}
 	}
 
 	public static final class FastDrawing extends Module {
 		FastDrawing() {
-			super("fast_drawing", "Faster drawing", "Skips item sides that face away from you, and does less work for particles and see-through things. Everything looks the same", Category.PERFORMANCE, true);
+			super("fast_drawing", "Faster drawing", "Skips item sides that face away from you, and does less work for texts, items, mobs, particles and see-through things. Everything looks the same", Category.PERFORMANCE, true);
 		}
 	}
 
