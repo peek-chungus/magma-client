@@ -83,7 +83,7 @@ Section
 	SetOutPath "$INSTDIR"
 	; Our own mods have their version in the name, so old ones would pile up.
 	RMDir /r "$INSTDIR\client"
-	File /r "${FILES}/*"
+	File /r "${FILES}\*"
 	WriteUninstaller "$INSTDIR\Uninstall.exe"
 
 	CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${PROGRAM}"
