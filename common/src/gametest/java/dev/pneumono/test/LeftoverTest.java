@@ -306,7 +306,7 @@ public final class LeftoverTest implements FabricClientGameTest {
 	/** As far from how it came as it goes, with a HUD box in another place too. */
 	private static void far(Module m) {
 		m.settings().forEach(LeftoverTest::far);
-		if (m instanceof HudModule box) box.position.moveTo(W / 2, H / 2, W, H, 20, 20, 0);
+		if (m instanceof HudModule box) box.position.moveTo(W / 2, H / 2, W, H, 20, 20, 0, 0);
 	}
 
 	private static void far(Setting<?> setting) {
