@@ -22,6 +22,7 @@ ap.add_argument("--fps", type=int, default=60, help="frame rate limit of the gam
 ap.add_argument("--size", default="480x270", help="window size; small is fast without a graphics card")
 ap.add_argument("--freeze", nargs="*", type=int, default=[], metavar="MS", help="also stop the game this long while walking")
 ap.add_argument("--ping", type=int, default=0, metavar="MS", help="how far away the server seems to be")
+ap.add_argument("--bad-connection", action="store_true", help="with --ping: up to twice as far away by chance, and nothing gets through for a moment every few seconds")
 ap.add_argument("--wait", type=int, default=0, metavar="S", help="how long the server takes to answer at first, so that the game has settled before it joins")
 ap.add_argument("--unfocused", action="store_true", help="also spend 30 seconds with the window in the background, being dropped from 6 blocks up every 5 seconds")
 ap.add_argument("--toggle", action="store_true", help="also play with the sprint and sneak keys set to Toggle")
@@ -134,7 +135,7 @@ try:
                                   stderr=subprocess.DEVNULL))
     wait("server", lambda: "Done (" in slog() or server.poll() is not None)
     if server.poll() is not None: give_up("server stopped")
-    rec = Recorder(front, port, a.packets, a.fault, a.ping, a.wait)
+    rec = Recorder(front, port, a.packets, a.fault, a.ping, a.wait, a.bad_connection)
     alert_times = []   # to the millisecond, which the server's log does not give
     target = []        # when and where the server put the target of --duel
     def watch():

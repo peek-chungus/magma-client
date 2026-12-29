@@ -47,7 +47,8 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
   server checks every hit too. With `--break late-targets` the game sees others half a second too late, and both must
   complain.
 - `--zoom` adds looking around while zoomed, which turns the camera in smaller steps than the normal game does.
-- `--ping 50` makes the server seem 50 ms away.
+- `--ping 50` makes the server seem 50 ms away. `--ping 80 --bad-connection` makes that 80 to 160 ms by chance, and lets nothing
+  through for up to 0.8 seconds every few seconds.
 - `--unfocused` adds 30 seconds with the window in the background, while the server drops the player from 6 blocks up every
   5 seconds.
 - `--fps 15` limits the frame rate, and `--freeze 200` stops the game that many milliseconds while walking.
@@ -113,6 +114,6 @@ Minecraft too.
 
 ## Not covered
 
-Fights between two real players, a bad connection, high frame rates on a real graphics card, server plugins, and other
-anticheats. One of those, Intave 15, was tried by hand on a Paper server with its default settings, once with each version.
-It found nothing in the client that it does not also find in normal Minecraft.
+Fights between two real players, high frame rates on a real graphics card, server plugins, and other anticheats. One of
+those, Intave 15, was tried by hand on a Paper server with its default settings, once with each version. It found nothing in
+the client that it does not also find in normal Minecraft.
