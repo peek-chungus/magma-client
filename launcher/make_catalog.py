@@ -21,6 +21,8 @@ DRAWERS = {
     "vulkanmod": ("vulkan", "Vulkan", "Vulkan is the fastest. Some mods can't run with it, for example Xaero's maps."),
     "sodium": ("sodium", "Sodium", "Sodium runs nearly every mod, for example Xaero's maps. Vulkan is faster."),
 }
+# "resource_major" in the file version.json inside of Minecraft's own jar.
+RESOURCE_FORMATS = {"26.4.1": 104, "1.21.11": 75}
 # The client can't do without these.
 FIXED = {"pneumono", "fabric-api", "sodium", "vulkanmod"}
 # The mods that crash next to VulkanMod. The client has the list too, for players who don't use the launcher.
@@ -77,6 +79,7 @@ def main():
             build_pack.check(pack, lock[pack]["mods"])
         games.append({
             "id": minecraft,
+            "resource_format": RESOURCE_FORMATS[minecraft],
             "java_options": f"{build_pack.JAVA_OPTIONS[minecraft]} {build_pack.JAVA_ARCHIVE}",
             "drawers": [drawer(pack, lock[pack], own) for pack in packs],
         })

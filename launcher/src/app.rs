@@ -174,7 +174,7 @@ impl App {
 	}
 
 	fn folder(&self, game: &Game) -> Own {
-		Own { game: game.id.clone(), folder: self.data.join("games").join(&game.id), removed: self.data.join("removed") }
+		Own { game: game.id.clone(), format: game.resource_format, folder: self.data.join("games").join(&game.id), removed: self.data.join("removed") }
 	}
 
 	/// What draws a game now.

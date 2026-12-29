@@ -19,6 +19,8 @@ pub struct Catalog {
 pub struct Game {
 	/// The version of Minecraft.
 	pub id: String,
+	/// The number that resource packs for this version have.
+	pub resource_format: u64,
 	pub java_options: String,
 	/// The ways to draw the game. The first one is the usual one.
 	pub drawers: Vec<Drawer>,
@@ -130,8 +132,8 @@ pub mod tests {
 			"mods": [one("pneumono", "mods", None), one(id, "mods", Some("https://cdn.modrinth.com/data/AANobbMI/versions/x/a.jar"))]})
 		};
 		serde_json::from_value(serde_json::json!({"games": [
-			{"id": "26.4.1", "java_options": "-XX:+UseZGC", "drawers": [drawer("sodium")]},
-			{"id": "1.21.11", "java_options": "-XX:+UseZGC", "drawers": [drawer("vulkan"), drawer("sodium")]},
+			{"id": "26.4.1", "resource_format": 104, "java_options": "-XX:+UseZGC", "drawers": [drawer("sodium")]},
+			{"id": "1.21.11", "resource_format": 75, "java_options": "-XX:+UseZGC", "drawers": [drawer("vulkan"), drawer("sodium")]},
 		]}))
 		.unwrap()
 	}

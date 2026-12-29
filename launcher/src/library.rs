@@ -97,7 +97,7 @@ impl App {
 		match kind {
 			Kind::Mod if !on => own.switch(drawer, kind, &new[0].file, false)?,
 			Kind::Mod => {}
-			Kind::ResourcePack => packs::rename_resource_pack(&own.folder, file, &new[0].file).doing("Could not change the game's settings")?,
+			Kind::ResourcePack => own.renamed(file, &new[0].file)?,
 			Kind::Shader if packs::shader_pack(&own.folder, drawer).as_deref() == Some(file) => own.switch(drawer, kind, &new[0].file, true)?,
 			Kind::Shader => {}
 		}

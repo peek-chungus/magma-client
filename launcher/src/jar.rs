@@ -5,7 +5,7 @@ use crate::problem::{Problem, Result, problem};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::cmp::Ordering;
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{BufReader, Read};
 use std::path::Path;
 use zip::ZipArchive;
@@ -102,13 +102,6 @@ impl Jar {
 		}
 	}
 
-	/// The text that a resource pack shows in the game.
-	pub fn pack_text(&mut self) -> Option<String> {
-		let about: Value = serde_json::from_slice(&tidy(&self.read("pack.mcmeta", MOST_TEXT)?)).ok()?;
-		let text = plain_text(&about["pack"]["description"]);
-		(!text.trim().is_empty()).then(|| text.trim().to_owned())
-	}
-
 	/// The picture of a mod or a resource pack, always a PNG.
 	pub fn logo(&mut self) -> Option<Vec<u8>> {
 		let name = match self.about() {
@@ -116,6 +109,34 @@ impl Jar {
 			Err(_) => "pack.png".to_owned(),
 		};
 		self.read(&name, MOST_PICTURE).filter(|bytes| bytes.starts_with(b"\x89PNG"))
+	}
+}
+
+/// What a resource pack says about itself. The game also takes packs that are folders.
+pub struct Pack(Value);
+
+impl Pack {
+	pub fn read(path: &Path) -> Option<Pack> {
+		let text = if path.is_dir() { fs::read(path.join("pack.mcmeta")).ok()? } else { Jar::open(path).ok()?.read("pack.mcmeta", MOST_TEXT)? };
+		serde_json::from_slice::<Value>(&tidy(&text)).ok().map(|mut about| Pack(about["pack"].take()))
+	}
+
+	pub fn text(&self) -> Option<String> {
+		let text = plain_text(&self.0["description"]);
+		(!text.trim().is_empty()).then(|| text.trim().to_owned())
+	}
+
+	/// Whether it is made for a game with this format. A format is one number or, since 1.21.9, also two: [104, 1].
+	pub fn fits(&self, format: u64) -> bool {
+		let number = |value: &Value, minor| value.as_u64().map(|major| (major, minor)).or_else(|| Some((value[0].as_u64()?, value[1].as_u64().unwrap_or(minor))));
+		let range = |least: &Value, most: &Value| Some((number(least, 0)?, number(most, u64::MAX)?));
+		let (several, one) = (&self.0["supported_formats"], &self.0["pack_format"]);
+		let range = range(&self.0["min_format"], &self.0["max_format"])
+			.or_else(|| range(&several["min_inclusive"], &several["max_inclusive"]))
+			.or_else(|| range(&several[0], &several[1]))
+			.or_else(|| range(several, several))
+			.or_else(|| range(one, one));
+		range.is_some_and(|(least, most)| least <= (format, 0) && (format, 0) <= most)
 	}
 }
 
@@ -369,11 +390,31 @@ pub mod tests {
 		let path = folder.0.join("a.zip");
 		let text = |text: &str| {
 			write(&path, &[("pack.mcmeta", format!("{{\"pack\": {{\"pack_format\": 75, \"description\": {text}}}}}").as_bytes())]);
-			Jar::open(&path).unwrap().pack_text()
+			Pack::read(&path).unwrap().text()
 		};
 		assert_eq!(text("\"§6Gold§r and §lbold§\"").unwrap(), "Gold and bold");
 		assert_eq!(text("[\"One \", {\"text\": \"two\", \"color\": \"red\", \"extra\": [{\"text\": \" three\"}]}]").unwrap(), "One two three");
 		assert_eq!(text("\"\""), None);
+	}
+
+	#[test]
+	fn formats_of_resource_packs() {
+		let fits = |text: &str| Pack(serde_json::from_str(text).unwrap()).fits(75);
+		for good in [
+			r#"{"pack_format": 75}"#,
+			r#"{"pack_format": 15, "supported_formats": [15, 80]}"#,
+			r#"{"pack_format": 15, "supported_formats": {"min_inclusive": 15, "max_inclusive": 75}}"#,
+			r#"{"min_format": 70, "max_format": [75, 0]}"#,
+			r#"{"pack_format": 15, "supported_formats": [15, 70], "min_format": 15, "max_format": 999}"#,
+		] {
+			assert!(fits(good), "{good}");
+		}
+		for bad in [r#"{"pack_format": 64}"#, r#"{"supported_formats": 74}"#, r#"{"supported_formats": [80, 90]}"#, r#"{"min_format": [75, 1], "max_format": 80}"#, "{}"] {
+			assert!(!fits(bad), "{bad}");
+		}
+		let folder = Folder::new("folder-pack");
+		std::fs::write(folder.0.join("pack.mcmeta"), r#"{"pack": {"pack_format": 75, "description": "A folder"}}"#).unwrap();
+		assert_eq!(Pack::read(&folder.0).unwrap().text().unwrap(), "A folder");
 	}
 
 	#[test]

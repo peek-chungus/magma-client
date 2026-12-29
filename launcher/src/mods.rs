@@ -3,7 +3,7 @@
 use crate::catalog::{Drawer, Place};
 use crate::files::{self, safe_name};
 use crate::games::Store;
-use crate::jar::{About, Jar, Kind};
+use crate::jar::{About, Jar, Kind, Pack};
 use crate::packs;
 use crate::problem::{Doing, Problem, Result, problem};
 use serde::Serialize;
@@ -40,6 +40,8 @@ pub struct Item {
 pub struct Own {
 	/// The version of Minecraft.
 	pub game: String,
+	/// Resource packs say for which formats they are made, not for which versions.
+	pub format: u64,
 	pub folder: PathBuf,
 	/// Where removed files wait for a while, in case the player wants them back.
 	pub removed: PathBuf,
@@ -92,20 +94,21 @@ impl Own {
 			.filter(|(file, _)| !ours(file))
 			.map(|(file, on)| {
 				let mut item = Item { name: file.strip_suffix(kind.ending()).unwrap_or(&file).to_owned(), on, ..Item::default() };
-				match (kind, self.there(kind, &file).and_then(|path| Jar::open(&path))) {
-					(Kind::Mod, Ok(mut jar)) => {
-						self.describe(&mut item, &mut jar, drawer);
-						item.logo = Some(self.logo(kind, &file));
-					}
-					(Kind::Mod, Err(problem)) => item.warning = Some(problem.0),
-					(_, jar) => {
-						item.on = packs.contains(&file);
-						// The game itself looks whether a shader pack works.
-						if kind == Kind::ResourcePack {
-							item.text = jar.ok().and_then(|mut jar| jar.pack_text());
+				if kind == Kind::Mod {
+					match self.there(kind, &file).and_then(|path| Jar::open(&path)) {
+						Ok(mut jar) => {
+							self.describe(&mut item, &mut jar, drawer);
 							item.logo = Some(self.logo(kind, &file));
 						}
+						Err(problem) => item.warning = Some(problem.0),
 					}
+				} else {
+					item.on = packs.contains(&file);
+				}
+				// Shader packs don't say anything about themselves.
+				if kind == Kind::ResourcePack {
+					item.text = self.pack(&file).and_then(|pack| pack.text());
+					item.logo = Some(self.logo(kind, &file));
 				}
 				item.file = file;
 				item
@@ -136,12 +139,26 @@ impl Own {
 		format!("/logo/{}/{}/{}", self.game, kind.folder(), encoded(file))
 	}
 
+	fn pack(&self, file: &str) -> Option<Pack> {
+		Pack::read(&self.path(Kind::ResourcePack, file).ok()?)
+	}
+
+	/// Whether a resource pack is made for this version.
+	fn fits(&self, file: &str) -> bool {
+		self.pack(file).is_some_and(|pack| pack.fits(self.format))
+	}
+
+	/// For a new version of a resource pack.
+	pub fn renamed(&self, old: &str, new: &str) -> Result<()> {
+		packs::rename_resource_pack(&self.folder, old, new, self.fits(new)).map_err(in_use)
+	}
+
 	pub fn switch(&self, drawer: &Drawer, kind: Kind, file: &str, on: bool) -> Result<()> {
 		let path = self.path(kind, file)?;
 		match kind {
 			Kind::Mod if on => files::replace(&files::ending(&path, OFF), &path),
 			Kind::Mod => files::replace(&path, &files::ending(&path, OFF)),
-			Kind::ResourcePack => packs::set_resource_pack(&self.folder, file, on),
+			Kind::ResourcePack => packs::set_resource_pack(&self.folder, file, on, self.fits(file)),
 			Kind::Shader => packs::set_shader_pack(&self.folder, drawer, if on { file } else { "" }),
 		}
 		.map_err(in_use)
@@ -265,7 +282,7 @@ mod tests {
 	fn adds_switches_and_removes_mods() {
 		let folder = Folder::new("own");
 		let (game, removed, new) = (folder.0.join("games/1.21.11"), folder.0.join("removed"), folder.0.join("downloads"));
-		let own = Own { game: "1.21.11".to_owned(), folder: game.clone(), removed: removed.clone() };
+		let own = Own { game: "1.21.11".to_owned(), format: 75, folder: game.clone(), removed: removed.clone() };
 		jar(&new.join("map 1.jar"), "xaerominimap", "1", "1.21.11");
 		jar(&new.join("map-2.jar"), "xaerominimap", "2", "~1.20");
 		assert_eq!(own.add_file(&new.join("map 1.jar")), Ok((Kind::Mod, "map 1.jar".to_owned(), "The xaerominimap".to_owned())));
@@ -297,8 +314,8 @@ mod tests {
 	fn adds_packs_and_uses_them() {
 		let folder = Folder::new("own-packs");
 		let (game, removed) = (folder.0.join("game"), folder.0.join("removed"));
-		let own = Own { game: "26.4.1".to_owned(), folder: game.clone(), removed: removed.clone() };
-		write(&folder.0.join("Blue.zip"), &[("pack.mcmeta", br#"{"pack": {"description": "Blue things"}}"#)]);
+		let own = Own { game: "26.4.1".to_owned(), format: 104, folder: game.clone(), removed: removed.clone() };
+		write(&folder.0.join("Blue.zip"), &[("pack.mcmeta", br#"{"pack": {"description": "Blue things", "pack_format": 75}}"#)]);
 		write(&folder.0.join("Sun.zip"), &[("shaders/a.fsh", b"")]);
 		assert_eq!(own.add_file(&folder.0.join("Blue.zip")), Ok((Kind::ResourcePack, "Blue.zip".to_owned(), "Blue".to_owned())));
 		assert_eq!(own.add_file(&folder.0.join("Sun.zip")), Ok((Kind::Shader, "Sun.zip".to_owned(), "Sun".to_owned())));
@@ -309,6 +326,7 @@ mod tests {
 		let pack = &own.list(Kind::ResourcePack, drawer)[0];
 		assert_eq!((pack.name.as_str(), pack.text.as_deref(), pack.on), ("Blue", Some("Blue things"), true));
 		assert!(own.list(Kind::Shader, drawer)[0].on);
+		assert!(fs::read_to_string(game.join("options.txt")).unwrap().contains("incompatibleResourcePacks:[\"file/Blue.zip\"]"));
 		own.switch(drawer, Kind::ResourcePack, "Blue.zip", false).unwrap();
 		assert!(!own.list(Kind::ResourcePack, drawer)[0].on);
 	}
@@ -316,7 +334,7 @@ mod tests {
 	#[test]
 	fn refuses_what_is_not_a_mod() {
 		let folder = Folder::new("own-bad");
-		let own = Own { game: "26.4.1".to_owned(), folder: folder.0.join("game"), removed: folder.0.join("removed") };
+		let own = Own { game: "26.4.1".to_owned(), format: 104, folder: folder.0.join("game"), removed: folder.0.join("removed") };
 		fs::write(folder.0.join("photo.png"), "x").unwrap();
 		write(&folder.0.join("forge.jar"), &[("META-INF/mods.toml", b"")]);
 		assert_eq!(own.add_file(&folder.0.join("photo.png")), Err(Problem("photo.png is not a mod, a resource pack or a shader pack.".to_owned())));

@@ -8,7 +8,8 @@ use std::path::Path;
 
 const OPTIONS: &str = "options.txt";
 const PACKS: &str = "resourcePacks:";
-/// Packs that say they are made for another version. The game drops them, unless they are in this list too.
+/// Packs that are made for another version. The game drops them, unless they are in this list too. One that is made for this version must
+/// not be in it, because then the game leaves it out for one start.
 const FORCED: &str = "incompatibleResourcePacks:";
 const SHADERS: &str = "iris.properties";
 const SHADER_PACK: &str = "shaderPack=";
@@ -26,36 +27,46 @@ pub fn resource_packs(folder: &Path) -> Vec<String> {
 	list(&read(folder, OPTIONS), PACKS).iter().filter_map(|pack| pack.strip_prefix("file/")).map(str::to_owned).collect()
 }
 
+fn in_file(pack: &str) -> String {
+	format!("file/{pack}")
+}
+
 /// A pack that is switched on goes over all others, as it does in the game.
-pub fn set_resource_pack(folder: &Path, file: &str, on: bool) -> io::Result<()> {
-	let mut options = read(folder, OPTIONS);
-	let name = format!("file/{file}");
-	for (key, nothing) in [(PACKS, vec!["vanilla".to_owned()]), (FORCED, vec![])] {
-		let mut packs = list(&options, key);
-		if packs.is_empty() {
-			packs = nothing;
-		}
-		packs.retain(|pack| *pack != name);
-		if on {
-			packs.push(name.clone());
-		}
-		options = with_line(&options, key, &serde_json::json!(packs).to_string());
+pub fn set_resource_pack(folder: &Path, file: &str, on: bool, fits: bool) -> io::Result<()> {
+	let options = read(folder, OPTIONS);
+	let mut packs = list(&options, PACKS);
+	if packs.is_empty() {
+		packs.push("vanilla".to_owned());
 	}
-	files::save(&folder.join(OPTIONS), options.as_bytes())
+	packs.retain(|pack| *pack != in_file(file));
+	if on {
+		packs.push(in_file(file));
+	}
+	save(folder, &options, &packs, file, on && !fits)
 }
 
 /// For a new version of a pack. It takes the place of the old one between the others.
-pub fn rename_resource_pack(folder: &Path, old: &str, new: &str) -> io::Result<()> {
-	let mut options = read(folder, OPTIONS);
-	let (old, new) = (format!("file/{old}"), format!("file/{new}"));
-	for key in [PACKS, FORCED] {
-		let packs = list(&options, key);
-		if packs.contains(&old) {
-			let packs: Vec<&String> = packs.iter().filter(|pack| **pack != new).map(|pack| if *pack == old { &new } else { pack }).collect();
-			options = with_line(&options, key, &serde_json::json!(packs).to_string());
-		}
+pub fn rename_resource_pack(folder: &Path, old: &str, new: &str, fits: bool) -> io::Result<()> {
+	let options = read(folder, OPTIONS);
+	let (mut packs, old, new_name) = (list(&options, PACKS), in_file(old), in_file(new));
+	if !packs.contains(&old) {
+		return Ok(());
 	}
-	files::save_change(&folder.join(OPTIONS), options.as_bytes()).map(drop)
+	if old != new_name {
+		packs.retain(|pack| *pack != new_name);
+		packs.iter_mut().filter(|pack| **pack == old).for_each(|pack| pack.clone_from(&new_name));
+	}
+	save(folder, &options, &packs, new, !fits)
+}
+
+fn save(folder: &Path, options: &str, packs: &[String], file: &str, force: bool) -> io::Result<()> {
+	let mut forced = list(options, FORCED);
+	forced.retain(|pack| *pack != in_file(file) && packs.contains(pack));
+	if force {
+		forced.push(in_file(file));
+	}
+	let options = with_line(options, PACKS, &serde_json::json!(packs).to_string());
+	files::save_change(&folder.join(OPTIONS), with_line(&options, FORCED, &serde_json::json!(forced).to_string()).as_bytes()).map(drop)
 }
 
 /// The settings of Iris, or before the first start the ones that it will get from us.
@@ -120,16 +131,20 @@ mod tests {
 	#[test]
 	fn switches_resource_packs() {
 		let folder = Folder::new("packs");
-		set_resource_pack(&folder.0, "New.zip", true).unwrap();
-		assert_eq!(read(&folder.0, OPTIONS), "resourcePacks:[\"vanilla\",\"file/New.zip\"]\nincompatibleResourcePacks:[\"file/New.zip\"]\n");
+		set_resource_pack(&folder.0, "Old.zip", true, false).unwrap();
+		set_resource_pack(&folder.0, "New.zip", true, true).unwrap();
+		assert_eq!(read(&folder.0, OPTIONS), "resourcePacks:[\"vanilla\",\"file/Old.zip\",\"file/New.zip\"]\nincompatibleResourcePacks:[\"file/Old.zip\"]\n");
+		rename_resource_pack(&folder.0, "Old.zip", "Old 2.zip", true).unwrap();
+		assert_eq!(read(&folder.0, OPTIONS), "resourcePacks:[\"vanilla\",\"file/Old 2.zip\",\"file/New.zip\"]\nincompatibleResourcePacks:[]\n");
 		fs::write(folder.0.join(OPTIONS), "version:4000\nresourcePacks:[\"vanilla\",\"fabric\",\"file/A \\\"b\\\".zip\"]\nincompatibleResourcePacks:[]\nfov:0.5\n").unwrap();
 		assert_eq!(resource_packs(&folder.0), ["A \"b\".zip"]);
-		set_resource_pack(&folder.0, "Б.zip", true).unwrap();
+		set_resource_pack(&folder.0, "Б.zip", true, true).unwrap();
 		assert_eq!(resource_packs(&folder.0), ["A \"b\".zip", "Б.zip"]);
-		set_resource_pack(&folder.0, "A \"b\".zip", false).unwrap();
+		set_resource_pack(&folder.0, "A \"b\".zip", false, true).unwrap();
 		assert_eq!(resource_packs(&folder.0), ["Б.zip"]);
-		set_resource_pack(&folder.0, "Top.zip", true).unwrap();
-		rename_resource_pack(&folder.0, "Б.zip", "Б2.zip").unwrap();
+		set_resource_pack(&folder.0, "Top.zip", true, true).unwrap();
+		rename_resource_pack(&folder.0, "Б.zip", "Б2.zip", true).unwrap();
+		rename_resource_pack(&folder.0, "off.zip", "still off.zip", true).unwrap();
 		assert_eq!(resource_packs(&folder.0), ["Б2.zip", "Top.zip"]);
 		let options = read(&folder.0, OPTIONS);
 		assert!(options.starts_with("version:4000\nfov:0.5\n") && options.contains("\"fabric\""));

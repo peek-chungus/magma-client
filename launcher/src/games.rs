@@ -193,7 +193,7 @@ mod tests {
 		files::save(&store.0.join("old/old.jar"), b"x").unwrap();
 		prepare(&game, drawer, &mods.iter().collect::<Vec<_>>(), &store).unwrap();
 		let list = fs::read_to_string(game.join(MODS)).unwrap();
-		assert_eq!(list, format!("{}\n", folder.0.join("client/aaaaaaaaaaaaaaaa/pneumono.jar").display()));
+		assert_eq!(list, format!("{}\n", store.path(&mods[0]).display()));
 		assert!(game.join("shader-mod/sodium.jar").exists() && !game.join("shader-mod/old.jar").exists());
 
 		let config = game.join("config/iris.properties");
