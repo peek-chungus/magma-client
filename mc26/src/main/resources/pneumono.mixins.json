@@ -118,6 +118,7 @@
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"UtilMixin",
 		"VulkanCommandEncoderMixin",
 		"WeightedVariantsAccessor",
 		"WorldOpenFlowsMixin",

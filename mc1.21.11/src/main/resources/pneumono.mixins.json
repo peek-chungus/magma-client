@@ -132,6 +132,7 @@
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"UtilMixin",
 		"VertexMultiConsumerAccessor",
 		"VulkanModClearMixin",
 		"VulkanModCompileMixin",
