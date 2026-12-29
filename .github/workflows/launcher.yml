@@ -93,7 +93,21 @@ jobs:
             $p.CloseMainWindow() | Out-Null
             Start-Sleep 3
           }
-          Get-Content "$env:LOCALAPPDATA\Pneumono\logs\launcher.log"
+          Add-Type -AssemblyName Microsoft.VisualBasic
+          $game = "$env:APPDATA\PrismLauncher\instances\pneumono-26.4.1"; $own = "$env:LOCALAPPDATA\Pneumono\games\26.4.1"
+          "OWN before $((Get-ChildItem -Recurse $own).Count)"
+          [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($game, 'OnlyErrorDialogs', 'SendToRecycleBin')
+          "OWN in the bin $((Get-ChildItem -Recurse $own).Count), Prism's folder is there: $(Test-Path $game)"
+          Clear-RecycleBin -Force -ErrorAction Continue
+          "OWN bin is empty $((Get-ChildItem -Recurse $own).Count)"
+      - if: always()
+        run: |
+          rm -rf "$LOCALAPPDATA/Programs/PrismLauncher" "$APPDATA/PrismLauncher"
+          powershell -Command "Remove-Item HKCU:\\Software\\PrismLauncher -Recurse"
+          choco install prismlauncher -y --no-progress | tail -5
+          node try_prism.mjs
+          cat "$LOCALAPPDATA/Pneumono/logs/launcher.log"
+        working-directory: launcher
       - if: always()
         run: |
           for file in target/pictures/*.png target/Pneumono-Setup.exe; do
