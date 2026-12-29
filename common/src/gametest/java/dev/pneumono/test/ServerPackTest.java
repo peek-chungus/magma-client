@@ -12,6 +12,7 @@ import net.minecraft.client.resources.server.DownloadedPackSource;
 import net.minecraft.client.resources.server.ServerPackManager;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.thread.BlockableEventLoop;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.io.Reader;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -28,6 +30,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -124,6 +127,7 @@ public final class ServerPackTest implements FabricClientGameTest {
 		steps.add(step(context, 1, packs -> broken.send(packs, true)));
 		// The one on top again, but the player leaves for the next server while the game is still at it. That one may not hear about it.
 		steps.add(step(context, packs -> changed.send(packs, true), mc -> {
+			dropWork(mc);
 			mc.getDownloadedPackSource().cleanupAfterDisconnect();
 			join(mc);
 		}));
@@ -131,6 +135,20 @@ public final class ServerPackTest implements FabricClientGameTest {
 		steps.add(step(context, packs -> first.send(packs, true), mc -> mc.getDownloadedPackSource().popAll()));
 		context.runOnClient(mc -> mc.getDownloadedPackSource().configureForLocalWorld());
 		return steps;
+	}
+
+	/** The game does this first when it leaves a server. What waits for this thread is lost then, but the loading has to go on. */
+	private static void dropWork(Minecraft minecraft) {
+		// As long as this thread does nothing, more and more is waiting for it. The answer about a pack that stays needs the longest.
+		for (long start = System.nanoTime(); System.nanoTime() - start < 1_500_000_000; ) LockSupport.parkNanos(10_000_000);
+		check(minecraft.getPendingTasksCount() > 0, "nothing waits for the main thread, so this tests nothing");
+		try {
+			Method drop = BlockableEventLoop.class.getDeclaredMethod("dropAllTasks");
+			drop.setAccessible(true);
+			drop.invoke(minecraft);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void join(Minecraft minecraft) {

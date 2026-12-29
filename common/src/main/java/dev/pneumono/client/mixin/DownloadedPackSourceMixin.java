@@ -2,6 +2,7 @@ package dev.pneumono.client.mixin;
 
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.ReloadStep;
 import dev.pneumono.client.platform.Game;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.server.DownloadedPackSource;
@@ -56,6 +57,6 @@ abstract class DownloadedPackSourceMixin {
 		PneumonoClient.LOGGER.info("The server sent the same resource pack again, so it stays as it is");
 		info.cancel();
 		// Until then the game takes the request for unfinished, as if it were loading. What the server asks for meanwhile has to wait.
-		CompletableFuture.delayedExecutor(pneumono$LOADING_MS, TimeUnit.MILLISECONDS, Minecraft.getInstance()).execute(request::onSuccess);
+		CompletableFuture.delayedExecutor(pneumono$LOADING_MS, TimeUnit.MILLISECONDS, ReloadStep.on(Minecraft.getInstance())).execute(request::onSuccess);
 	}
 }
