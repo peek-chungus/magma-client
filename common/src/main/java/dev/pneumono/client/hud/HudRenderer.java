@@ -51,10 +51,14 @@ public final class HudRenderer {
 	}
 
 	private void prepare(int i, boolean shown, HudPosition position, double scale, boolean background, boolean editing) {
+		if (!shown) {
+			layout.box(i).hide();
+			return;
+		}
 		HudItem item = Modules.HUD.get(i);
-		if (shown) item.prepare(editing);
+		item.prepare(editing);
 		backgrounds[i] = background;
-		layout.box(i).set(position, shown, scale, item.width(), item.height(), item.fullWidth(), item.fullHeight());
+		layout.box(i).show(position, scale, item.width(), item.height(), item.fullWidth(), item.fullHeight());
 	}
 
 	private void drawBoxes(Draw draw, int screenWidth, int screenHeight) {
