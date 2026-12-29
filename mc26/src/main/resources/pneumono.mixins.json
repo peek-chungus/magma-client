@@ -60,6 +60,7 @@
 		"PostPassAccessor",
 		"PrimaryLevelDataAccess",
 		"RegionFileStorageMixin",
+		"RenderSystemMixin",
 		"RenderTypeAccessor",
 		"SavedDataStorageMixin",
 		"ScreenEffectRendererMixin",
