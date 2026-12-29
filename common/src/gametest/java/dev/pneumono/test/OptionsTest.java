@@ -43,9 +43,14 @@ import java.util.function.Supplier;
 
 /** Features next to what a player can change in the game's own menus. Nearly all other tests run with the game as it comes. */
 public final class OptionsTest implements FabricClientGameTest {
-	private static final HudItem COORDINATES = Modules.HUD.stream().filter(item -> item.id.equals("coordinates")).findFirst().orElseThrow();
+	private static final HudItem COORDINATES = item("coordinates");
+	private static final HudItem POTIONS = item("effects");
 	private final List<String> problems = new ArrayList<>();
 	private final List<String> said = new CopyOnWriteArrayList<>();
+
+	private static HudItem item(String id) {
+		return Modules.HUD.stream().filter(item -> item.id.equals(id)).findFirst().orElseThrow();
+	}
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -69,7 +74,7 @@ public final class OptionsTest implements FabricClientGameTest {
 			context.runOnClient(mc -> mc.options.guiScale().set(0));
 			narrator(context);
 			keyboard(context);
-			rightToLeft(context);
+			rightToLeft(context, world);
 		} finally {
 			context.getInput().resizeWindow(width, height);
 			context.runOnClient(mc -> mc.options.guiScale().set(scale));
@@ -372,8 +377,8 @@ public final class OptionsTest implements FabricClientGameTest {
 		return different > 10;
 	}
 
-	/** Coordinates have no letters, so the game takes their direction from the language. */
-	private void rightToLeft(ClientGameTestContext context) {
+	/** Coordinates have no letters, so the game takes their direction from the language. And joined letters are wider than single ones. */
+	private void rightToLeft(ClientGameTestContext context, TestSingleplayerContext world) {
 		COORDINATES.enabled.set(true);
 		context.waitTicks(10);
 		BitSet english = text(context, "options-english", COORDINATES);
@@ -381,6 +386,14 @@ public final class OptionsTest implements FabricClientGameTest {
 		language(context, "ar_sa");
 		context.waitTicks(10);
 		BitSet arabic = text(context, "options-arabic", COORDINATES);
+		POTIONS.enabled.set(true);
+		world.getServer().runCommand("effect give @a fire_resistance 600 0 true");
+		context.waitTicks(20);
+		Rectangle box = area(context, POTIONS);
+		BufferedImage potions = picture(context, "options-arabic-potions");
+		check(!white(potions, box).isEmpty(), "the potion timers are not on the screen, so this tests nothing");
+		check(white(potions, new Rectangle(box.x + box.width, box.y, potions.getWidth() - box.x - box.width, box.height)).isEmpty(), "in Arabic, the name of a potion sticks out of its box");
+		POTIONS.enabled.set(false);
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(5);
 		context.takeScreenshot("options-arabic-menu");
@@ -403,16 +416,22 @@ public final class OptionsTest implements FabricClientGameTest {
 	/** The white pixels in this box, which are its text. */
 	private static BitSet text(ClientGameTestContext context, String name, HudItem item) {
 		context.getInput().setCursorPos(0, 0);
-		BufferedImage image = picture(context, name);
-		double[] box = context.computeOnClient(mc -> {
+		return white(picture(context, name), area(context, item));
+	}
+
+	/** Where this box is in a picture. */
+	private static Rectangle area(ClientGameTestContext context, HudItem item) {
+		return context.computeOnClient(mc -> {
 			double scale = mc.getWindow().getGuiScale() * Game.uiScale();
 			HudLayout.Box at = HudRenderer.OWN.box(item);
-			return new double[] {at.x() * scale, at.y() * scale, at.width() * scale, at.height() * scale};
+			return new Rectangle((int) (at.x() * scale), (int) (at.y() * scale), (int) (at.width() * scale), (int) (at.height() * scale));
 		});
+	}
+
+	private static BitSet white(BufferedImage image, Rectangle area) {
 		BitSet white = new BitSet();
-		int w = (int) box[2];
-		for (int i = 0; i < w * (int) box[3]; i++) {
-			int color = image.getRGB((int) box[0] + i % w, (int) box[1] + i / w);
+		for (int i = 0; i < area.width * area.height; i++) {
+			int color = image.getRGB(area.x + i % area.width, area.y + i / area.width);
 			if ((color >> 16 & 255) > 245 && (color >> 8 & 255) > 245 && (color & 255) > 245) white.set(i);
 		}
 		return white;

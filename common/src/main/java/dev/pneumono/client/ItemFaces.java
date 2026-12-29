@@ -1,0 +1,187 @@
+package dev.pneumono.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Direction;
+import net.minecraft.util.ARGB;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.lwjgl.system.MemoryUtil;
+
+import java.util.Arrays;
+
+/**
+ * Items are made of faces with four corners, and a sword has more than fifty. The game writes them one corner at a time, and so do the mods
+ * that draw faster. This writes a whole item in one go, without the faces that point away from you. Render thread only.
+ */
+public final class ItemFaces {
+	/** The game lights a face by the nearest of six directions. Sodium takes the way it really points. */
+	private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
+	/** What a direction looks like after it was rounded to a byte, as Sodium does. */
+	private static final float STEP = 1 / 127f;
+
+	/** A face as the game has it, which remembers the numbers that are needed here. */
+	public interface Quad {
+		Face pneumono$face();
+	}
+
+	/** What never changes about a face. */
+	public static final class Face {
+		private final float ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
+		/** The place of each corner in the picture. */
+		private final long a, b, c, d;
+		private final int tint, glow;
+		/** Whether Sodium has to draw it, because it only keeps pictures moving that it draws itself. */
+		private final boolean moves;
+		/** The way it points, and what that is multiplied with any place on it. */
+		private final float nx, ny, nz, at;
+		/** Which of the six directions it takes its light from, or -1 for {@link #light}. */
+		private final int side;
+		private final Vector3f light;
+
+		public Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, long[] spots, TextureAtlasSprite picture, Direction direction, int tint, int glow) {
+			ax = a.x();
+			ay = a.y();
+			az = a.z();
+			bx = b.x();
+			by = b.y();
+			bz = b.z();
+			cx = c.x();
+			cy = c.y();
+			cz = c.z();
+			dx = d.x();
+			dy = d.y();
+			dz = d.z();
+			this.a = spots[0];
+			this.b = spots[1];
+			this.c = spots[2];
+			this.d = spots[3];
+			this.tint = tint;
+			this.glow = glow;
+			moves = SODIUM && picture != null && picture.contents().isAnimated();
+			Vector3f normal = normal(a, b, c);
+			nx = normal.x;
+			ny = normal.y;
+			nz = normal.z;
+			// A bent face, or one without a size, has no plane. NaN is never behind anything, so it is always kept.
+			at = normal.dot(normal(c, d, a)) > 0.9999f ? normal.dot(a) : Float.NaN;
+
+			Vector3f across = c.sub(a, new Vector3f()).cross(d.sub(b, new Vector3f()));
+			across.div((float) Math.sqrt(across.lengthSquared())).mul(127);
+			int x = (int) across.x, y = (int) across.y, z = (int) across.z;
+			boolean straight = Math.abs(x) + Math.abs(y) + Math.abs(z) == 127 && Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z))) == 127;
+			if (!SODIUM) side = Corners.side(direction.getStepX(), direction.getStepY(), direction.getStepZ());
+			else side = straight ? Corners.side(x / 127, y / 127, z / 127) : -1;
+			light = side < 0 ? new Vector3f(x, y, z).mul(STEP) : null;
+		}
+
+		private static Vector3f normal(Vector3fc a, Vector3fc b, Vector3fc c) {
+			return b.sub(a, new Vector3f()).cross(c.x() - a.x(), c.y() - a.y(), c.z() - a.z()).normalize();
+		}
+
+		public boolean moves() {
+			return moves;
+		}
+	}
+
+	private static final int[] LIGHT = new int[6];
+	private static final Vector3f TURNED = new Vector3f();
+	/** The faces that come next. */
+	private static Face[] faces = new Face[64];
+	private static int count;
+
+	private ItemFaces() {}
+
+	public static boolean on() {
+		return Modules.FAST_DRAWING.on() && !BackFaces.SHADERS && RenderSystem.isOnRenderThread();
+	}
+
+	/** Adds a face to the ones that come next, unless it points away and that matters. {@link BackFaces#start} comes first then. */
+	public static void add(Face face, boolean culled) {
+		if (culled && BackFaces.hidden(face.nx, face.ny, face.nz, face.at)) return;
+		if (count == faces.length) faces = Arrays.copyOf(faces, count * 2);
+		faces[count++] = face;
+	}
+
+	/** Whether there is anything to write. */
+	public static boolean any() {
+		return count > 0;
+	}
+
+	/** Forgets the faces that come next. */
+	public static void clear() {
+		count = 0;
+	}
+
+	/** Writes the faces in the same way as the game, and in the same order of steps, because another one could change the last digit. */
+	public static void write(Corners.Room room, PoseStack.Pose pose, int light, int overlay, int[] tints) {
+		Matrix4f m = pose.pose();
+		Matrix3f turn = pose.normal();
+		Corners.light(turn, LIGHT);
+		long to = room.pneumono$room(count * 4), rest = Corners.two(overlay, light);
+		for (int i = 0; i < count; i++, to += 4 * Corners.WHOLE) {
+			Face f = faces[i];
+			int color = ARGB.toABGR(f.tint >= 0 && f.tint < tints.length ? tints[f.tint] : -1);
+			long lit = f.glow == 0 ? rest : Corners.two(overlay, glowing(light, f.glow));
+			int normal = f.side >= 0 ? LIGHT[f.side] : turned(turn, f.light);
+			corner(to, m, f.ax, f.ay, f.az, f.a, color, lit, normal);
+			corner(to + Corners.WHOLE, m, f.bx, f.by, f.bz, f.b, color, lit, normal);
+			corner(to + 2 * Corners.WHOLE, m, f.cx, f.cy, f.cz, f.c, color, lit, normal);
+			corner(to + 3 * Corners.WHOLE, m, f.dx, f.dy, f.dz, f.d, color, lit, normal);
+		}
+		count = 0;
+	}
+
+	/** The light of a face that glows by itself: from other blocks in the lower half, and from the sky in the upper half. */
+	private static int glowing(int light, int glow) {
+		return Math.max(light >> 4 & 15, glow) << 4 | Math.max(light >> 20 & 15, glow) << 20;
+	}
+
+	private static void corner(long to, Matrix4f m, float x, float y, float z, long picture, int color, long lit, int normal) {
+		MemoryUtil.memPutLong(to, Corners.two(x(m, x, y, z), y(m, x, y, z)));
+		MemoryUtil.memPutLong(to + 8, Corners.two(Float.floatToRawIntBits(z(m, x, y, z)), color));
+		MemoryUtil.memPutLong(to + 16, picture);
+		MemoryUtil.memPutLong(to + 24, lit);
+		MemoryUtil.memPutInt(to + 32, normal);
+	}
+
+	/** The same for the enchantment glint, which 1.21.11 draws once more on top of the item. */
+	public static void writeGlint(Corners.Room room, Matrix4f m) {
+		long to = room.pneumono$room(count * 4);
+		for (int i = 0; i < count; i++, to += 4 * Corners.GLINT) {
+			Face f = faces[i];
+			glint(to, m, f.ax, f.ay, f.az, f.a);
+			glint(to + Corners.GLINT, m, f.bx, f.by, f.bz, f.b);
+			glint(to + 2 * Corners.GLINT, m, f.cx, f.cy, f.cz, f.c);
+			glint(to + 3 * Corners.GLINT, m, f.dx, f.dy, f.dz, f.d);
+		}
+		count = 0;
+	}
+
+	private static void glint(long to, Matrix4f m, float x, float y, float z, long picture) {
+		MemoryUtil.memPutLong(to, Corners.two(x(m, x, y, z), y(m, x, y, z)));
+		MemoryUtil.memPutFloat(to + 8, z(m, x, y, z));
+		MemoryUtil.memPutLong(to + 12, picture);
+	}
+
+	private static float x(Matrix4f m, float x, float y, float z) {
+		return m.m00() * x + (m.m10() * y + (m.m20() * z + m.m30()));
+	}
+
+	private static float y(Matrix4f m, float x, float y, float z) {
+		return m.m01() * x + (m.m11() * y + (m.m21() * z + m.m31()));
+	}
+
+	private static float z(Matrix4f m, float x, float y, float z) {
+		return m.m02() * x + (m.m12() * y + (m.m22() * z + m.m32()));
+	}
+
+	private static int turned(Matrix3f turn, Vector3f light) {
+		turn.transform(light, TURNED).normalize();
+		return Corners.light(TURNED.x, TURNED.y, TURNED.z);
+	}
+}

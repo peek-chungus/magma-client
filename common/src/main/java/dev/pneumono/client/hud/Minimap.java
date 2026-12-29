@@ -65,6 +65,6 @@ final class Minimap {
 			session = null;
 			PneumonoClient.LOGGER.warn("The HUD cannot keep clear of Xaero's Minimap any more: {}", e.toString());
 		}
-		layout.keepFree((int) (left * gameUnit), (int) (top * gameUnit), (int) Math.ceil(right * gameUnit), (int) Math.ceil(bottom * gameUnit));
+		layout.keepFree(HudLayout.MINIMAP, gameUnit, left, top, right, bottom);
 	}
 }
