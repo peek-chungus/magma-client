@@ -13,6 +13,9 @@ public final class FrameQueue {
 	/** Mac and Linux show frames another way, where this does nothing. */
 	public static final boolean AVAILABLE = System.getProperty("os.name").startsWith("Windows");
 
+	/** Whether the queue is shorter without changing the setting. */
+	public static final boolean BY_DEFAULT = false;
+
 	private FrameQueue() {}
 
 	public static int windowsFrames(int normal) {

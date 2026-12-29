@@ -35,15 +35,15 @@ class CoreTest {
 		Sample a = new Sample();
 		a.enabled.set(true);
 		a.size.set(8.0);
-		a.position.moveTo(900, 500, 1000, 600, 50, 20, 2);
+		a.position.moveTo(900, 500, 1000, 600, 50, 20, 2, 2);
 		config.save(List.of(a));
 		config.save(List.of(a));
 		Sample b = new Sample();
 		assertEquals(List.of(), config.load(List.of(b)));
 		assertTrue(b.on());
 		assertEquals(8, b.size.asInt());
-		assertEquals(900, b.position.x(1000, 50));
-		assertEquals(500, b.position.y(600, 20));
+		assertEquals(900, b.position.x(1000, 50, 50));
+		assertEquals(500, b.position.y(600, 20, 20));
 	}
 
 	@Test void oneBadValueDoesNotLoseTheOthers(@TempDir Path dir) throws Exception {
@@ -113,7 +113,7 @@ class CoreTest {
 	@Test void aBoxDroppedOnItsDefaultPlaceStaysThere(@TempDir Path dir) throws Exception {
 		Config config = new Config(dir.resolve("c.json"));
 		HudModule c = coordinates();
-		c.position.moveTo(4, 55, 1000, 600, 50, 20, 4);
+		c.position.moveTo(4, 55, 1000, 600, 50, 20, 4, 4);
 		assertEquals(4, c.position.dx());
 		assertFalse(c.position.isDefault(), "the player picked this place");
 		Snapshot change = Snapshot.of(List.of(c), c.position::reset);
@@ -236,21 +236,21 @@ class CoreTest {
 
 	@Test void hudStaysInItsCornerWhenTheWindowChanges() {
 		var p = new HudPosition(HudPosition.Anchor.START, HudPosition.Anchor.START, 0, 0);
-		p.moveTo(940, 570, 1000, 600, 50, 20, 2);
-		assertEquals(1990 - 50, p.x(2000, 50));
-		assertEquals(0, p.x(30, 50));
-		p.moveTo(474, 1, 1000, 600, 50, 20, 4);
+		p.moveTo(940, 570, 1000, 600, 50, 20, 2, 2);
+		assertEquals(1990 - 50, p.x(2000, 50, 50));
+		assertEquals(0, p.x(30, 50, 50));
+		p.moveTo(474, 1, 1000, 600, 50, 20, 4, 4);
 		assertEquals(HudPosition.Anchor.CENTER, p.h());
-		assertEquals(975, p.x(2000, 50));
-		assertEquals(0, p.y(600, 20));
+		assertEquals(975, p.x(2000, 50, 50));
+		assertEquals(0, p.y(600, 20, 20));
 	}
 
 	@Test void draggingAlongAnEdgeKeepsTheUsualGap() {
 		var p = new HudPosition(HudPosition.Anchor.START, HudPosition.Anchor.START, 4, 4);
-		p.moveTo(60, 4, 1000, 600, 50, 20, 4);
+		p.moveTo(60, 4, 1000, 600, 50, 20, 4, 4);
 		assertEquals(60, p.dx());
 		assertEquals(4, p.dy());
-		p.moveTo(943, 0, 1000, 600, 50, 20, 4);
+		p.moveTo(943, 0, 1000, 600, 50, 20, 4, 4);
 		assertEquals(-4, p.dx());
 		assertEquals(0, p.dy());
 	}
@@ -259,6 +259,8 @@ class CoreTest {
 		assertEquals("W", KeyLabel.of("key.keyboard.w", "W"));
 		assertEquals("\u2190", KeyLabel.of("key.keyboard.left", "Left Arrow"));
 		assertEquals("K8", KeyLabel.of("key.keyboard.keypad.8", "Keypad 8"));
+		// A mouse with many buttons also has a button 1.
+		assertEquals("B10", KeyLabel.of("key.mouse.10", "Button 10"));
 		assertEquals("Space", KeyLabel.of("key.keyboard.space", "Space"));
 		assertEquals("", KeyLabel.of("key.keyboard.unknown", " "));
 	}
@@ -377,5 +379,16 @@ class CoreTest {
 		assertEquals(0.5, Math.pow(BlurMath.keep(0.5, 1 / 240.0), 4), 1e-6);
 		assertEquals(0, BlurMath.keep(0.9, 1));
 		assertEquals(0, BlurMath.keep(0.9, 0));
+	}
+
+	/** The game would show these backwards in Arabic or Hebrew. */
+	@Test
+	void numbersKeepTheirOrderInEveryLanguage() {
+		assertTrue(LeftToRight.is("-20 64 10"));
+		assertTrue(LeftToRight.is("["));
+		assertTrue(LeftToRight.is("120 FPS (90 low)"));
+		assertFalse(LeftToRight.is("\u0633\u0631\u0639\u0629 2  1:30"), "Arabic words need the game's own order");
+		assertFalse(LeftToRight.is("\u05de\u05d4\u05d9\u05e8\u05d5\u05ea 2"), "Hebrew words need the game's own order");
+		assertFalse(LeftToRight.is("\u00a7cRed"), "color codes need the game's own way of drawing");
 	}
 }

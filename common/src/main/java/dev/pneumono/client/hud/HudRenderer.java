@@ -34,7 +34,7 @@ public final class HudRenderer {
 	public void draw(Draw draw, int screenWidth, int screenHeight, boolean editing) {
 		for (int i = 0; i < backgrounds.length; i++) {
 			HudItem item = Modules.HUD.get(i);
-			prepare(i, item.on(), item.position, item.scale.get(), item.background.get(), editing);
+			prepare(i, item.on() && (editing || item.possible()), item.position, item.scale.get(), item.background.get(), editing);
 		}
 		drawBoxes(draw, screenWidth, screenHeight);
 	}
@@ -64,7 +64,7 @@ public final class HudRenderer {
 			HudItem item = Modules.HUD.get(i);
 			HudLayout.Box box = layout.box(i);
 			if (!box.shown()) continue;
-			item.limit((int) (box.room() / box.scale()));
+			item.placed((int) (box.room() / box.scale()), box.growsUp());
 			draw.push(box.x(), box.y(), (float) box.scale());
 			if (backgrounds[i]) draw.fill(0, 0, item.width(), item.height(), BACKGROUND);
 			item.draw(draw);
@@ -72,11 +72,14 @@ public final class HudRenderer {
 		}
 	}
 
-	/** Moves a box to where the player drags it, in line with a box or an edge that is within reach. */
-	public void drag(HudItem item, int x, int y, int screenWidth, int screenHeight, int reach) {
-		HudLayout.Box box = box(item);
-		int lined = layout.alongX(box, x, y, reach);
-		item.position.moveTo(lined, layout.alongY(box, lined, y, reach), screenWidth, screenHeight, box.width(), box.height(), reach);
+	/** Moves a box to where the player drags it, given by the corner of its space, in line with whatever is within reach. */
+	public void drag(HudItem item, int x, int y, int reach) {
+		layout.drag(box(item), x, y, reach);
+	}
+
+	/** The player let go of it, so the others make room. */
+	public void drop() {
+		layout.drop();
 	}
 
 	/** Where a box was drawn last. */

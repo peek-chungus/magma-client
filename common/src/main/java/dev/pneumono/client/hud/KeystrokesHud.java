@@ -13,7 +13,7 @@ public final class KeystrokesHud extends HudItem {
 	private static final int GAP = 2;
 	private static final int WIDTH = KEY * 3 + GAP * 2;
 	private static final long REFRESH = 100_000_000L;
-	private String up = "", left = "", down = "", right = "";
+	private String up = "", left = "", down = "", right = "", attack = "", use = "";
 	private long next;
 
 	public KeystrokesHud() {
@@ -31,6 +31,8 @@ public final class KeystrokesHud extends HudItem {
 		left = label(o.keyLeft);
 		down = label(o.keyDown);
 		right = label(o.keyRight);
+		attack = button(o.keyAttack);
+		use = button(o.keyUse);
 	}
 
 	@Override public int width() {
@@ -51,14 +53,23 @@ public final class KeystrokesHud extends HudItem {
 		box(draw, right, o.keyRight.isDown(), step * 2, step, KEY, KEY);
 		int half = (WIDTH - GAP) / 2;
 		long now = System.nanoTime();
-		box(draw, "L " + Clicks.LEFT.perSecond(now), o.keyAttack.isDown(), 0, step * 2, half, KEY);
-		box(draw, "R " + Clicks.RIGHT.perSecond(now), o.keyUse.isDown(), half + GAP, step * 2, half, KEY);
+		box(draw, attack + " " + Clicks.LEFT.perSecond(now), o.keyAttack.isDown(), 0, step * 2, half, KEY);
+		box(draw, use + " " + Clicks.RIGHT.perSecond(now), o.keyUse.isDown(), half + GAP, step * 2, half, KEY);
 		box(draw, "", o.keyJump.isDown(), 0, step * 3, WIDTH, 12);
 		draw.fill(WIDTH / 2 - 10, step * 3 + 5, WIDTH / 2 + 10, step * 3 + 7, o.keyJump.isDown() ? 0xFF000000 : TEXT);
 	}
 
 	private static String label(KeyMapping key) {
 		return KeyLabel.of(key.saveString(), key.getTranslatedKeyMessage().getString());
+	}
+
+	/** Attack and use can be swapped, or on a key. */
+	private static String button(KeyMapping key) {
+		return switch (key.saveString()) {
+			case "key.mouse.left" -> "L";
+			case "key.mouse.right" -> "R";
+			default -> label(key);
+		};
 	}
 
 	private static void box(Draw draw, String label, boolean down, int x, int y, int w, int h) {

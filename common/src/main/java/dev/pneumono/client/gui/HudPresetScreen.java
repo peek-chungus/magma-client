@@ -15,6 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -29,6 +30,7 @@ public final class HudPresetScreen extends ClientScreen {
 	private static final int TOP = 32;
 	private static final int ROW = 15;
 	private static final int LIST = 104;
+	private static final String NO_NAME = "Type a name first";
 
 	private record Entry(String name, HudPreset preset, boolean saved) {}
 
@@ -48,6 +50,7 @@ public final class HudPresetScreen extends ClientScreen {
 	/** What Delete or Save asked about. Pressing the same button again does it. */
 	private String confirming = "";
 	private String typed = "";
+	private boolean enterHeld;
 	private double scroll;
 	private String message = "";
 
@@ -121,6 +124,7 @@ public final class HudPresetScreen extends ClientScreen {
 		name.setResponder(text -> {
 			typed = text;
 			confirming = "";
+			if (message.equals(NO_NAME)) message = "";
 		});
 		addRenderableWidget(name);
 		int x = left() + LIST + 4;
@@ -225,7 +229,7 @@ public final class HudPresetScreen extends ClientScreen {
 	private void save() {
 		String wanted = typed.strip();
 		if (wanted.isEmpty()) {
-			message = "Type a name first";
+			message = NO_NAME;
 			setFocused(name);
 			return;
 		}
@@ -363,12 +367,32 @@ public final class HudPresetScreen extends ClientScreen {
 			return true;
 		}
 		Entry entry = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? at(event.x(), event.y()) : null;
-		if (entry == null) return super.clicked(event, doubleClick);
+		if (entry == null) {
+			boolean done = super.clicked(event, doubleClick);
+			// The game gives the keyboard to the clicked button last of all.
+			if (message.equals(NO_NAME)) setFocused(name);
+			return done;
+		}
 		// The game also calls two quick clicks on different rows a double click.
 		boolean again = entry.equals(selected);
 		select(entry);
 		if (doubleClick && again) use();
 		return true;
+	}
+
+	/** Enter saves what has just got its name. A held key repeats, and that must not replace a preset. */
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (getFocused() != name || !event.isConfirmation()) return super.keyPressed(event);
+		if (!enterHeld) save();
+		enterHeld = true;
+		return true;
+	}
+
+	@Override
+	public boolean keyReleased(KeyEvent event) {
+		if (event.isConfirmation()) enterHeld = false;
+		return super.keyReleased(event);
 	}
 
 	@Override

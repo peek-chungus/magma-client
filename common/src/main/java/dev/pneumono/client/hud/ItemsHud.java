@@ -6,12 +6,14 @@ import dev.pneumono.core.Setting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** How many of the items that run out in a fight are left in the player's own inventory. */
 public final class ItemsHud extends HudItem {
@@ -20,7 +22,8 @@ public final class ItemsHud extends HudItem {
 	private static final int STEP = 20;
 	private static final int SPACE = 4;
 
-	private record Kind(Setting.Bool shown, Predicate<ItemStack> is) {}
+	/** The sample is for the editor, where the player may have none. */
+	private record Kind(Setting.Bool shown, Predicate<ItemStack> is, Supplier<Item> sample, int sampleCount) {}
 
 	private record Count(ItemStack icon, String label, int labelWidth) {
 		Count(ItemStack icon, String label) {
@@ -33,10 +36,10 @@ public final class ItemsHud extends HudItem {
 	}
 
 	private final List<Kind> kinds = List.of(
-			kind("totems", "Totems", stack -> stack.is(Items.TOTEM_OF_UNDYING)),
-			kind("golden_apples", "Golden apples", stack -> stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)),
-			kind("pearls", "Ender pearls", stack -> stack.is(Items.ENDER_PEARL)),
-			kind("arrows", "Arrows", stack -> stack.is(ItemTags.ARROWS)));
+			kind("totems", "Totems", stack -> stack.is(Items.TOTEM_OF_UNDYING), () -> Items.TOTEM_OF_UNDYING, 2),
+			kind("golden_apples", "Golden apples", stack -> stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE), () -> Items.GOLDEN_APPLE, 8),
+			kind("pearls", "Ender pearls", stack -> stack.is(Items.ENDER_PEARL), () -> Items.ENDER_PEARL, 16),
+			kind("arrows", "Arrows", stack -> stack.is(ItemTags.ARROWS), () -> Items.ARROW, 64));
 	private List<Count> counts = List.of();
 	/** True when the editor has nothing to show but the box's name. */
 	private boolean nameOnly;
@@ -46,22 +49,23 @@ public final class ItemsHud extends HudItem {
 		super("items", "Item counter", "How many totems, golden apples, ender pearls and arrows you have left", false, Anchor.CENTER, Anchor.END, -210, -32);
 	}
 
-	private Kind kind(String id, String name, Predicate<ItemStack> is) {
-		return new Kind(add(new Setting.Bool(id, name, true)), is);
+	private Kind kind(String id, String name, Predicate<ItemStack> is, Supplier<Item> sample, int sampleCount) {
+		return new Kind(add(new Setting.Bool(id, name, true)), is, sample, sampleCount);
 	}
 
 	@Override
 	public void prepare(boolean editing) {
 		long now = System.nanoTime();
 		if (!editing && next != 0 && now - next < 0) return;
-		next = now + REFRESH;
+		// The game must not go on with a sample from the editor.
+		next = editing ? 0 : now + REFRESH;
 		Minecraft mc = Minecraft.getInstance();
 		counts = mc.player == null ? List.of() : count(mc.player.getInventory());
 		nameOnly = editing && counts.isEmpty();
 		// Before the first world, the game can't make items yet.
 		if (nameOnly && mc.level != null) {
-			counts = List.of(new Count(new ItemStack(Items.TOTEM_OF_UNDYING), "2"), new Count(new ItemStack(Items.ARROW), "64"));
-			nameOnly = false;
+			counts = kinds.stream().filter(k -> k.shown.get()).map(k -> new Count(new ItemStack(k.sample.get()), Integer.toString(k.sampleCount))).toList();
+			nameOnly = counts.isEmpty();
 		}
 	}
 

@@ -17,6 +17,9 @@ public final class FrameQueue {
 	/** VulkanMod replaces OpenGL, and has its own setting for this. */
 	public static final boolean AVAILABLE = !FabricLoader.getInstance().isModLoaded("vulkanmod");
 
+	/** Whether the queue is shorter without changing the setting. */
+	public static final boolean BY_DEFAULT = AVAILABLE;
+
 	private FrameQueue() {}
 
 	public static void beforeFrame() {

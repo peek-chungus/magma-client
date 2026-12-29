@@ -51,7 +51,8 @@ you click Launch, and it does not update itself.
 ## Publish a version
 
 1. Raise `version` in `gradle.properties` and get it onto `main`.
-2. On GitHub: **Actions**, **release**, **Run workflow**.
+2. Play the packs through the [packet test](../packet-test/README.md#before-a-version-goes-out) with the anticheat.
+3. On GitHub: **Actions**, **release**, **Run workflow**.
 
 That makes a GitHub release and updates the `pack` branch, which installed copies look at while the game runs. They update at their next start.
 A version can only be published once.
@@ -66,6 +67,11 @@ It takes about two seconds even if nothing changed, so Prism does not run it bef
 [`../updater`](../updater), which only starts packwiz-installer if there is something to do. And so that no start has to wait
 for the internet either, the client looks at `pack.toml` while the game runs and leaves a note for the next start in
 `.pneumono/newest-pack.txt`. Without that note, for example because the client crashed, packwiz-installer runs.
+
+That program also looks after Java's class archive, which makes every start but the first one faster. The Java options name the
+archive, so Java opens it before the client can check anything. If the last game that used it ended badly, the program deletes
+it before the next start. `ClassArchive.java` says more. Without the archive, Java also does without the small one that it comes
+with, because the options name another. That is why the first start takes about 0.06 seconds longer than it did before.
 
 The Java options in the Prism files are set when someone imports them. The updater cannot change them later.
 A `.mrpack` cannot carry Java options at all.
