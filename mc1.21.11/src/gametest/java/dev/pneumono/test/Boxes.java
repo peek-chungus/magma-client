@@ -12,6 +12,7 @@ import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.platform.ArmorGlint;
 import dev.pneumono.client.platform.MobBoxes;
 import dev.pneumono.client.platform.MobPicture;
 import net.minecraft.client.Minecraft;
@@ -38,12 +39,19 @@ import java.util.Random;
 final class Boxes {
 	private static final int SIDE = 4 * Corners.WHOLE, SIZE = 64;
 	private static final Identifier SKIN = Identifier.fromNamespaceAndPath("pneumono", "test_skin");
+	/** Whether the last model has to be sorted. */
+	private static boolean seeThrough;
 
 	private Boxes() {}
 
 	/** How many sides of boxes were left out so far, or -1 without that. */
 	static int skipped() {
 		return MobBoxes.ON ? MobBoxes.skipped : -1;
+	}
+
+	/** How many times the glint of armor was drawn from the corners of the armor so far, or -1 without that. */
+	static int glints() {
+		return BackFaces.SHADERS ? -1 : ArmorGlint.drawn;
 	}
 
 	/** One side of a box, as the graphics card gets it. The eye is at zero. */
@@ -98,9 +106,11 @@ final class Boxes {
 				int color = random.nextInt(4) == 0 ? 0x99ff8800 : 0xffcceeff, kind = i % 3;
 				RenderType type = kind == 0 ? RenderTypes.entitySolid(SKIN) : kind == 1 ? RenderTypes.entityCutoutNoCull(SKIN) : RenderTypes.entityTranslucent(SKIN);
 				byte[] normal = draw(root, pose, color, false, null, null), all = draw(root, pose, color, true, null, null), seen = draw(root, pose, color, true, type, null);
+				boolean sorted = seeThrough;
 				String name = layer.getKey() + ", way " + i;
 				if (!Arrays.equals(normal, all)) throw new AssertionError(name + " is not drawn as VulkanMod draws it");
 				if (!Arrays.equals(draw(root, pose, color, false, null, sprite), draw(root, pose, color, true, null, sprite))) throw new AssertionError(name + " is not drawn as VulkanMod draws it from a sprite");
+				if (kind != 0 && seen.length > 0 && sorted != (color >>> 24 != 255 || !solid(skin))) throw new AssertionError(name + (sorted ? " is sorted for nothing" : " is not sorted, but you can see through it"));
 				if (color >>> 24 != 255 && kind != 0 && seen.length != all.length) throw new AssertionError(name + " can be seen through, but has sides missing");
 				outOfSight(name, all, seen, kind == 0 ? null : skin);
 				sides[kind] += all.length / SIDE;
@@ -129,6 +139,11 @@ final class Boxes {
 		if (MobBoxes.Unseen.of(test).picture() != null) throw new AssertionError("a picture that keeps changing is still trusted");
 	}
 
+	/** Whether every pixel is either solid or thrown away by the game's shader. */
+	private static boolean solid(NativeImage skin) {
+		return Arrays.stream(skin.getPixels()).map(color -> color >>> 24).allMatch(alpha -> alpha == 255 || alpha / 255f < 0.1f);
+	}
+
 	/** Solid, or with some holes and empty parts of all sizes. */
 	private static NativeImage skin(Random random) {
 		NativeImage skin = new NativeImage(SIZE, SIZE, false);
@@ -149,6 +164,7 @@ final class Boxes {
 			if (type != null) ((MobBoxes.Room) builder).pneumono$unseen(MobBoxes.Unseen.of(type));
 			VertexConsumer out = sprite == null ? builder : new SpriteCoordinateExpander(builder, sprite);
 			root.render(pose, out, 0xa000f0, 0x30005, color);
+			seeThrough = ((MobBoxes.Room) builder).pneumono$seeThrough();
 			try (MeshData mesh = builder.build()) {
 				if (mesh == null) return new byte[0];
 				byte[] bytes = new byte[mesh.vertexBuffer().remaining()];

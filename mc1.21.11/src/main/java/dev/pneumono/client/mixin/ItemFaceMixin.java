@@ -1,6 +1,7 @@
 package dev.pneumono.client.mixin;
 
 import dev.pneumono.client.ItemFaces;
+import dev.pneumono.client.platform.MobPicture;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
@@ -23,7 +24,8 @@ abstract class ItemFaceMixin implements ItemFaces.Quad {
 	@Override
 	public ItemFaces.Face pneumono$face() {
 		if (pneumono$face == null) pneumono$face = new ItemFaces.Face(position0, position1, position2, position3,
-				new long[] {turned(packedUV0), turned(packedUV1), turned(packedUV2), turned(packedUV3)}, sprite, direction, tintIndex, lightEmission);
+				new long[] {turned(packedUV0), turned(packedUV1), turned(packedUV2), turned(packedUV3)}, sprite,
+				sprite != null && ((MobPicture.Sprite) sprite.contents()).pneumono$solid(), direction, tintIndex, lightEmission);
 		return pneumono$face;
 	}
 

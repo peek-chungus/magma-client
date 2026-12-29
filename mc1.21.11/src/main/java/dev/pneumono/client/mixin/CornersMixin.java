@@ -20,6 +20,8 @@ abstract class CornersMixin implements MobBoxes.Room {
 	@Shadow @Final private int vertexSize;
 	@Shadow private int vertices;
 	@Unique private MobBoxes.Unseen pneumono$unseen;
+	/** How many of the corners you can't see through. */
+	@Unique private int pneumono$solid;
 
 	@Shadow
 	private void ensureBuilding() {}
@@ -29,7 +31,7 @@ abstract class CornersMixin implements MobBoxes.Room {
 
 	@Override
 	public int pneumono$corner() {
-		return (fullFormat || format == DefaultVertexFormat.POSITION_TEX) && mode == VertexFormat.Mode.QUADS && ((Object) this).getClass() == BufferBuilder.class ? vertexSize : 0;
+		return (fullFormat || format == DefaultVertexFormat.POSITION_TEX || format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) && mode == VertexFormat.Mode.QUADS && ((Object) this).getClass() == BufferBuilder.class ? vertexSize : 0;
 	}
 
 	@Override
@@ -39,6 +41,26 @@ abstract class CornersMixin implements MobBoxes.Room {
 		if (vertices + corners > 16777215) throw new IllegalStateException("Trying to write too many vertices (>16777215) into BufferBuilder");
 		vertices += corners;
 		return buffer.reserve(vertexSize * corners);
+	}
+
+	@Override
+	public void pneumono$solid(int corners) {
+		pneumono$solid += corners;
+	}
+
+	@Override
+	public boolean pneumono$seeThrough() {
+		return pneumono$solid != vertices;
+	}
+
+	@Override
+	public int pneumono$count() {
+		return vertices;
+	}
+
+	@Override
+	public long pneumono$last(int corners) {
+		return buffer.reserve(0) - (long) vertexSize * corners;
 	}
 
 	@Override
