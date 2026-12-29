@@ -29,7 +29,6 @@ public final class FewerFreezes extends Module {
 	private final Queue<CreativeModeTab> emptyTabs = new ArrayDeque<>();
 	private CreativeModeTab.ItemDisplayParameters tabContents;
 	private HolderLookup.Provider tabsDone;
-	private boolean tabsAreFull;
 	private boolean searchWaits;
 
 	FewerFreezes() {
@@ -72,24 +71,30 @@ public final class FewerFreezes extends Module {
 		}
 		long end = System.nanoTime() + 1_000_000;
 		try {
-			do emptyTabs.remove().buildContents(tabContents);
-			while (!emptyTabs.isEmpty() && System.nanoTime() < end);
+			do {
+				emptyTabs.element().buildContents(tabContents);
+				emptyTabs.remove();
+			} while (!emptyTabs.isEmpty() && System.nanoTime() < end);
 			if (!emptyTabs.isEmpty()) return;
 			// Lets the game do this its own way too, because Fabric adds a step at the end. It only skips the tabs themselves.
-			tabsAreFull = true;
 			CreativeModeTabs.tryRebuildTabContents(tabContents.enabledFeatures(), tabContents.hasPermissions(), world);
 			searchWaits = true;
 		} catch (RuntimeException e) {
 			// Another mod made a mistake with its items. The game finds it again when the inventory opens, and that is the place for it.
 			PneumonoClient.LOGGER.debug("Could not fill the creative inventory ahead of time", e);
-		} finally {
-			tabsAreFull = false;
 		}
 		tabsDone = world;
 	}
 
-	public boolean tabsAreFull() {
-		return tabsAreFull;
+	/** Whether this tab has just been filled with the same, also if the inventory opens before the other tabs are done. */
+	public boolean isFull(CreativeModeTab tab, CreativeModeTab.ItemDisplayParameters contents) {
+		return contents.equals(tabContents) && contents.holders() != tabsDone && !emptyTabs.contains(tab);
+	}
+
+	/** For tests: starts over with the creative inventory. */
+	public void forgetTabs() {
+		tabContents = null;
+		tabsDone = null;
 	}
 
 	/** By now all tabs are filled, if not by us then by the inventory. It would also have made its search index, which is background work. */

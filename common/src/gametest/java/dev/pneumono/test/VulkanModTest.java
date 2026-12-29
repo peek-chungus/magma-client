@@ -291,6 +291,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 	private static void clouds(ClientGameTestContext context, TestSingleplayerContext world) {
 		if (!(boolean) ours("KnownVersionOnly", "MATCHES")) throw new AssertionError("this is a new VulkanMod, so check that our fixes in mixin/vulkan are still right for it");
 		CloudStatus clouds = context.computeOnClient(mc -> mc.options.cloudStatus().get());
+		Object room = roomForCorners();
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		context.runOnClient(mc -> mc.options.cloudStatus().set(CloudStatus.FANCY));
 		context.getInput().pressKey(InputConstants.KEY_F1);
@@ -310,10 +311,21 @@ public final class VulkanModTest implements FabricClientGameTest {
 			PneumonoClient.LOGGER.info("Cloud picture {}: {}% of it is different", i, String.format("%.3f", different * 100));
 			if (different > 0.002) throw new AssertionError("clouds from the background look different in picture " + i + ": " + different);
 		}
+		if (roomForCorners() != room) throw new AssertionError("VulkanMod had to make more room for these clouds, which stops the picture");
 		world.getServer().runCommand("tick unfreeze");
 		context.runOnClient(mc -> mc.options.cloudStatus().set(clouds));
 		context.getInput().pressKey(InputConstants.KEY_F1);
 		for (Module m : Modules.ALL) m.enabled.reset();
+	}
+
+	private static Object roomForCorners() {
+		try {
+			Object drawer = Class.forName("net.vulkanmod.vulkan.Renderer").getMethod("getDrawer").invoke(null);
+			Object list = drawer.getClass().getMethod("getQuadsIndexBuffer").invoke(drawer);
+			return list.getClass().getMethod("getIndexBuffer").invoke(list);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	/** Moves in steps of about three clouds, and then far away. The first picture at each height is of new clouds, the ones after that may not be. */

@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.Preload;
 import dev.pneumono.client.platform.Game;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
@@ -179,6 +181,43 @@ public final class FreezeTest implements FabricClientGameTest {
 		if (found == 0) throw new AssertionError("the search in the creative inventory finds nothing");
 		context.takeScreenshot("freeze-creative-inventory");
 		context.setScreen(() -> null);
+		Modules.FEWER_FREEZES.enabled.set(false);
+		List<String> normal = itemsAfter(context, 0);
+		Modules.FEWER_FREEZES.enabled.reset();
+		// The inventory can also open when only a few of the tabs are done
+		for (int ticks : new int[] {0, 1, 3, 40}) {
+			List<String> ours = itemsAfter(context, ticks);
+			if (!ours.equals(normal)) throw new AssertionError("the creative inventory has other items when it opens after " + ticks + " ticks: " + ours + " and not " + normal);
+		}
+	}
+
+	/** What is in the creative inventory if it opens this long after joining a new world. */
+	private static List<String> itemsAfter(ClientGameTestContext context, int ticks) {
+		context.runOnClient(mc -> {
+			Modules.FEWER_FREEZES.forgetTabs();
+			for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+				tab.getDisplayItems().clear();
+				tab.getSearchTabDisplayItems().clear();
+			}
+			try {
+				Field last = CreativeModeTabs.class.getDeclaredField("CACHED_PARAMETERS");
+				last.setAccessible(true);
+				last.set(null, null);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+		context.waitTicks(ticks);
+		return context.computeOnClient(FreezeTest::items);
+	}
+
+	private static List<String> items(Minecraft minecraft) {
+		CreativeModeTabs.tryRebuildTabContents(minecraft.player.connection.enabledFeatures(), operatorTab(minecraft), minecraft.player.level().registryAccess());
+		return CreativeModeTabs.allTabs().stream().map(tab -> tab.getDisplayItems().stream().map(FreezeTest::describe).toList() + " / " + tab.getSearchTabDisplayItems().stream().map(FreezeTest::describe).toList()).toList();
+	}
+
+	private static String describe(ItemStack stack) {
+		return stack.getItem() + " " + stack.getComponentsPatch();
 	}
 
 	private static boolean operatorTab(Minecraft minecraft) {

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CreativeModeTab.class)
 abstract class CreativeModeTabMixin {
 	@Inject(method = "buildContents", at = @At("HEAD"), cancellable = true)
-	private void pneumono$alreadyFull(CallbackInfo info) {
-		if (Modules.FEWER_FREEZES.tabsAreFull()) info.cancel();
+	private void pneumono$alreadyFull(CreativeModeTab.ItemDisplayParameters contents, CallbackInfo info) {
+		if (Modules.FEWER_FREEZES.isFull((CreativeModeTab) (Object) this, contents)) info.cancel();
 	}
 }
