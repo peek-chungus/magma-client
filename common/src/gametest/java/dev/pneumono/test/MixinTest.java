@@ -1,6 +1,7 @@
 package dev.pneumono.test;
 
 import com.mojang.authlib.GameProfile;
+import de.keksuccino.fancymenu.LogoStandIn;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.platform.Game;
@@ -46,6 +47,7 @@ public final class MixinTest implements FabricClientGameTest {
 			headInText(context, () -> fade(context));
 			title(context);
 			otherTitle(context);
+			otherLogo(context);
 			OtherMod.closeDelay = 50;
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				check(OtherMod.usedDelay == 50, "another mod asked for a loading screen delay of 50 ms, but the game used " + OtherMod.usedDelay);
@@ -127,6 +129,23 @@ public final class MixinTest implements FabricClientGameTest {
 		check(context.computeOnClient(mc -> Game.screen() instanceof OtherMod.Title && Game.screen().children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getMessage().getString().equals("Client settings"))),
 				"another mod shows the game's title screen under another name, and the button for our settings is missing there");
 		OtherMod.ownTitle = false;
+		context.setScreen(TitleScreen::new);
+	}
+
+	/** FancyMenu draws the game's logo, splash text and version as widgets, right over the name and the version on our title screen. */
+	private void otherLogo(ClientGameTestContext context) {
+		OtherMod.logo = true;
+		for (boolean ours : new boolean[] {true, false}) {
+			OtherMod.logos = 0;
+			Modules.LOOK.enabled.set(ours);
+			context.setScreen(TitleScreen::new);
+			context.waitTicks(3);
+			context.takeScreenshot("mixin-other-logo-" + ours);
+			boolean there = context.computeOnClient(mc -> Game.screen().children().stream().anyMatch(LogoStandIn.class::isInstance));
+			check(OtherMod.logos > 0, "the other mod did not add the game's logo, so this tests nothing");
+			check(there != ours, ours ? "another mod has a widget draw the game's logo, and it lies over the name on our title screen" : "another mod's logo is gone from the game's own title screen");
+		}
+		OtherMod.logo = false;
 		context.setScreen(TitleScreen::new);
 	}
 
