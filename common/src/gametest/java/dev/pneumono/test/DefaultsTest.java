@@ -52,7 +52,8 @@ public final class DefaultsTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-2-every-box" + at);
 				check(shownApart(context), "HUD boxes overlap on screen at" + at);
-				for (String id : List.of("coordinates", "keystrokes", "items", "food")) Modules.HUD.stream().filter(m -> m.id.equals(id)).forEach(m -> m.enabled.set(false));
+				check(context.computeOnClient(mc -> edges(item("coordinates"))[1] - edges(item("cps"))[3]) <= 3, "there is an empty row for the ping, which only servers have, at" + at);
+				for (String id : List.of("coordinates", "keystrokes", "items", "food")) item(id).enabled.set(false);
 				longPotionNames(context, world, at);
 				Modules.HUD.forEach(m -> m.enabled.set(true));
 				context.setScreen(() -> new HudEditorScreen(null));
@@ -87,7 +88,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 
 	/** Fire Resistance once sent the whole box from its corner to the crosshair, in the middle of a fight. */
 	private static void longPotionNames(ClientGameTestContext context, TestSingleplayerContext world, String at) {
-		HudItem effects = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
+		HudItem effects = item("effects");
 		context.waitTicks(5);
 		int[] before = context.computeOnClient(mc -> edges(effects));
 		for (String effect : List.of("fire_resistance", "water_breathing", "regeneration")) world.getServer().runCommand("effect give @a " + effect + " 480");
@@ -97,6 +98,10 @@ public final class DefaultsTest implements FabricClientGameTest {
 		for (String effect : List.of("fire_resistance", "water_breathing", "regeneration")) world.getServer().runCommand("effect clear @a " + effect);
 		check((before[0] == after[0] || before[2] == after[2]) && (before[1] == after[1] || before[3] == after[3]), "the potion timers jumped from " + Arrays.toString(before) + " to " + Arrays.toString(after) + " at" + at);
 		check(shownApart(context), "the potion timers cover another box at" + at);
+	}
+
+	private static HudItem item(String id) {
+		return Modules.HUD.stream().filter(m -> m.id.equals(id)).findFirst().orElseThrow();
 	}
 
 	private static int[] edges(HudItem item) {

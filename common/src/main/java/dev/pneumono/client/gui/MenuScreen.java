@@ -66,7 +66,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final int DOTS = 12;
 	private static final int SETTING_ROW = 17;
 	/** A second click this soon after the page changed was meant for what was there before. */
-	private static final long DOUBLE_CLICK = 400_000_000L;
+	static final long DOUBLE_CLICK = 400_000_000L;
 	private static final String UNDO = " You can undo it until you quit the game.";
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
@@ -379,7 +379,7 @@ public final class MenuScreen extends ClientScreen {
 			Button b = tabs.get(i);
 			boolean chosen = !searching && tab.ordinal() == i;
 			draw.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), theme.panel);
-			int color = byKeyboard(b) ? theme.text : chosen ? theme.accent : b.isMouseOver(mouseX, mouseY) ? theme.text : theme.dim;
+			int color = ThemedButtons.byKeyboard(b) ? theme.text : chosen ? theme.accent : b.isMouseOver(mouseX, mouseY) ? theme.text : theme.dim;
 			draw.plainText(Tab.values()[i].label, b.getX() + 7, b.getY() + 4, color);
 			if (chosen) draw.fill(b.getX() + 7, b.getY() + 15, b.getX() + b.getWidth() - 7, b.getY() + 16, theme.accent);
 		}
@@ -390,8 +390,8 @@ public final class MenuScreen extends ClientScreen {
 		for (int i = 0; i < tiles.size(); i++) {
 			Tile tile = tiles.get(i);
 			boolean hover = tile.button.isMouseOver(mouseX, mouseY);
-			boolean dotsChosen = tile.dots != null && byKeyboard(tile.dots);
-			boolean lit = hover || dotsChosen || byKeyboard(tile.button) || searching && i == 0 && !overTile;
+			boolean dotsChosen = tile.dots != null && ThemedButtons.byKeyboard(tile.dots);
+			boolean lit = hover || dotsChosen || ThemedButtons.byKeyboard(tile.button) || searching && i == 0 && !overTile;
 			drawTile(draw, theme, tile, lit, dotsChosen || tile.dots != null && tile.dots.isMouseOver(mouseX, mouseY));
 			if (hover || chosen == null && lit) chosen = tile.module;
 		}
@@ -405,7 +405,7 @@ public final class MenuScreen extends ClientScreen {
 	/** What the button under the mouse or chosen with Tab does, or null when there is nothing to explain. */
 	private String footerHelp(int mouseX, int mouseY) {
 		for (Button b : footer) {
-			if (!b.isMouseOver(mouseX, mouseY) && !byKeyboard(b)) continue;
+			if (!b.isMouseOver(mouseX, mouseY) && !ThemedButtons.byKeyboard(b)) continue;
 			switch (b.getMessage().getString()) {
 				case "All off" -> {
 					return "Turns off every feature on every tab except Server lock." + UNDO;
@@ -417,11 +417,6 @@ public final class MenuScreen extends ClientScreen {
 			}
 		}
 		return null;
-	}
-
-	/** A click also leaves the button focused, and it should not stay lit after that. */
-	private boolean byKeyboard(Button button) {
-		return button.isFocused() && minecraft.getLastInputType().isKeyboard();
 	}
 
 	private void drawTile(Draw draw, Theme theme, Tile tile, boolean lit, boolean onDots) {

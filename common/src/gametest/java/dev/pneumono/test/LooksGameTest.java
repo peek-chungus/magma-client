@@ -12,6 +12,7 @@ import dev.pneumono.core.Theme;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.InputType;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -20,6 +21,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
@@ -59,6 +61,9 @@ public final class LooksGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.options.guiScale().set(scale));
 		context.getInput().resizeWindow(854, 480);
 		context.waitTicks(3);
+
+		tabGoesDown(context);
+		quitUnderTheMouse(context);
 
 		press(context, "menu.singleplayer");
 		context.waitTicks(5);
@@ -106,10 +111,25 @@ public final class LooksGameTest implements FabricClientGameTest {
 			context.setScreen(() -> new HudEditorScreen(null));
 			context.takeScreenshot("looks-editor-world");
 			context.setScreen(() -> null);
+			world.getServer().runCommand("time set midnight");
+			context.waitTicks(20);
 			pauseMenu(context);
 		}
 		context.waitForScreen(ClientTitleScreen.class);
 		Modules.LOOK.enabled.set(on);
+	}
+
+	/** After "Save and Quit to Title", the mouse is on "Quit Game". The second click of a double click must not end the game. */
+	private static void quitUnderTheMouse(ClientGameTestContext context) {
+		boolean running = context.computeOnClient(mc -> {
+			Game.setScreen(new TitleScreen());
+			// After a key, buttons do not listen to the mouse until it is used again.
+			mc.setLastInputType(InputType.MOUSE);
+			Button quit = buttons(Game.screen()).stream().filter(b -> b.getMessage().equals(Component.translatable("menu.quit"))).findFirst().orElseThrow();
+			Game.screen().mouseClicked(new MouseButtonEvent(quit.getX() + 5, quit.getY() + 5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+			return mc.isRunning();
+		});
+		check(context, "a double click on \"Save and Quit to Title\" would end the game", running);
 	}
 
 	/** The pause menu leads to the settings and back, and keeps its buttons apart and on the screen. */
@@ -125,13 +145,62 @@ public final class LooksGameTest implements FabricClientGameTest {
 				check(context, "pause menu at " + size[0] + "x" + size[1] + ": " + problem, problem == null);
 				press(context, "Client settings");
 				context.waitForScreen(MenuScreen.class);
+				context.waitTicks(2);
+				check(context, "the world runs on behind settings that were opened from the pause menu", context.computeOnClient(mc -> mc.isPaused()));
 				context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 				context.waitForScreen(PauseScreen.class);
 			}
+			tabGoesDown(context);
 		}
+		brighterWhilePaused(context);
+		context.setScreen(() -> new MenuScreen(null));
+		context.waitTicks(2);
+		check(context, "settings that were opened in the middle of the game paused it", !context.computeOnClient(mc -> mc.isPaused()));
 		context.setScreen(() -> new PauseScreen(false));
 		check(context, "F3 and Esc should pause without any button", context.computeOnClient(mc -> buttons(Game.screen()).isEmpty()));
 		context.setScreen(() -> null);
+	}
+
+	/** The Tab key goes from row to row until it has been to every wide button. Icons may come in between. */
+	private static void tabGoesDown(ClientGameTestContext context) {
+		List<Button> all = context.computeOnClient(mc -> buttons(Game.screen()).stream().filter(b -> b.active && !(b instanceof PlainTextButton)).toList());
+		int left = (int) all.stream().filter(LooksGameTest::wide).count();
+		int before = 0;
+		context.runOnClient(mc -> Game.screen().clearFocus());
+		for (int i = 0; i < all.size() && left > 0; i++) {
+			context.getInput().pressKey(InputConstants.KEY_TAB);
+			Button now = context.computeOnClient(mc -> Game.screen().getFocused() instanceof Button b ? b : null);
+			if (now == null || !wide(now)) continue;
+			check(context, "the Tab key went up from " + before + " to " + now.getY() + ", " + now.getMessage().getString(), now.getY() >= before);
+			before = now.getY();
+			left--;
+		}
+		check(context, "the Tab key did not get to " + left + " buttons", left == 0);
+	}
+
+	private static boolean wide(Button button) {
+		return button.getWidth() > 24;
+	}
+
+	/** The game works out no new light while it is paused, but the player wants to see what Fullbright does. */
+	private static void brighterWhilePaused(ClientGameTestContext context) {
+		Modules.FULLBRIGHT.enabled.set(false);
+		context.getInput().resizeWindow(1920, 1080);
+		press(context, "Client settings");
+		context.waitForScreen(MenuScreen.class);
+		context.waitTicks(5);
+		double dark = brightness(context, "looks-paused-dark");
+		Modules.FULLBRIGHT.enabled.set(true);
+		context.waitTicks(5);
+		double light = brightness(context, "looks-paused-fullbright");
+		Modules.FULLBRIGHT.enabled.reset();
+		context.getInput().resizeWindow(854, 480);
+		check(context, "Fullbright went from " + dark + " to " + light + " while the game was paused", light > dark + 10);
+	}
+
+	/** In the strip on the left that the menu leaves free. */
+	private static double brightness(ClientGameTestContext context, String name) {
+		return Pictures.brightness(context.takeScreenshot(name), 0.01, 0.35, 0.1, 0.65);
 	}
 
 	private static String pauseProblem(Screen screen) {

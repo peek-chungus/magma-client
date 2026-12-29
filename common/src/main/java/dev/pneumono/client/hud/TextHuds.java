@@ -3,6 +3,7 @@ package dev.pneumono.client.hud;
 import dev.pneumono.client.Clicks;
 import dev.pneumono.client.Frames;
 import dev.pneumono.core.HudPosition.Anchor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.Entity;
 
@@ -40,14 +41,26 @@ public final class TextHuds {
 					Entity eyes = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
 					return List.of(eyes.getBlockX() + " " + eyes.getBlockY() + " " + eyes.getBlockZ(),
 							DIRECTIONS[Math.floorMod(Math.round(eyes.getViewYRot(1) / 90), 4)]);
-				}),
+				}) {
+					/** Some servers forbid coordinates. */
+					@Override
+					public boolean possible() {
+						Minecraft mc = Minecraft.getInstance();
+						return mc.player == null || !mc.showOnlyReducedInfo();
+					}
+				},
 				new TextHud("ping", "Ping", "Your delay to the server", false, Anchor.START, Anchor.START, 4, 38, List.of("30 ms"), mc -> {
 					if (mc.player == null || mc.hasSingleplayerServer()) return List.of();
 					PlayerInfo info = mc.player.connection.getPlayerInfo(mc.player.getUUID());
 					if (info == null) return List.of();
 					boolean known = info.getLatency() > 0 || info.getLatency() == 0 && System.nanoTime() - joined > MEASURED;
 					return List.of((known ? info.getLatency() : "?") + " ms");
-				}),
+				}) {
+					@Override
+					public boolean possible() {
+						return !Minecraft.getInstance().hasSingleplayerServer();
+					}
+				},
 				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.END, -4, -4, List.of("12:00"),
 						mc -> List.of(LocalTime.now().format(CLOCK))),
 				new EffectsHud());

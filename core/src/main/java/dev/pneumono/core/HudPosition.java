@@ -59,22 +59,60 @@ public final class HudPosition {
 	public int dx() { return dx; }
 	public int dy() { return dy; }
 
-	/** Left edge in screen pixels, always on screen when the box fits. */
-	public int x(int screenWidth, int width) {
-		return resolve(h, dx, screenWidth, width);
+	/**
+	 * Left edge in screen pixels, always on screen when the box fits. When a text gets longer, the edge that the box is anchored
+	 * to stays. In the middle of the screen that is the left one, wherever a box of the {@code full} width would have it.
+	 */
+	public int x(int screenWidth, int width, int full) {
+		return resolve(h, dx, screenWidth, width, h == keepsX() ? width : full);
 	}
 
-	public int y(int screenHeight, int height) {
-		return resolve(v, dy, screenHeight, height);
+	/** Top edge. The same goes for a box that gets higher. */
+	public int y(int screenHeight, int height, int full) {
+		return resolve(v, dy, screenHeight, height, v == keepsY() ? height : full);
 	}
 
-	/** Moves the box to an absolute position, anchoring it to the nearest edge or the middle, and snapping when close. */
-	public void moveTo(int x, int y, int screenWidth, int screenHeight, int width, int height, int snap) {
-		h = nearest(x, screenWidth, width);
-		v = nearest(y, screenHeight, height);
-		dx = offset(h, x, screenWidth, width, snap);
-		dy = offset(v, y, screenHeight, height, snap);
+	/** The side that stays where it is when the box gets wider. In the exact middle of the screen it grows to both sides. */
+	Anchor keepsX() {
+		return h == Anchor.CENTER && dx != 0 ? Anchor.START : h;
+	}
+
+	/** The side that stays when the box gets higher. */
+	Anchor keepsY() {
+		return v == Anchor.CENTER ? Anchor.START : v;
+	}
+
+	/**
+	 * Moves the box to an absolute position, anchoring it to the nearest edge or the middle, and snapping when close. The place
+	 * and the size are those of the box when it is as big as it gets.
+	 */
+	public void moveTo(int x, int y, int screenWidth, int screenHeight, int fullWidth, int fullHeight, int snapX, int snapY) {
+		h = nearest(x, screenWidth, fullWidth);
+		v = nearest(y, screenHeight, fullHeight);
+		dx = offset(h, x, screenWidth, fullWidth, snapX);
+		dy = offset(v, y, screenHeight, fullHeight, snapY);
 		picked = true;
+	}
+
+	/** Whether the box is at an edge of the screen, in the corner of which it stays, or exactly in the middle. */
+	boolean snappedX() {
+		return snapped(h, dx);
+	}
+
+	boolean snappedY() {
+		return snapped(v, dy);
+	}
+
+	private static boolean snapped(Anchor a, int offset) {
+		return a == Anchor.CENTER ? offset == 0 : Math.abs(offset) <= MARGIN;
+	}
+
+	/** The same place in this window, but in a bigger or smaller one it goes along with these edges. */
+	void countFrom(Anchor h, Anchor v, int screenWidth, int screenHeight, int fullWidth, int fullHeight) {
+		dx += base(this.h, screenWidth, fullWidth) - base(h, screenWidth, fullWidth);
+		dy += base(this.v, screenHeight, fullHeight) - base(v, screenHeight, fullHeight);
+		this.h = h;
+		this.v = v;
 	}
 
 	private static int base(Anchor a, int screen, int size) {
@@ -85,10 +123,11 @@ public final class HudPosition {
 		};
 	}
 
-	private static int resolve(Anchor a, int offset, int screen, int size) {
-		return Math.clamp((long) base(a, screen, size) + offset, 0, Math.max(0, screen - size));
+	private static int resolve(Anchor a, int offset, int screen, int size, int counted) {
+		return Math.clamp((long) base(a, screen, counted) + offset, 0, Math.max(0, screen - size));
 	}
 
+	/** Whether a box at this place belongs to one of the edges or to the middle third of the screen. */
 	private static Anchor nearest(int pos, int screen, int size) {
 		int middle = pos + size / 2;
 		if (middle < screen / 3) return Anchor.START;
