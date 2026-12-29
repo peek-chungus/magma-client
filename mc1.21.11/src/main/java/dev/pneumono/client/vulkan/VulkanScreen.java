@@ -6,8 +6,6 @@ import dev.pneumono.core.Watcher;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.vulkan.KHRPresentId;
-import org.lwjgl.vulkan.KHRPresentWait;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkDeviceCreateInfo;
@@ -15,7 +13,6 @@ import org.lwjgl.vulkan.VkExtensionProperties;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkPhysicalDevicePresentIdFeaturesKHR;
 import org.lwjgl.vulkan.VkPhysicalDevicePresentWaitFeaturesKHR;
-import org.lwjgl.vulkan.VkPresentIdKHR;
 import org.lwjgl.vulkan.VkPresentInfoKHR;
 
 import java.nio.IntBuffer;
@@ -32,12 +29,8 @@ public final class VulkanScreen implements InputDelay.Screen {
 	/** The last picture that the graphics card got, and what tells that it is done. 0 if that is known already. */
 	private static long lastFence;
 	private static long lastPicture;
-	/** Tells the driver the number of a picture. One for all of them, because nothing should be allocated per frame. */
-	private static VkPresentIdKHR number;
-	private static long numberValue;
 
 	private static final Watcher DONE = new Watcher("pneumono watches the card", (id, fence) -> VK10.vkWaitForFences(device, fence, true, TIMEOUT) == VK10.VK_SUCCESS, InputDelay::done);
-	private static final Watcher SHOWN = new Watcher("pneumono watches the screen", (id, chain) -> KHRPresentWait.vkWaitForPresentKHR(device, chain, id, TIMEOUT) == VK10.VK_SUCCESS, InputDelay::shown);
 
 	private VulkanScreen() {}
 
@@ -53,7 +46,7 @@ public final class VulkanScreen implements InputDelay.Screen {
 		// Never freed, because LWJGL reads the list again after this
 		PointerBuffer more = MemoryUtil.memAllocPointer(count + 2);
 		for (int i = 0; i < count; i++) more.put(old.get(old.position() + i));
-		more.put(MemoryUtil.memASCII(KHRPresentId.VK_KHR_PRESENT_ID_EXTENSION_NAME)).put(MemoryUtil.memASCII(KHRPresentWait.VK_KHR_PRESENT_WAIT_EXTENSION_NAME)).flip();
+		more.put(MemoryUtil.memASCII(ShownPictures.NUMBERS)).put(MemoryUtil.memASCII(ShownPictures.WAITING)).flip();
 		wanted.ppEnabledExtensionNames(more);
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var wait = VkPhysicalDevicePresentWaitFeaturesKHR.calloc(stack).sType$Default().presentWait(true).pNext(wanted.pNext());
@@ -79,8 +72,8 @@ public final class VulkanScreen implements InputDelay.Screen {
 				boolean id = false, wait = false;
 				for (VkExtensionProperties extension : extensions) {
 					String name = extension.extensionNameString();
-					id |= name.equals(KHRPresentId.VK_KHR_PRESENT_ID_EXTENSION_NAME);
-					wait |= name.equals(KHRPresentWait.VK_KHR_PRESENT_WAIT_EXTENSION_NAME);
+					id |= name.equals(ShownPictures.NUMBERS);
+					wait |= name.equals(ShownPictures.WAITING);
 				}
 				return id && wait;
 			}
@@ -100,7 +93,7 @@ public final class VulkanScreen implements InputDelay.Screen {
 		if (current == null) return;
 		InputDelay.screen(null);
 		DONE.clear();
-		SHOWN.clear();
+		ShownPictures.stop();
 		current = null;
 		swapchain = lastFence = 0;
 	}
@@ -119,7 +112,7 @@ public final class VulkanScreen implements InputDelay.Screen {
 		DONE.watch(lastPicture, fence);
 	}
 
-	/** The picture is about to be handed over. The driver needs a number for it, to be asked about it later. */
+	/** The picture is about to be handed over. */
 	public static void beforeShow(VkDevice device, VkPresentInfoKHR present) {
 		if (!tells) return;
 		long chain = present.pSwapchains().get(0);
@@ -129,16 +122,10 @@ public final class VulkanScreen implements InputDelay.Screen {
 			current = new VulkanScreen();
 			InputDelay.screen(current);
 		}
-		if (!InputDelay.asks(current)) return;
-		if (number == null) {
-			numberValue = MemoryUtil.nmemAlloc(8);
-			number = VkPresentIdKHR.calloc().sType$Default().swapchainCount(1).pPresentIds(MemoryUtil.memLongBuffer(numberValue, 1));
-		}
-		MemoryUtil.memPutLong(numberValue, InputDelay.picture());
-		VkPresentInfoKHR.npNext(present.address(), number.address());
+		if (InputDelay.asks(current)) ShownPictures.number(present);
 	}
 
 	public static void handedOver(int result) {
-		if (result == VK10.VK_SUCCESS && current != null && InputDelay.asks(current)) SHOWN.watch(InputDelay.picture(), swapchain);
+		if (result == VK10.VK_SUCCESS && current != null && InputDelay.asks(current)) ShownPictures.watch(device, swapchain);
 	}
 }

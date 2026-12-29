@@ -6,9 +6,9 @@ import com.mojang.blaze3d.platform.SDLEventHandler;
 import com.mojang.renderpearl.api.device.GpuSurface;
 import dev.pneumono.client.InputDelay;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.platform.Direct3DScreen;
 import dev.pneumono.client.platform.FrameLimiter;
 import dev.pneumono.client.platform.NewestMouse;
-import dev.pneumono.client.platform.WindowsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Final;
@@ -27,8 +27,15 @@ abstract class MinecraftFrameMixin {
 
 	@Inject(method = "run", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;pollEvents(Lcom/mojang/blaze3d/platform/SDLEventHandler;)V"))
 	private void pneumono$waitForScreen(CallbackInfo info) {
-		if (WindowsScreen.outdated()) invalidateSurfaceConfiguration();
+		if (Direct3DScreen.outdated()) invalidateSurfaceConfiguration();
 		InputDelay.beforeFrame();
+	}
+
+	@WrapOperation(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuSurface;acquireNextTexture()V"))
+	private void pneumono$waitForImage(GpuSurface window, Operation<Void> wait) {
+		long start = System.nanoTime();
+		wait.call(window);
+		InputDelay.waited(start);
 	}
 
 	/** Running a tick, and waiting for a free image, both happen after the game read the mouse. */
@@ -44,11 +51,9 @@ abstract class MinecraftFrameMixin {
 
 	@WrapOperation(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuSurface;present()V"))
 	private void pneumono$show(GpuSurface window, Operation<Void> show) {
-		WindowsScreen.beforeShow();
 		long start = System.nanoTime();
 		show.call(window);
 		InputDelay.waited(start);
-		WindowsScreen.handedOver();
 		InputDelay.handedOver();
 	}
 

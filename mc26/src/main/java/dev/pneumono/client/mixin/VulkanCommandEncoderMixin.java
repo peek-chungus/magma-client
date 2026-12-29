@@ -5,7 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import dev.pneumono.client.InputDelay;
-import dev.pneumono.client.platform.WindowsScreen;
+import dev.pneumono.client.platform.Card;
+import dev.pneumono.client.platform.VulkanScreen;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,8 +28,7 @@ abstract class VulkanCommandEncoderMixin {
 
 	@Inject(method = "submit", at = @At("HEAD"))
 	private void pneumono$send(CallbackInfo info) {
-		// On Windows the game never draws on the window's own images, so every picture can begin right away
-		InputDelay.sent((int) InputDelay.picture());
+		InputDelay.sent(VulkanScreen.image());
 		if (pneumono$reading == InputDelay.readings()) return;
 		pneumono$reading = InputDelay.readings();
 		pneumono$newest = currentSubmitIndex;
@@ -36,7 +36,7 @@ abstract class VulkanCommandEncoderMixin {
 
 	@Inject(method = "submit", at = @At(value = "FIELD", opcode = Opcodes.PUTFIELD, target = "Lcom/mojang/renderpearl/backend/vulkan/VulkanCommandEncoder;currentSubmitIndex:J"))
 	private void pneumono$sent(CallbackInfo info) {
-		WindowsScreen.submitted(device.vkDevice(), submitSemaphore, currentSubmitIndex);
+		Card.sent(device.vkDevice(), submitSemaphore, currentSubmitIndex);
 	}
 
 	@WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/VulkanCommandEncoder;awaitSubmitCompletion(JJ)Z"))

@@ -4,11 +4,6 @@ import com.mojang.renderpearl.util.dx.Win32Handle;
 import com.mojang.renderpearl.util.dx.dxgi.DXGISwapchain3;
 import dev.pneumono.client.InputDelay;
 import dev.pneumono.client.Modules;
-import dev.pneumono.core.Watcher;
-import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.vulkan.VK12;
-import org.lwjgl.vulkan.VkDevice;
-import org.lwjgl.vulkan.VkSemaphoreWaitInfo;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -16,26 +11,24 @@ import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.LongBuffer;
 
 /**
- * The line of finished pictures on Windows, where the game shows them through Direct3D. With VSync the game wants at most 2 of them to
- * wait there. But Windows only accepts that from a game that waits for a free place itself, and Minecraft 26.4.1 doesn't, so 3 of them
- * can wait. This does the waiting, before the game reads the mouse. Windows also knows when a picture got on the screen.
+ * The line of finished pictures on Windows, if the player turned on the game's setting "Prefer DXGI Present". Then it shows them through
+ * Direct3D. With VSync the game wants at most 2 of them to wait there. But Windows only accepts that from a game that waits for a free place
+ * itself, and Minecraft 26.4.1 doesn't, so 3 of them can wait. This does the waiting, before the game reads the mouse. Windows also knows
+ * when a picture got on the screen. Without that setting it is {@link VulkanScreen}.
  */
-public final class WindowsScreen implements InputDelay.Screen {
+public final class Direct3DScreen implements InputDelay.Screen {
 	/** Tells Windows that the game will do the waiting. */
 	private static final int WAITABLE = 64;
 	/** In milliseconds, so that nothing can hold up the game for long. */
 	private static final int PATIENCE = 100;
 	private static final int GET_FRAME_STATISTICS = 16, GET_LAST_PRESENT_COUNT = 17;
 
-	private static final Watcher DONE = new Watcher("pneumono watches the card", (picture, work) -> Card.finished(work), InputDelay::done);
-
 	private static boolean vsync;
 	/** Whether the line that the game has now was made for this. */
 	private static boolean ours;
-	private static WindowsScreen current;
+	private static Direct3DScreen current;
 
 	private final MemorySegment line;
 	private final MemorySegment statistics;
@@ -51,7 +44,7 @@ public final class WindowsScreen implements InputDelay.Screen {
 	private long lastTime;
 	private double step;
 
-	private WindowsScreen(DXGISwapchain3 made) {
+	private Direct3DScreen(DXGISwapchain3 made) {
 		line = made.address();
 		MemorySegment functions = line.reinterpret(8).get(ValueLayout.ADDRESS, 0).reinterpret((GET_LAST_PRESENT_COUNT + 1) * 8L);
 		statistics = functions.getAtIndex(ValueLayout.ADDRESS, GET_FRAME_STATISTICS);
@@ -76,23 +69,16 @@ public final class WindowsScreen implements InputDelay.Screen {
 
 	public static void made(DXGISwapchain3 made) {
 		if (!ours || current != null) return;
-		current = new WindowsScreen(made);
-		InputDelay.screen(current);
+		current = new Direct3DScreen(made);
+		Card.watchFor(current);
 	}
 
 	/** The game is about to throw its line of pictures away. */
 	public static void gone() {
 		if (current == null) return;
-		InputDelay.screen(null);
-		DONE.clear();
-		Card.lastWork = 0;
+		Card.stop();
 		current.place.close();
 		current = null;
-	}
-
-	/** The graphics card got the work for a picture, and counts up to this number when it is done. */
-	public static void submitted(VkDevice device, long semaphore, long work) {
-		if (current != null && InputDelay.asks(current)) Card.watch(device, semaphore, work);
 	}
 
 	/** The game is about to hand over a picture. Those of loading screens come in the middle of a frame, so nobody has waited for a place yet. */
@@ -174,38 +160,6 @@ public final class WindowsScreen implements InputDelay.Screen {
 
 		static long time(long ticks) {
 			return START + (long) (ticks * TICK);
-		}
-	}
-
-	/** Knows when the graphics card finished something. The game has one semaphore for that, from start to end. */
-	private static final class Card {
-		private static final long TIMEOUT = 100_000_000;
-		private static final LongBuffer COUNT = MemoryUtil.memAllocLong(1), SEMAPHORE = MemoryUtil.memAllocLong(1), WORK = MemoryUtil.memAllocLong(1);
-		private static final VkSemaphoreWaitInfo WAIT = VkSemaphoreWaitInfo.calloc().sType$Default().semaphoreCount(1).pSemaphores(SEMAPHORE).pValues(WORK);
-		private static volatile VkDevice device;
-		/** The last thing that it got to do, or 0 if it is known to be done. */
-		static long lastWork;
-		private static long lastPicture;
-
-		static void watch(VkDevice device, long semaphore, long work) {
-			SEMAPHORE.put(0, semaphore);
-			Card.device = device;
-			lastWork = work;
-			lastPicture = InputDelay.picture();
-			DONE.watch(lastPicture, work);
-		}
-
-		/** Only for the thread that watches. */
-		static boolean finished(long work) {
-			WORK.put(0, work);
-			return VK12.vkWaitSemaphores(device, WAIT, TIMEOUT) == VK12.VK_SUCCESS;
-		}
-
-		/** A thread that waits for something may wake up late. The game's own is awake now, so it looks too. */
-		static void look() {
-			if (lastWork == 0 || VK12.vkGetSemaphoreCounterValue(device, SEMAPHORE.get(0), COUNT) != VK12.VK_SUCCESS || COUNT.get(0) < lastWork) return;
-			lastWork = 0;
-			InputDelay.done(lastPicture, System.nanoTime());
 		}
 	}
 }
