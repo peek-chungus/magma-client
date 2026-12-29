@@ -3,6 +3,7 @@ package dev.pneumono.updater;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.lang.module.ModuleDescriptor.Version;
 import java.math.BigInteger;
 import java.net.HttpURLConnection;
@@ -21,11 +22,14 @@ import java.util.regex.Pattern;
 /**
  * Prism runs this before every start of the game, in the game's folder. packwiz-installer, which downloads the mods of a pack
  * and keeps them up to date, takes two seconds to find out that there is nothing to do, so this only starts it if there is.
- * It also makes sure that Java's class archive, which makes starts faster, can't keep the game from starting.
+ * It also makes sure that Java's class archive, which makes starts faster, can't keep the game from starting, and neither can an update
+ * that was cut off.
  */
 public final class Updater {
 	/** packwiz-installer writes down what it has installed. */
 	private static final String INSTALLED = "packwiz.json";
+	/** Fabric Loader keeps the translated game there, and the mods that are inside of other mods. It makes again what is missing. */
+	private static final String LOADER_FILES = ".fabric";
 	/** The client writes it, see PackNote there. */
 	private static final String NOTE = ".pneumono/newest-pack.txt";
 	/** Java's class archive and the files next to it, see ClassArchive in the client. */
@@ -46,6 +50,7 @@ public final class Updater {
 	/** The first argument is the pack.toml that describes the newest version. The others start packwiz-installer. */
 	public static void main(String[] args) throws IOException, InterruptedException {
 		Path game = Path.of("");
+		deleteUnwritten(game);
 		if (!nothingToDo(game, args[0])) {
 			int result = install(args.clone());
 			// Then Prism doesn't start the game.
@@ -89,6 +94,36 @@ public final class Updater {
 		} catch (IOException e) {
 			System.out.println("Could not check the class archive: " + e);
 		}
+	}
+
+	/**
+	 * A PC that goes down right after an update leaves files that are empty or end with nothing but zeros. packwiz-installer doesn't
+	 * look into mods that it has installed, and gives up on its own list, so the game never started again. It gets what is missing.
+	 * The same goes for the jars that Fabric Loader makes at the first start, and after an update: it only looks at their size.
+	 */
+	static void deleteUnwritten(Path game) {
+		Path installed = game.resolve(INSTALLED);
+		try {
+			deleteIfUnwritten(installed.toFile());
+			if (Files.exists(installed)) for (String file : files(Files.readString(installed))) deleteIfUnwritten(game.resolve(file).toFile());
+			deleteIfUnwritten(game.resolve(LOADER_FILES).toFile());
+		} catch (IOException | RuntimeException e) {
+			System.out.println("Could not check what is installed: " + e);
+		}
+	}
+
+	private static void deleteIfUnwritten(File file) throws IOException {
+		File[] inside = file.listFiles();
+		if (inside != null) for (File one : inside) deleteIfUnwritten(one);
+		if (!file.isFile()) return;
+		try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+			byte[] end = new byte[(int) Math.min(in.length(), 16)];
+			in.seek(in.length() - end.length);
+			in.readFully(end);
+			for (byte b : end) if (b != 0) return;
+		}
+		System.out.println(file + " was never written to the end, so it is replaced");
+		Files.delete(file.toPath());
 	}
 
 	static boolean nothingToDo(Path game, String pack) {
