@@ -818,9 +818,12 @@ public final class MenuScreen extends ClientScreen {
 			super.onClose();
 			return;
 		}
+		Module left = open;
 		open = null;
 		firstRow = tilesRow;
 		changePage();
+		if (!minecraft.getLastInputType().isKeyboard()) return;
+		for (Tile tile : tiles) if (tile.module == left) setFocused(tile.dots != null ? tile.dots : tile.button);
 	}
 
 	@Override

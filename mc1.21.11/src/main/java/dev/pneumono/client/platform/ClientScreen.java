@@ -2,6 +2,7 @@ package dev.pneumono.client.platform;
 
 import dev.pneumono.client.gui.ThemedButtons;
 import dev.pneumono.core.UiScale;
+import net.minecraft.client.InputType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -9,8 +10,15 @@ import net.minecraft.network.chat.Component;
 
 /** Base for the client's screens, drawn at the client's own size. Subclasses draw under and over the buttons. */
 public abstract class ClientScreen extends Screen {
+	/** Not over anything. */
+	private static final int AWAY = -1000;
+	/** A mouse on a shaky desk is not being used. The same distance as in newer versions of the game. */
+	private static final int SHAKE = 7;
 	private final Screen parent;
 	private float scale = 1;
+	/** Where the mouse lay when the player went on with the keyboard. */
+	private double restX = Double.NaN;
+	private double restY;
 
 	protected ClientScreen(Component title, Screen parent) {
 		super(title);
@@ -22,10 +30,25 @@ public abstract class ClientScreen extends Screen {
 
 	@Override
 	protected final void init() {
-		scale = Game.uiScale();
-		width = UiScale.units(minecraft.getWindow().getGuiScaledWidth(), scale);
-		height = UiScale.units(minecraft.getWindow().getGuiScaledHeight(), scale);
+		int gameWidth = minecraft.getWindow().getGuiScaledWidth(), gameHeight = minecraft.getWindow().getGuiScaledHeight();
+		scale = UiScale.fitting(Game.uiScale(), gameWidth, gameHeight, neededWidth(), neededHeight());
+		width = UiScale.units(gameWidth, scale);
+		height = UiScale.units(gameHeight, scale);
 		build();
+	}
+
+	/** Less room than this makes the screen smaller. Most screens find a place for everything themselves. */
+	protected int neededWidth() {
+		return 1;
+	}
+
+	protected int neededHeight() {
+		return 1;
+	}
+
+	/** What to multiply the units of this screen by to get the game's. */
+	public final float scale() {
+		return scale;
 	}
 
 	/** True when the HUD would get in the way of this screen. */
@@ -49,14 +72,27 @@ public abstract class ClientScreen extends Screen {
 
 	@Override
 	public final void render(GuiGraphics graphics, int realMouseX, int realMouseY, float partialTicks) {
-		int mouseX = (int) (realMouseX / scale);
-		int mouseY = (int) (realMouseY / scale);
+		boolean byKeyboard = minecraft.getLastInputType().isKeyboard();
+		if (!byKeyboard) {
+			restX = Double.NaN;
+		} else if (Double.isNaN(restX)) {
+			restX = realMouseX;
+			restY = realMouseY;
+		}
+		int mouseX = byKeyboard ? AWAY : (int) (realMouseX / scale);
+		int mouseY = byKeyboard ? AWAY : (int) (realMouseY / scale);
 		Draw draw = new Draw(graphics).scaled(scale);
 		drawUnder(draw, mouseX, mouseY);
 		super.render(graphics, mouseX, mouseY, partialTicks);
 		ThemedButtons.paint(draw, children(), mouseX, mouseY);
 		drawOver(draw, mouseX, mouseY);
 		draw.pop();
+	}
+
+	/** Newer versions of the game do this by themselves: whoever uses the keyboard sees only what is chosen there, until the mouse moves. */
+	@Override
+	public void mouseMoved(double x, double y) {
+		if (minecraft.getLastInputType().isKeyboard() && Math.hypot(x - restX, y - restY) > SHAKE) minecraft.setLastInputType(InputType.MOUSE);
 	}
 
 	private MouseButtonEvent scaled(MouseButtonEvent event) {
