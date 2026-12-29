@@ -336,6 +336,15 @@ class CoreTest {
 		assertEquals(640, UiScale.units(427, 4 / 6f), 1);
 	}
 
+	@Test void screensThatNeedMoreRoomAreDrawnSmaller() {
+		assertEquals(1, UiScale.fitting(1, 427, 240, 320, 218));
+		assertEquals(3 / 4f, UiScale.fitting(3 / 4f, 480, 270, 320, 218));
+		for (int[] game : new int[][] {{892, 170}, {160, 120}, {200, 450}, {319, 217}}) {
+			float scale = UiScale.fitting(1, game[0], game[1], 320, 218);
+			assertTrue(scale < 1 && UiScale.units(game[0], scale) >= 320 && UiScale.units(game[1], scale) >= 218, game[0] + " by " + game[1]);
+		}
+	}
+
 	@Test void unreadableConfigIsBackedUp(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("c.json");
 		Files.writeString(f, "{oops");

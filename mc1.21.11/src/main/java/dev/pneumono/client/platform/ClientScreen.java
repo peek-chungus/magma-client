@@ -30,10 +30,25 @@ public abstract class ClientScreen extends Screen {
 
 	@Override
 	protected final void init() {
-		scale = Game.uiScale();
-		width = UiScale.units(minecraft.getWindow().getGuiScaledWidth(), scale);
-		height = UiScale.units(minecraft.getWindow().getGuiScaledHeight(), scale);
+		int gameWidth = minecraft.getWindow().getGuiScaledWidth(), gameHeight = minecraft.getWindow().getGuiScaledHeight();
+		scale = UiScale.fitting(Game.uiScale(), gameWidth, gameHeight, neededWidth(), neededHeight());
+		width = UiScale.units(gameWidth, scale);
+		height = UiScale.units(gameHeight, scale);
 		build();
+	}
+
+	/** Less room than this makes the screen smaller. Most screens find a place for everything themselves. */
+	protected int neededWidth() {
+		return 1;
+	}
+
+	protected int neededHeight() {
+		return 1;
+	}
+
+	/** What to multiply the units of this screen by to get the game's. */
+	public final float scale() {
+		return scale;
 	}
 
 	/** True when the HUD would get in the way of this screen. */

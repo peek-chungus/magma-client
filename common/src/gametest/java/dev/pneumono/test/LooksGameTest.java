@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.gui.ClientTitleScreen;
+import dev.pneumono.client.gui.FogEditorScreen;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
@@ -52,6 +53,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 		Modules.LOOK.theme.reset();
 		sizes(context);
 		narrow(context);
+		fogEditor(context);
 
 		int scale = context.computeOnClient(mc -> mc.options.guiScale().get());
 		context.runOnClient(mc -> mc.options.guiScale().set(1));
@@ -261,6 +263,30 @@ public final class LooksGameTest implements FabricClientGameTest {
 		check(context, "the window was not narrow, but " + width, width == 200);
 		check(context, "\"" + covered + "\" is drawn over the copyright line", covered == null);
 		check(context, "a button runs off the side of a narrow window", inside);
+	}
+
+	/** All of it has to be on the screen, also in windows with less room than the game promises. */
+	private static void fogEditor(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			mc.options.forceUnicodeFont().set(true);
+			Modules.FOG.enabled.set(true); // For the line at the bottom
+		});
+		String problem = null;
+		for (int[] size : new int[][] {{320, 240}, {400, 900}, {1784, 339}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.setScreen(() -> new FogEditorScreen(null));
+			context.waitTicks(3);
+			context.takeScreenshot("looks-fog-editor-" + size[0] + "x" + size[1]);
+			if (problem == null) problem = context.computeOnClient(mc -> RobotTest.layoutProblem());
+			context.setScreen(() -> null);
+		}
+		context.runOnClient(mc -> {
+			Modules.FOG.enabled.reset();
+			mc.options.forceUnicodeFont().set(false);
+		});
+		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(10);
+		check(context, problem, problem == null);
 	}
 
 	/** Presses a button by its translation key or its text, through the button itself. */

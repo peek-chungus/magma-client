@@ -719,7 +719,7 @@ public final class RobotTest implements FabricClientGameTest {
 			List<AbstractWidget> widgets = widgets(screen).stream().filter(w -> !onlySafe || safe(screen, w)).toList();
 			if (widgets.isEmpty()) return null;
 			AbstractWidget w = widgets.get(which % widgets.size());
-			double unit = mc.getWindow().getGuiScale() * (screen instanceof ClientScreen ? Game.uiScale() : 1);
+			double unit = mc.getWindow().getGuiScale() * (screen instanceof ClientScreen ours ? ours.scale() : 1);
 			return new Object[] {w.getMessage().getString(), (w.getX() + fx * w.getWidth()) * unit, (w.getY() + fy * w.getHeight()) * unit};
 		});
 		if (target == null) {
@@ -797,7 +797,7 @@ public final class RobotTest implements FabricClientGameTest {
 
 	/** Text stays on the screen, apart from other text, and fully on or fully off a button. */
 	private static String textProblem(Screen screen, List<Drawn.Text> texts, int width, int height, String where) {
-		double scale = screen instanceof ClientScreen ? Game.uiScale() : 1;
+		double scale = screen instanceof ClientScreen ours ? ours.scale() : 1;
 		List<AbstractWidget> widgets = widgets(screen);
 		for (int i = 0; i < texts.size(); i++) {
 			Drawn.Text t = texts.get(i);
