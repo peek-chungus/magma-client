@@ -64,6 +64,7 @@
 		"RenderTypeAccessor",
 		"SavedDataStorageMixin",
 		"ScreenEffectRendererMixin",
+		"SelectWorldScreenMixin",
 		"ServerChunkCacheMixin",
 		"ShaderManagerMixin",
 		"SidebarMixin",

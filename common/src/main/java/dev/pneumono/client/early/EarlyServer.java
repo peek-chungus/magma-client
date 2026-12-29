@@ -7,10 +7,8 @@ import dev.pneumono.client.platform.EarlyServerBase;
 import dev.pneumono.client.platform.GameData;
 import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.Connection;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.level.progress.LevelLoadListener;
-import net.minecraft.server.network.ServerLoginPacketListenerImpl;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -18,7 +16,6 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
 
 import java.nio.file.Path;
-import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
@@ -31,9 +28,6 @@ public final class EarlyServer extends EarlyServerBase {
 	private static final int RELEASE_AFTER_TICKS = 200;
 	/** Nothing depends on these ticks being on time, so a computer that can't keep up still gets this much done in each. */
 	private static final long AT_LEAST_NANOS = 20_000_000L;
-	private static final long LOOK_EVERY_NANOS = 2_000_000L;
-	/** The game gives up on a login after looking at it 600 times, once per tick. */
-	private static final int MAX_LOGIN_LOOKS = 300;
 
 	private record Request(LevelStorageSource.LevelStorageAccess folder, WorldData world, LevelLoadListener listener) {}
 
@@ -50,7 +44,6 @@ public final class EarlyServer extends EarlyServerBase {
 	private final int radius;
 	private SpawnChunks spawnChunks;
 	private int ticksWithPlayer;
-	private int loginLooks;
 	private boolean stopping;
 	private boolean started;
 	private volatile Request request;
@@ -150,8 +143,7 @@ public final class EarlyServer extends EarlyServerBase {
 	@Override
 	public void waitUntilNextTick() {
 		if (taken || stopping) {
-			// The tick that sends the player the first chunks comes at once, and the one after it as late as usual.
-			if (stopping || !letPlayerIn()) super.waitUntilNextTick();
+			super.waitUntilNextTick();
 			return;
 		}
 		long end = Math.max(getNextTickTime(), Util.getNanos() + AT_LEAST_NANOS);
@@ -165,32 +157,6 @@ public final class EarlyServer extends EarlyServerBase {
 			} while (!taken && Util.getNanos() < end);
 		} catch (Unwanted unwanted) {
 			// The next tick stops the server.
-		}
-	}
-
-	/**
-	 * While a player joins, their game and the server take turns about ten times. The game's own server answers once per
-	 * tick, so most of that time is spent waiting. This answers right away until the next tick. Returns whether the player
-	 * joined just now.
-	 */
-	private boolean letPlayerIn() {
-		long lastLook = 0;
-		while (getPlayerList().getPlayerCount() == 0 && Util.getNanos() < getNextTickTime()) {
-			if (Util.getNanos() - lastLook >= LOOK_EVERY_NANOS) {
-				packetProcessor().processQueuedPackets();
-				if (getPlayerList().getPlayerCount() > 0) return true;
-				if (!loggingIn() || loginLooks++ < MAX_LOGIN_LOOKS) getConnection().tick();
-				lastLook = Util.getNanos();
-			}
-			if (!pollTask()) LockSupport.parkNanos("waiting for the player", LOOK_EVERY_NANOS);
-		}
-		return false;
-	}
-
-	private boolean loggingIn() {
-		List<Connection> connections = getConnection().getConnections();
-		synchronized (connections) {
-			return connections.stream().anyMatch(connection -> connection.getPacketListener() instanceof ServerLoginPacketListenerImpl);
 		}
 	}
 
