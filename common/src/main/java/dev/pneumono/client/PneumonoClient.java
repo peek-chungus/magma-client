@@ -61,6 +61,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.SERVER_LOCK.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
+			UpdateCheck.tick();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null) Game.setScreen(new MenuScreen(null));
 			}
