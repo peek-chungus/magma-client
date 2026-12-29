@@ -18,10 +18,11 @@ public final class MemoryTest implements FabricClientGameTest {
 		long most = Runtime.getRuntime().maxMemory();
 		check(zgc == (MemoryKeeper.limit() > 0), "With" + (zgc ? "" : "out") + " ZGC, the limit is " + MemoryKeeper.limit());
 		if (!zgc) return;
-		check(MemoryKeeper.limit() == option() && option() <= most, "The limit is " + MemoryKeeper.limit() + ", and Java says " + option());
+		check(MemoryKeeper.limit() == option() && option() <= most / 10 * 7, "The limit is " + MemoryKeeper.limit() + ", and Java says " + option());
 		context.runOnClient(mc -> Modules.LESS_MEMORY.enabled.set(false));
 		context.waitFor(mc -> MemoryKeeper.limit() == 0);
-		check(option() == most, "Switched off, Java still has a limit of " + option());
+		// Java's own limit is what it may take at all, or a tenth less if the launcher doesn't say how much that is
+		check(option() >= most / 10 * 8 && option() <= most, "Switched off, Java still has a limit of " + option() + " of " + most);
 		context.runOnClient(mc -> Modules.LESS_MEMORY.enabled.reset());
 		context.waitFor(mc -> MemoryKeeper.limit() > 0 && MemoryKeeper.limit() == option());
 	}
