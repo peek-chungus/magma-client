@@ -1,9 +1,13 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Clicks;
+import dev.pneumono.client.platform.NewestMouse;
 import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,5 +20,15 @@ abstract class KeyboardHandlerMixin {
 	@Inject(method = "keyPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;click(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V"))
 	private void pneumono$countClick(long handle, int action, KeyEvent event, CallbackInfo info, @Local InputConstants.Key key) {
 		if (action == InputConstants.PRESS) Clicks.pressed(key);
+	}
+
+	@WrapMethod(method = "keyPress")
+	private void pneumono$keyInTurn(long window, int action, KeyEvent event, Operation<Void> press) {
+		NewestMouse.handle(() -> press.call(window, action, event));
+	}
+
+	@WrapMethod(method = "charTyped")
+	private void pneumono$letterInTurn(long window, CharacterEvent event, Operation<Void> type) {
+		NewestMouse.handle(() -> type.call(window, event));
 	}
 }

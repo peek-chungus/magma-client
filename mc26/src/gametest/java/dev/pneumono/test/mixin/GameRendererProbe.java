@@ -1,5 +1,6 @@
 package dev.pneumono.test.mixin;
 
+import dev.pneumono.test.Events;
 import dev.pneumono.test.LateHud;
 import dev.pneumono.test.MouseAge;
 import net.minecraft.client.Minecraft;
@@ -21,6 +22,7 @@ abstract class GameRendererProbe {
 	@Inject(method = "update", at = @At("HEAD"))
 	private void pneumono$draw(CallbackInfo info) {
 		MouseAge.onDraw();
+		Events.drawing();
 	}
 
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"))
