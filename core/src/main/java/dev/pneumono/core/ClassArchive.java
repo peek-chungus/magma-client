@@ -88,8 +88,19 @@ public final class ClassArchive {
 		Files.writeString(about, reason + " " + classes);
 	}
 
-	/** Deletes what only the maker needs. */
+	/**
+	 * The game could not ask the maker for one, perhaps because this computer is too slow to do it while the game closes. That
+	 * counts like one that failed, or every game would try it again. An older archive stays, because the game still uses it.
+	 */
+	public void giveUp(String reason, int classes) throws IOException {
+		cleanUp();
+		countFailure();
+		Files.writeString(about, reason + " " + classes);
+	}
+
+	/** Deletes what only the maker needs. Java 21 makes its archives read-only, and Windows doesn't delete such files. */
 	public void cleanUp() throws IOException {
+		newArchive.toFile().setWritable(true);
 		for (Path file : List.of(newArchive, newList, newClasses)) Files.deleteIfExists(file);
 	}
 

@@ -1,14 +1,19 @@
 package dev.pneumono.updater;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
@@ -52,6 +57,18 @@ class UpdaterTest {
 		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
 	}
 
+	/** In Prism, every mod has a switch. */
+	@Test void modThatIsSwitchedOffStaysOff() throws IOException {
+		Path one = game.resolve("mods/one-1.0+mc1.21.11.jar"), two = game.resolve("mods/It's & two.jar"), off = game.resolve("mods/It's & two.jar.disabled");
+		Files.move(two, off);
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"));
+		// A new version of the pack is there, and packwiz-installer brings back what it misses.
+		Files.writeString(two, "");
+		Updater.keepOff(game);
+		assertTrue(Files.exists(one) && Files.exists(off));
+		assertFalse(Files.exists(two));
+	}
+
 	@Test void trouble() throws IOException {
 		assertFalse(Updater.nothingToDo(game, "../feed/nothing.toml"));
 		Files.writeString(game.resolve("packwiz.json"), "{");
@@ -80,14 +97,77 @@ class UpdaterTest {
 
 	/** The client looks on the website and leaves a note, which is good for one start. */
 	@Test void onAWebsite() throws IOException {
-		String pack = "https://example.com/pack.toml";
-		assertFalse(Updater.nothingToDo(game, pack));
+		AtomicReference<String> newest = new AtomicReference<>(PACK);
+		AtomicInteger asked = new AtomicInteger();
+		HttpServer website = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		website.createContext("/pack.toml", exchange -> {
+			asked.incrementAndGet();
+			byte[] answer = newest.get().getBytes();
+			exchange.sendResponseHeaders(200, answer.length);
+			exchange.getResponseBody().write(answer);
+			exchange.close();
+		});
+		website.start();
+		String pack = "http://localhost:" + website.getAddress().getPort() + "/pack.toml";
 		Path note = Files.createDirectories(game.resolve(".pneumono")).resolve("newest-pack.txt");
-		Files.writeString(note, Updater.checksum(PACK.getBytes()));
-		assertTrue(Updater.nothingToDo(game, pack));
-		assertFalse(Updater.nothingToDo(game, pack), "the client did not get far enough to leave another note");
+		try {
+			Files.writeString(note, Updater.checksum(PACK.getBytes()));
+			assertTrue(Updater.nothingToDo(game, pack));
+			assertEquals(0, asked.get(), "the note is enough");
+			assertTrue(Updater.nothingToDo(game, pack), "the client did not get far enough to leave another note");
+			assertEquals(1, asked.get());
+			newest.set("a new version");
+			assertFalse(Updater.nothingToDo(game, pack));
+			Files.writeString(note, Updater.checksum("a new version".getBytes()));
+			assertFalse(Updater.nothingToDo(game, pack));
+		} finally {
+			website.stop(0);
+		}
+	}
+
+	/** For a newer Fabric Loader, packwiz-installer asks the player first. After "Continue anyways" the mods are new and the loader is not. */
+	@Test void asksAgainIfTheLoaderIsTooOld() throws IOException {
+		String pack = PACK + "\n[versions]\nfabric = \"0.21.0\"\nminecraft = \"1.21.11\"\n";
+		Files.writeString(dir.resolve("feed/pack.toml"), pack);
+		Files.writeString(game.resolve("packwiz.json"), Files.readString(game.resolve("packwiz.json")).replace(Updater.checksum(PACK.getBytes()), Updater.checksum(pack.getBytes())));
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"), "a launcher that has no such file");
+		loader("0.20.1");
+		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
+		loader("0.21.0");
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"));
+		loader("0.100.0");
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"), "the player wanted a newer one");
+	}
+
+	private void loader(String version) throws IOException {
+		Files.writeString(dir.resolve("mmc-pack.json"), """
+				{
+				    "components": [
+				        {
+				            "important": true,
+				            "uid": "net.minecraft",
+				            "version": "1.21.11"
+				        },
+				        {
+				            "cachedVersion": "%1$s",
+				            "uid": "net.fabricmc.fabric-loader",
+				            "version": "%1$s"
+				        }
+				    ],
+				    "formatVersion": 1
+				}
+				""".formatted(version));
+	}
+
+	/** packwiz-installer ends with an error then, and Prism doesn't start the game after that. */
+	@Test void withoutInternet() throws IOException {
+		String pack = "http://localhost:1/pack.toml";
+		assertTrue(Updater.nothingToDo(game, pack), "after a crash, or a game that was closed before the client could look");
+		Path note = Files.createDirectories(game.resolve(".pneumono")).resolve("newest-pack.txt");
 		Files.writeString(note, Updater.checksum("a new version".getBytes()));
-		assertFalse(Updater.nothingToDo(game, pack));
+		assertTrue(Updater.nothingToDo(game, pack), "a new version, but no way to get it");
+		Files.delete(game.resolve("mods/It's & two.jar"));
+		assertFalse(Updater.nothingToDo(game, pack), "an update that broke off");
 	}
 
 	/** Java on Windows reads a letter that the system's old character set doesn't have as "?", so it doesn't get the real name of a folder with one. */
