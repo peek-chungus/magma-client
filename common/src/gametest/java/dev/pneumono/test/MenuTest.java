@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
+import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -417,6 +418,8 @@ public final class MenuTest implements FabricClientGameTest {
 		OtherModMenu ours = mods.stream().filter(m -> m.getProvider().getMetadata().getId().equals("pneumono")).map(EntrypointContainer::getEntrypoint).findFirst().orElse(null);
 		check(ours != null && ours.getModConfigScreenFactory() != null, "Mod Menu finds no settings of our client, so its list has no button for them");
 		check(ours.getProvidedConfigScreenFactories().isEmpty() && ours.equals(ours) && !ours.toString().isEmpty() && ours.hashCode() == ours.hashCode(), "what Mod Menu gets from our client is not a whole object");
+		ModMetadata about = FabricLoader.getInstance().getModContainer("pneumono").orElseThrow().getMetadata();
+		check(about.getIconPath(64).filter(icon -> MenuTest.class.getResource("/" + icon) != null).isPresent(), "Mod Menu has no picture of our client");
 		Screen list = context.computeOnClient(mc -> new PauseScreen(false));
 		context.setScreen(() -> ours.getModConfigScreenFactory().create(list));
 		context.waitForScreen(MenuScreen.class);

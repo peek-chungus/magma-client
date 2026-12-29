@@ -3,9 +3,11 @@ package dev.pneumono.test;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHud;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.CrosshairShape;
+import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -23,10 +25,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 
 import javax.imageio.ImageIO;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
@@ -52,6 +56,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			items(context, world);
 			smallWindow(context);
 			sidebarAndChat(context, world);
+			besideTheSidebar(context, world);
 		}
 		reset();
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
@@ -229,6 +234,85 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.takeScreenshot("features-3-sidebar-hidden");
 		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
 		check(chatLines(context, 1) == 100, "turned off, chat should be back to 100 lines");
+	}
+
+	/** In a small window, the armor beside the hotbar was over the lower rows of a long sidebar. */
+	private static void besideTheSidebar(ClientGameTestContext context, TestSingleplayerContext world) {
+		run(world, "tp @a 0 120 0 0 0", "fill -4 118 -4 4 126 4 white_concrete hollow", "fill -3 119 -3 3 125 3 light", "gamemode spectator @a");
+		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(40);
+		sidebarIsThere(context, world, "as the game draws it");
+		Modules.SIDEBAR_AND_CHAT.settings().forEach(Setting::reset);
+		Modules.SIDEBAR_AND_CHAT.enabled.set(true);
+		Modules.SIDEBAR_AND_CHAT.left.set(60.0);
+		Modules.SIDEBAR_AND_CHAT.down.set(30.0);
+		sidebarIsThere(context, world, "smaller and moved");
+		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
+
+		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a", "item replace entity @a armor.head with diamond_helmet",
+				"item replace entity @a armor.chest with diamond_chestplate", "item replace entity @a armor.legs with diamond_leggings",
+				"item replace entity @a armor.feet with diamond_boots", "item replace entity @a weapon.mainhand with diamond_sword");
+		Modules.ARMOR.enabled.set(true);
+		context.waitFor(mc -> !sidebarShown(), 2400);
+		int[] alone = armor(context);
+		run(world, "scoreboard objectives setdisplay sidebar kills");
+		context.waitFor(mc -> sidebarShown(), 200);
+		int[] next = armor(context), sidebar = sidebar(context);
+		context.takeScreenshot("features-3-armor-and-sidebar");
+		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the armor at " + Arrays.toString(alone) + ", so this tests nothing");
+		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the armor at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
+		run(world, "scoreboard objectives setdisplay sidebar");
+		context.waitTicks(5);
+		check(Arrays.equals(armor(context), next), "the armor jumps while the server changes its sidebar");
+		context.waitFor(mc -> !sidebarShown(), 2400);
+		check(Arrays.equals(armor(context), alone), "the armor does not go back after the sidebar is gone");
+	}
+
+	/** Compares a picture with the sidebar and one without. How far it goes to the left depends on its texts. */
+	private static void sidebarIsThere(ClientGameTestContext context, TestSingleplayerContext world, String how) {
+		context.waitTicks(5);
+		int[] expected = sidebar(context);
+		BufferedImage with = Pictures.take(context, "features-3-with-sidebar");
+		run(world, "scoreboard objectives setdisplay sidebar");
+		context.waitTicks(5);
+		BufferedImage without = Pictures.take(context, "features-3-without-sidebar");
+		run(world, "scoreboard objectives setdisplay sidebar kills");
+		context.waitTicks(5);
+		Rectangle seen = null;
+		for (int y = 0; y < with.getHeight(); y++) {
+			for (int x = 0; x < with.getWidth(); x++) {
+				if (Pictures.same(with.getRGB(x, y), without.getRGB(x, y))) continue;
+				if (seen == null) seen = new Rectangle(x, y, 1, 1);
+				else seen.add(new Rectangle(x, y, 1, 1));
+			}
+		}
+		check(seen != null, "the sidebar, " + how + ", can't be seen");
+		int unit = context.computeOnClient(mc -> (int) mc.getWindow().getGuiScale());
+		int[] found = {seen.x / unit, seen.y / unit, (seen.x + seen.width) / unit, (seen.y + seen.height) / unit};
+		boolean same = found[0] < expected[2] - 20 && Math.abs(found[1] - expected[1]) <= 1 && Math.abs(found[2] - expected[2]) <= 2 && Math.abs(found[3] - expected[3]) <= 1;
+		check(same, "the sidebar, " + how + ", is at " + Arrays.toString(found) + ", but the boxes keep clear of " + Arrays.toString(expected));
+	}
+
+	private static int[] sidebar(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Modules.SIDEBAR_AND_CHAT.covered().clone());
+	}
+
+	private static boolean sidebarShown() {
+		return Modules.SIDEBAR_AND_CHAT.covered()[2] > 0;
+	}
+
+	/** Left, top, right and bottom of the armor box, in units of the game's GUI. */
+	private static int[] armor(ClientGameTestContext context) {
+		context.waitTicks(3);
+		return context.computeOnClient(mc -> {
+			HudLayout.Box box = HudRenderer.OWN.box(Modules.ARMOR);
+			float unit = Game.uiScale();
+			return new int[] {Math.round(box.left() * unit), Math.round(box.top() * unit), Math.round((box.left() + box.fullWidth()) * unit), Math.round((box.top() + box.fullHeight()) * unit)};
+		});
+	}
+
+	private static void run(TestSingleplayerContext world, String... commands) {
+		for (String command : commands) world.getServer().runCommand(command);
 	}
 
 	/** Adds lines, and returns how many the chat holds after that. */
