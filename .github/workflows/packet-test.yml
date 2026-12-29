@@ -71,9 +71,10 @@ jobs:
           play() {
             python3 packet-test/run.py --mc "$lab/mc-$VERSION" --packets "$lab/packets-$VERSION.json" --size 320x180 --more --pack --duel --out "$lab/$1.jsonl" "${@:2}"
           }
-          # Fabric alone is one of the normal clients, because every Fabric player joins a server that way
+          # Fabric alone is one of the normal clients, because every Fabric player joins a server that way.
+          # Ours plays in its second start, as after the first launch, with the changed classes it has kept.
           play normal-1 & first=$!
-          play ours-1 --slot 1 --launch "$lab/launch-ours-$VERSION.json"
+          play ours-1 --slot 1 --again --launch "$lab/launch-ours-$VERSION.json"
           wait "$first"
           play normal-2 & first=$!
           play fabric --slot 1 --launch "$lab/launch-fabric-$VERSION.json"
@@ -81,6 +82,6 @@ jobs:
           compare() { python3 packet-test/compare.py "$lab/$1.jsonl" "$lab"/normal-[12].jsonl "$lab/fabric.jsonl"; }
           # This machine stumbles now and then. A real difference shows up every time, so it gets a second try.
           if ! compare ours-1; then
-            play ours-2 --launch "$lab/launch-ours-$VERSION.json"
+            play ours-2 --again --launch "$lab/launch-ours-$VERSION.json"
             compare ours-2
           fi

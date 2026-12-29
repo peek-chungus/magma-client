@@ -3,7 +3,7 @@
 The server runs with compression and encryption off, so frames can be split
 without touching them. Bytes are forwarded exactly as they arrived.
 """
-import json, queue, socket, threading, time
+import json, queue, random, socket, threading, time
 
 
 # Deliberate mistakes, to prove that compare.py and the anticheat would notice real ones.
@@ -24,6 +24,16 @@ def read_varint(buf, i):
             raise ValueError("bad varint")
 
 
+def stuck_times(seed):
+    """When a bad connection lets nothing through: for 0.2 to 0.8 seconds, every 4 to 12 seconds."""
+    chance, end, times = random.Random(seed), 0, []
+    while end < 3600:
+        start = end + chance.uniform(4, 12)
+        end = start + chance.uniform(.2, .8)
+        times.append((start, end))
+    return times
+
+
 def varint(n):
     out = b""
     while n > 127:
@@ -33,8 +43,9 @@ def varint(n):
 
 
 class Recorder:
-    def __init__(self, listen, upstream, packets_json, fault=None, ping=0, wait=0):
+    def __init__(self, listen, upstream, packets_json, fault=None, ping=0, wait=0, bad=False):
         self.fault, self.held, self.delay, self.wait, self.extra = fault, [], ping / 2000, wait, []
+        self.stuck = {side: stuck_times(side) for side in ("serverbound", "clientbound")} if bad else {}
         table = json.load(open(packets_json))
         self.names = {
             (state, side): {p["protocol_id"]: n.split(":", 1)[1] for n, p in packets.items()}
@@ -96,13 +107,19 @@ class Recorder:
                     self._packet(now, side, body, reads, state)
                     data += varint(len(body)) + body
                 # After parsing, so state changes are seen first
-                if self.delay: line.put((now + self.delay, data))
+                if self.delay: line.put((self._due(now, side), data))
                 else: dst.sendall(data)
         except OSError:
             pass
         finally:
             self.mark(f"closed {side}")
             line.put((0, None))
+
+    def _due(self, now, side):
+        """When data arrives. On a bad connection, that is later by chance, and never while nothing gets through."""
+        if not self.stuck: return now + self.delay
+        due = now + self.delay * random.uniform(1, 2)
+        return next((end for start, end in self.stuck[side] if start <= due < end), due)
 
     def _send(self, line, src, dst):
         """Passes data on when it is due, as if the server were that far away."""
