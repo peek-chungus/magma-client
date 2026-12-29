@@ -35,9 +35,15 @@ jobs:
           name: pack
           path: pack/build/
 
+  launcher:
+    needs: package
+    uses: ./.github/workflows/launcher.yml
+    with:
+      jars: pack
+
   publish:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: package
+    needs: [package, launcher]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -53,6 +59,14 @@ jobs:
         with:
           name: pack
           path: /tmp/pack
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: launcher
+          path: /tmp/launcher
+      - run: |
+          mv /tmp/launcher/Pneumono-Setup.exe /tmp/pack/release/
+          mv /tmp/launcher/launcher.json /tmp/pack/feed/
+          (cd /tmp/pack/release && sha256sum Pneumono-Setup.exe >> SHA256SUMS.txt)
       # Writes down, signed by GitHub, that these files were made here and from which commit. README.md says how to check it.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
