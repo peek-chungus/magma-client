@@ -68,6 +68,7 @@
 		"RenderSystemAccessor",
 		"RenderTypeAccessor",
 		"ScreenEffectRendererMixin",
+		"SelectWorldScreenMixin",
 		"ServerChunkCacheMixin",
 		"ShaderManagerMixin",
 		"SidebarMixin",
