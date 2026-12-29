@@ -2,12 +2,16 @@ package dev.pneumono.test;
 
 import dev.pneumono.client.PneumonoClient;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 
 final class Pictures {
 	private Pictures() {}
@@ -17,6 +21,32 @@ final class Pictures {
 		context.runOnClient(Overlay::clearPopups);
 		try {
 			return ImageIO.read(context.takeScreenshot(name).toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** What was drawn last, without letting the game go on. It arrives a few frames later. */
+	static CompletableFuture<BufferedImage> drawn(Minecraft minecraft) {
+		CompletableFuture<BufferedImage> drawn = new CompletableFuture<>();
+		Frames.picture(minecraft, image -> {
+			try (image) {
+				BufferedImage copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+				copy.setRGB(0, 0, image.getWidth(), image.getHeight(), image.getPixels(), 0, image.getWidth());
+				drawn.complete(copy);
+			} catch (Throwable e) {
+				drawn.completeExceptionally(e);
+			}
+		});
+		return drawn;
+	}
+
+	/** Puts a picture next to the screenshots of the other tests. */
+	static void save(BufferedImage picture, String name) {
+		try {
+			Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+			Files.createDirectories(folder);
+			ImageIO.write(picture, "png", folder.resolve(name + ".png").toFile());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
