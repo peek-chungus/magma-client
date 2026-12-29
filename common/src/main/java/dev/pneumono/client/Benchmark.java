@@ -14,8 +14,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Spins the camera at a fixed speed with the FPS limit off, and saves the result. Singleplayer only. */
+/**
+ * Spins the camera at a fixed speed without an FPS limit or VSync, and saves the result. The player's options stay as they are,
+ * so nothing has to be brought back, not even after a crash. Singleplayer only.
+ */
 public final class Benchmark {
+	/** The game's own number for this. */
+	public static final int NO_LIMIT = 260;
 	private static final long WARM_UP = 5_000_000_000L;
 	private static final long LENGTH = 30_000_000_000L;
 	private static final FrameStats STATS = new FrameStats(200_000);
@@ -23,8 +28,6 @@ public final class Benchmark {
 	private static long start;
 	private static float startYaw;
 	private static float yaw;
-	private static int oldLimit;
-	private static boolean oldVsync;
 
 	private Benchmark() {}
 
@@ -37,13 +40,10 @@ public final class Benchmark {
 		if (running) return "A benchmark is already running";
 		if (minecraft.player == null || !minecraft.hasSingleplayerServer()) return "The benchmark only runs in singleplayer";
 		STATS.clear();
-		oldLimit = minecraft.options.framerateLimit().get();
-		oldVsync = minecraft.options.enableVsync().get();
-		minecraft.options.framerateLimit().set(260);
-		minecraft.options.enableVsync().set(false);
 		startYaw = yaw = minecraft.player.getYRot();
 		start = System.nanoTime();
 		running = true;
+		Game.vsyncChanged();
 		PneumonoClient.LOGGER.info("Benchmark running for {} seconds", (WARM_UP + LENGTH) / 1_000_000_000L);
 		return null;
 	}
@@ -74,7 +74,7 @@ public final class Benchmark {
 			Game.showStatus("Benchmark: " + (left / 1_000_000_000L + 1) + " s left. Press Esc to stop it");
 			return;
 		}
-		stop(minecraft);
+		stop();
 		Game.showStatus("");
 		if (interrupted) {
 			say("Benchmark stopped early, so nothing was saved");
@@ -92,13 +92,10 @@ public final class Benchmark {
 		}
 	}
 
-	/** Brings the player's options back, also in options.txt, which the game may have saved during the benchmark. */
-	static void stop(Minecraft minecraft) {
+	static void stop() {
 		if (!running) return;
 		running = false;
-		minecraft.options.framerateLimit().set(oldLimit);
-		minecraft.options.enableVsync().set(oldVsync);
-		minecraft.options.save();
+		Game.vsyncChanged();
 	}
 
 	private static Path save(Minecraft minecraft, FrameStats.Summary result) throws IOException {

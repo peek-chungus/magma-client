@@ -2,7 +2,9 @@ package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.pneumono.client.DebugText;
+import dev.pneumono.client.hud.OtherTexts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
@@ -27,6 +29,13 @@ abstract class DebugTextMixin {
 	@WrapOperation(method = "renderLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I"), require = 0)
 	private int pneumono$width(Font font, String line, Operation<Integer> measure) {
 		return DebugText.width(font, line, measure);
+	}
+
+	/** Behind each line. Lines that the player keeps on the screen are there without F3 too, and the HUD makes room for them. */
+	@WrapOperation(method = "renderLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fill(IIIII)V"), require = 0)
+	private void pneumono$place(GuiGraphics screen, int left, int top, int right, int bottom, int color, Operation<Void> draw, @Local(argsOnly = true) boolean onTheLeft) {
+		draw.call(screen, left, top, right, bottom, color);
+		OtherTexts.debugLine(onTheLeft, left, top, right, bottom);
 	}
 
 	@WrapOperation(method = "renderLines", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V"), require = 0)

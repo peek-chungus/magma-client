@@ -181,6 +181,56 @@ class HudLayoutTest {
 		assertEquals(4, box("fps").y());
 	}
 
+	/** Pinned lines of the F3 screen on both sides, MiniHUD below ours or FPS Display in the corner, in the game's units. */
+	@Test void linesOfOthersStayFree() {
+		int[][] places = new int[HudLayout.FPS_DISPLAY + 1][];
+		for (int[] size : WINDOWS) {
+			window(size, 0);
+			places[HudLayout.LINES_LEFT] = new int[] {0, 0, 150, 30};
+			places[HudLayout.LINES_RIGHT] = new int[] {gameWidth - 130, 0, gameWidth, 20};
+			places[HudLayout.MINIHUD] = new int[] {4, 4, 90, 40};
+			places[HudLayout.FPS_DISPLAY] = new int[] {2, 2, 48, 11};
+			for (int what = 0; what < places.length; what++) {
+				int[] at = places[what];
+				layout.keepFree(what, unit, at[0], at[1], at[2], at[3]);
+				for (int on : new int[] {bits("fps"), bits("fps", "clock", "effects", "sprint"), bits("fps", "cps", "ping", "coordinates", "clock")}) {
+					place(on, true);
+					assertEquals(List.of(), problems(), size[0] + "x" + size[1] + ", text " + what + ": " + where(on));
+					assertEquals(List.of(), over(at), "over text " + what + " at " + size[0] + "x" + size[1] + ": " + where(on));
+				}
+				layout.keepFree(what, unit, 0, 0, 0, 0);
+			}
+		}
+		place(bits("fps"), true);
+		assertEquals(4, box("fps").x());
+		assertEquals(4, box("fps").y());
+	}
+
+	/** With the arrow keys, a box gets from one corner to the other and back, and never stays where it is. */
+	@Test void arrowKeysMoveABoxEverywhere() {
+		window(new int[] {1920, 1080}, 0);
+		int on = bits("fps");
+		place(on, true);
+		HudLayout.Box fps = box("fps");
+		for (int way = 1; way >= -1; way -= 2) {
+			int steps = 0;
+			for (int last = Integer.MIN_VALUE; fps.left() != last; steps++) {
+				last = fps.left();
+				layout.nudge(fps, way, 0);
+				place(on, true);
+				assertTrue((fps.left() - last) * way >= 0, "went back from " + last + " to " + fps.left());
+				assertTrue(Math.abs(fps.left() - last) <= 5, "jumped from " + last + " to " + fps.left());
+			}
+			assertEquals(way > 0 ? width - fps.fullWidth() : 0, fps.left(), "stuck after " + steps + " steps");
+			for (int last = Integer.MIN_VALUE; fps.top() != last; ) {
+				last = fps.top();
+				layout.nudge(fps, 0, way);
+				place(on, true);
+			}
+			assertEquals(way > 0 ? height - fps.fullHeight() : 0, fps.top(), "stuck on the way up or down");
+		}
+	}
+
 	/** A minimap with its line of text where it starts out, and the longest sidebar that a server can have, in the game's units. */
 	private int[][] mapAndSidebar() {
 		int[][] both = {{0, 0, 75, 87}, new int[4]};

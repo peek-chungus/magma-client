@@ -28,12 +28,16 @@ public final class WholeFile {
 	public static void save(Path file, String text) throws IOException {
 		Files.createDirectories(file.toAbsolutePath().getParent());
 		Path fresh = file.resolveSibling(file.getFileName() + ".tmp");
-		try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-			ByteBuffer bytes = StandardCharsets.UTF_8.encode(text);
-			while (bytes.hasRemaining()) out.write(bytes);
-			out.force(true);
+		try {
+			try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+				ByteBuffer bytes = StandardCharsets.UTF_8.encode(text);
+				while (bytes.hasRemaining()) out.write(bytes);
+				out.force(true);
+			}
+			replace(file, fresh);
+		} finally {
+			Files.deleteIfExists(fresh);
 		}
-		replace(file, fresh);
 	}
 
 	/** The buffer is outside the Java heap. */
