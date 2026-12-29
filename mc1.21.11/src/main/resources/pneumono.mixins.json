@@ -49,6 +49,7 @@
 		"FuelValuesMixin",
 		"GameRendererMixin",
 		"GizmosMixin",
+		"GnetumMixin",
 		"HudDrawAccessor",
 		"HudStateAccessor",
 		"ItemFaceMixin",
