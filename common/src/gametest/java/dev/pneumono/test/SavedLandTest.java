@@ -37,7 +37,8 @@ import java.util.stream.Stream;
  * a chunk with a new block in it, and one that comes from an older version of the game.
  */
 public final class SavedLandTest implements FabricClientGameTest {
-	private static final int RADIUS = 4;
+	/** How far around the player the land has to be there, and how far it is compared. New land next to it can still change its light. */
+	private static final int RADIUS = 4, COMPARED = 3;
 	private static final int TIMEOUT = 2400;
 
 	private volatile boolean running;
@@ -65,7 +66,7 @@ public final class SavedLandTest implements FabricClientGameTest {
 			ChunkPos changedChunk = chunk(changed), oldChunk = chunk(old);
 			int version = makeOlder(folder, oldChunk);
 			Set<ChunkPos> ours = visit(context, save, middle, true, changed);
-			System.out.printf("SAVED LAND the game wrote %d chunks again, our client %d%n", game.size(), ours.size());
+			System.out.printf("SAVED LAND the game wrote %d chunks again, our client %d: %s around %s%n", game.size(), ours.size(), ours, middle);
 			if (game.size() < 25) throw new AssertionError("the game wrote only " + game.size() + " chunks again, so there is nothing to compare with");
 			if (!ours.contains(changedChunk)) throw new AssertionError("a chunk with a new block was not saved");
 			if (!ours.contains(oldChunk) || version(folder, oldChunk) != version) throw new AssertionError("a chunk of an older version was not saved");
@@ -92,8 +93,8 @@ public final class SavedLandTest implements FabricClientGameTest {
 		}
 		Set<ChunkPos> again = new HashSet<>();
 		written(save.getSaveDirectory()).forEach((chunk, time) -> {
-			// Further away are chunks that are not finished, and the game goes on with those.
-			boolean near = Math.max(Math.abs(chunkX(chunk) - (middle.getX() >> 4)), Math.abs(chunkZ(chunk) - (middle.getZ() >> 4))) <= RADIUS;
+			// The game goes on with chunks that are further away.
+			boolean near = Math.max(Math.abs(chunkX(chunk) - (middle.getX() >> 4)), Math.abs(chunkZ(chunk) - (middle.getZ() >> 4))) <= COMPARED;
 			if (near && before.containsKey(chunk) && !before.get(chunk).equals(time)) again.add(chunk);
 		});
 		pause();
