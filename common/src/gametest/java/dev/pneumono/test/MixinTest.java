@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import com.mojang.authlib.GameProfile;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.gui.ClientTitleScreen;
@@ -23,15 +24,20 @@ import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.ClientAsset;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.level.ChunkPos;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Supplier;
 
 /** Checks places where our changes to the game meet its own rules, or another mod that changes the same number. */
@@ -54,6 +60,7 @@ public final class MixinTest implements FabricClientGameTest {
 				capeForOthers(context);
 				hiddenCape(context, world);
 				pauseMenu(context);
+				backAgain(context, world);
 			}
 			Modules.FAST_WORLD_LOAD.enabled.set(true);
 			// EarlyWorldTest has this part.
@@ -83,6 +90,44 @@ public final class MixinTest implements FabricClientGameTest {
 		check(!context.computeOnClient(mc -> head.textureView().isClosed()), "the head of a player has no picture");
 		reload.run();
 		check(!context.computeOnClient(mc -> head.textureView().isClosed()), "after a reload, text still draws a player's head with the old picture, which is gone");
+	}
+
+	/** Into the next chunk and right back, while all of the game's threads are busy. All land in view has to stay loaded, or come back. */
+	private void backAgain(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode spectator @a");
+		moveTo(context, world, 8);
+		check(landInView(context, world), "some land around the player is never loaded");
+		int threads = Runtime.getRuntime().availableProcessors();
+		CountDownLatch busy = new CountDownLatch(threads);
+		for (int i = 0; i < threads; i++) Util.backgroundExecutor().execute(() -> {
+			Uninterruptibles.sleepUninterruptibly(Duration.ofSeconds(2));
+			busy.countDown();
+		});
+		moveTo(context, world, 24);
+		moveTo(context, world, 8);
+		check(busy.getCount() == threads, "the threads were not busy for long enough, so this tested nothing");
+		context.waitFor(mc -> busy.getCount() == 0, 400);
+		context.waitTicks(20);
+		check(landInView(context, world), "land at the edge of the view is not loaded anymore after going into the next chunk and right back");
+	}
+
+	/** Until the server knows it too. It waits for the answer of the game. */
+	private static void moveTo(ClientGameTestContext context, TestSingleplayerContext world, int place) {
+		world.getServer().runCommand("tp @a " + place + " 100 " + place);
+		for (int i = 0; i < 100 && world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst().getLastSectionPos().x()) != place >> 4; i++) context.waitTick();
+	}
+
+	private static boolean landInView(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (int i = 0; i < 40; i++) {
+			if (world.getServer().computeOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				List<ChunkPos> chunks = new ArrayList<>();
+				player.getChunkTrackingView().forEach(chunks::add);
+				return chunks.stream().allMatch(p -> player.level().getChunkSource().chunkMap.getChunkToSend((p.getMinBlockX() >> 4) & 0xFFFFFFFFL | (long) (p.getMinBlockZ() >> 4) << 32) != null);
+			})) return true;
+			context.waitTicks(10);
+		}
+		return false;
 	}
 
 	/** The screen with the logo normally takes 2 s to fade. */

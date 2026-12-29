@@ -62,6 +62,7 @@
 		"PictureHolderMixin",
 		"PlayerDataStorageMixin",
 		"PlayerTabOverlayMixin",
+		"PlayerTicketTrackerMixin",
 		"PostChainAccessor",
 		"PostPassAccessor",
 		"PrimaryLevelDataAccess",
