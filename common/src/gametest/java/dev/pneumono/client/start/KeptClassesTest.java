@@ -13,6 +13,8 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -47,6 +49,7 @@ public final class KeptClassesTest implements FabricClientGameTest {
 		KeptClasses kept = KeptClasses.installed;
 		check(kept != null && kept.fingerprint != null, "this start can't keep any classes");
 		jarAddedLate(kept);
+		pluginWithInheritedCode(kept);
 		Map<String, byte[]> made = new KeptClassesMaker(kept.mixin, kept.targets).make(System.nanoTime() + 120_000_000_000L);
 		String note = new String(made.remove(KeptClasses.NOTE), StandardCharsets.UTF_8);
 		Set<String> refs = Set.of(new String(made.remove(KeptClasses.REFS), StandardCharsets.UTF_8).split("\n"));
@@ -88,6 +91,25 @@ public final class KeptClassesTest implements FabricClientGameTest {
 			throw new AssertionError(e);
 		}
 	}
+
+	/** A plugin can change classes as its settings file says. Classes that it changed must not be kept, wherever it has the code from. */
+	private static void pluginWithInheritedCode(KeptClasses kept) {
+		KeptClassesMaker maker = new KeptClassesMaker(kept.mixin, kept.targets);
+		check(!maker.hasCode(new PluginWithoutCode()), "a plugin that only has empty methods counts as one that changes classes");
+		check(maker.hasCode(new PluginWithInheritedCode()), "the code that a plugin has from an interface is not noticed");
+	}
+
+	private static class PluginWithoutCode implements IMixinConfigPlugin {
+		@Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
+	}
+
+	private interface CodeForPlugins extends IMixinConfigPlugin {
+		@Override default void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
+			node.methods.clear();
+		}
+	}
+
+	private static final class PluginWithInheritedCode implements CodeForPlugins {}
 
 	private static byte[] remaining(ByteBuffer from) {
 		byte[] bytes = new byte[from.remaining()];
