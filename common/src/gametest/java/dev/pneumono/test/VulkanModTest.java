@@ -45,6 +45,9 @@ public final class VulkanModTest implements FabricClientGameTest {
 			terrainThreadHearsSignals(context);
 			closedMenu(context);
 			glowOutline(context, world);
+			bannersInOneColor(context, world);
+			waterUnderIce(context, world);
+			spectatorInsideBlock(context, world);
 			pictureOfAnotherSize(context);
 			spectatorView(context, world);
 			clouds(context, world);
@@ -253,6 +256,54 @@ public final class VulkanModTest implements FabricClientGameTest {
 		int blue = count(screenshot, rgb -> (rgb >> 16 & 255) < 120 && (rgb >> 8 & 255) < 120 && (rgb & 255) > 200);
 		if (red < 100 || blue > red / 10) throw new AssertionError("the outline of the red team is not red: " + red + " red and " + blue + " blue pixels");
 		world.getServer().runCommand("kill @e[tag=glow]");
+	}
+
+	/** The white cloth of a banner showed through its color as stripes. */
+	private static void bannersInOneColor(ClientGameTestContext context, TestSingleplayerContext world) {
+		List<String> colors = List.of("red", "black", "green", "brown", "blue", "purple", "gray", "cyan");
+		world.getServer().runCommand("gamemode creative @a");
+		// The slot of the item in the hand stays empty, because its frame is white.
+		for (int i = 0; i < colors.size(); i++) world.getServer().runCommand("item replace entity @a hotbar." + (i + 1) + " with " + colors.get(i) + "_banner");
+		context.waitTicks(10);
+		int scale = context.computeOnClient(mc -> mc.getWindow().getGuiScale());
+		BufferedImage image = read(context.takeScreenshot("vulkan-banners"));
+		for (int i = 0; i < colors.size(); i++) {
+			int left = image.getWidth() / 2 + (20 * (i + 1) - 88) * scale;
+			int white = 0;
+			int other = 0;
+			for (int rgb : image.getRGB(left, image.getHeight() - 19 * scale, 16 * scale, 16 * scale, null, 0, 16 * scale)) {
+				if (Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 150) white++;
+				else other++;
+			}
+			if (white > other / 100) throw new AssertionError("the " + colors.get(i) + " banner has " + white + " white pixels");
+		}
+		world.getServer().runCommand("clear @a");
+	}
+
+	/** The water surface under ice was nearly black, because of smooth lighting. The game never uses that for water. */
+	private static void waterUnderIce(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (String command : List.of("gamemode spectator @a", "fill 20 149 20 30 153 30 white_concrete", "fill 21 150 21 29 152 29 water",
+				"fill 21 153 21 29 153 29 ice", "tp @a 25.5 150 25.5 0 -90")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		double[] brightness = new double[2];
+		for (int smooth = 0; smooth < 2; smooth++) {
+			boolean on = smooth == 1;
+			context.runOnClient(mc -> mc.options.ambientOcclusion().set(on));
+			context.waitTicks(5);
+			Chunks.waitFor(world);
+			brightness[smooth] = middleBrightness(context.takeScreenshot("vulkan-water-under-ice-" + (on ? "smooth" : "flat")));
+		}
+		if (brightness[1] < 0.9 * brightness[0]) throw new AssertionError("water under ice has a brightness of " + brightness[1] + ", but without smooth lighting " + brightness[0]);
+		world.getServer().runCommand("fill 20 149 20 30 153 30 air");
+	}
+
+	/** Chests and everything like them, here a shulker box, vanished while a spectator's eyes were inside a block. */
+	private static void spectatorInsideBlock(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (String command : List.of("gamemode spectator @a", "setblock 40 151 40 stone", "setblock 40 151 43 lime_shulker_box", "tp @a 40.5 149.9 40.5 0 0")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		int lime = count(context.takeScreenshot("vulkan-spectator-inside-block"), rgb -> 4 * (rgb >> 8 & 255) > 5 * (rgb >> 16 & 255) && (rgb >> 8 & 255) > 2 * (rgb & 255));
+		if (lime < 5000) throw new AssertionError("a spectator inside a block does not see the shulker box: " + lime + " lime pixels");
+		world.getServer().runCommand("fill 40 151 40 40 151 43 air");
 	}
 
 	private static int count(Path screenshot, IntPredicate color) {

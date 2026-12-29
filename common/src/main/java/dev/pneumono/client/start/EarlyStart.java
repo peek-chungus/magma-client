@@ -1,5 +1,6 @@
 package dev.pneumono.client.start;
 
+import dev.pneumono.core.ClassArchive;
 import dev.pneumono.core.Config;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
@@ -43,6 +44,7 @@ public final class EarlyStart implements PreLaunchEntrypoint {
 	/** The first line of the game's main method. */
 	public static void begin() {
 		if (quick) SupportedFaces.start();
+		if (quick && ClassArchive.used()) LOGGER.info("Quick start: Java has classes ready in an archive");
 		int cores = Runtime.getRuntime().availableProcessors();
 		threads = quick && cores > 2;
 		if (!threads) return;

@@ -20,7 +20,7 @@ abstract class AvatarRendererMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
 	private void pneumono$cape(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo info) {
 		if (Modules.CAPES.on() && entity == Minecraft.getInstance().player) {
-			state.skin = Modules.CAPES.dress(state.skin);
+			state.skin = Modules.CAPES.dress(state.skin, state.showCape);
 			state.showCape = true;
 		}
 	}

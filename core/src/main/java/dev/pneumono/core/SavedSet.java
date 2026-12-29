@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Results of one start of the game that only make sense together, kept for later starts. A start gets all of them or none:
@@ -98,6 +99,15 @@ public final class SavedSet {
 		return results.containsKey(name);
 	}
 
+	/** Whether these results are for this fingerprint, from the file or because they were just saved. */
+	public boolean fits(long fingerprint) {
+		return madeWith == fingerprint && !results.isEmpty();
+	}
+
+	public Set<String> names() {
+		return results.keySet();
+	}
+
 	public int size() {
 		return results.size();
 	}
@@ -117,6 +127,10 @@ public final class SavedSet {
 		});
 		parts.addFirst(ByteBuffer.allocate(8).putInt(MAGIC).putInt(WholeFile.check(parts.toArray(ByteBuffer[]::new))).flip());
 		WholeFile.write(file, parts);
+		Map<String, ByteBuffer> saved = new HashMap<>();
+		results.forEach((name, result) -> saved.put(name, ByteBuffer.wrap(result)));
+		madeWith = fingerprint;
+		this.results = saved;
 	}
 
 	/** Zero if the file is damaged. */

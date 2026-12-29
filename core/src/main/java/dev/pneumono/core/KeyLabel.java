@@ -16,8 +16,11 @@ public final class KeyLabel {
 		String[] words = name.strip().split("\\s+");
 		if (words.length < 2) return name.strip();
 		StringBuilder out = new StringBuilder();
-		// "Left Shift" is LS and "Keypad 8" is K8.
-		for (String word : words) out.appendCodePoint(word.codePointAt(0));
+		// "Left Shift" is LS and "Button 10" is B10, not another button's B1.
+		for (String word : words) {
+			if (word.chars().allMatch(Character::isDigit)) out.append(word);
+			else out.appendCodePoint(word.codePointAt(0));
+		}
 		return out.toString();
 	}
 }

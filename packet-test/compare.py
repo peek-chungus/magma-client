@@ -167,7 +167,7 @@ def main(ours, *normal):
 
     p = []
     for step in steps:
-        if step in ("join", "end", "duel"): continue   # whether a click hits a moving target depends on the moment
+        if step in ("join", "end", "duel") or step.startswith("foe_"): continue   # whether a click hits a moving target depends on the moment
         mine, normals = o["steps"].get(step, {}), [v["steps"][step] for v in vs if step in v["steps"]]
         for n in sorted(set(mine).union(*normals)):
             if n in LOOSE | {"accept_teleportation"} or n in MOVES and n != "move_player_pos": continue
@@ -183,7 +183,7 @@ def main(ours, *normal):
     check("packets sent per action", p)
     check("packet order per action", [
         f"{s}: ours {f}, normal {vs[0]['flow'].get(s)}" for s, f in o["flow"].items()
-        if s not in ("join", "end", "duel") and f not in [v["flow"].get(s) for v in vs]])
+        if s not in ("join", "end", "duel") and not s.startswith("foe_") and f not in [v["flow"].get(s) for v in vs]])
     # Only a pair seen reversed in normal play and never this way round is a real order change.
     normal_order = set().union(*(v["order"] for v in vs))
     check("order inside a tick", [f"{a} before {b}, normal game only does the reverse"

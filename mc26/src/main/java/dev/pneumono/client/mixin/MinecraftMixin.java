@@ -1,5 +1,6 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.pneumono.client.Frames;
@@ -14,9 +15,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
@@ -34,7 +33,7 @@ abstract class MinecraftMixin {
 	}
 
 	/** New worlds keep the loading screen up for an extra 500 ms after they are ready. */
-	@ModifyConstant(method = "doWorldLoad", constant = @Constant(longValue = 500L))
+	@ModifyExpressionValue(method = "doWorldLoad", at = @At(value = "CONSTANT", args = "longValue=500"))
 	private long pneumono$noCloseDelay(long delay) {
 		return Modules.FAST_WORLD_LOAD.on() ? 0 : delay;
 	}
@@ -45,6 +44,11 @@ abstract class MinecraftMixin {
 			@At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z", ordinal = 1)})
 	private boolean pneumono$keepSavedHotbars(KeyMapping key, Operation<Boolean> isDown) {
 		return isDown.call(key) && !ZoomState.uses(key);
+	}
+
+	@Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;setSelectedSlot(I)V"))
+	private void pneumono$slotPicked(CallbackInfo info) {
+		ZoomState.slotPicked((Minecraft) (Object) this);
 	}
 
 	/**

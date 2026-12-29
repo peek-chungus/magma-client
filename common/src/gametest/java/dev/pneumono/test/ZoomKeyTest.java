@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.platform.Game;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -25,6 +26,8 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 			slotWhileHolding(context, 2);
 			check(saved(context, 2) == 0, "zooming and pressing 3 saved over hotbar 3");
 			check(slot(context) == 2, "zooming and pressing 3 went to slot " + (slot(context) + 1));
+			check(status(context).equals("Hotbar not saved: C also zooms. You can change that in Controls"), "zooming and pressing 3 in creative said \"" + status(context) + "\"");
+			context.takeScreenshot("zoom-hotbar-not-saved");
 
 			Modules.ZOOM.enabled.set(false);
 			slotWhileHolding(context, 3);
@@ -35,6 +38,13 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 			slotWhileHolding(context, 1);
 			check(slot(context) == 1, "zooming with X and pressing 2 went to slot " + (slot(context) + 1));
 			check(context.computeOnClient(mc -> !mc.player.getInventory().getItem(0).isEmpty()), "zooming with X and pressing 2 loaded a saved hotbar over the player's items");
+			check(status(context).startsWith("Hotbar not loaded: X"), "zooming with X and pressing 2 in creative said \"" + status(context) + "\"");
+
+			context.runOnClient(mc -> Game.showStatus(""));
+			world.getServer().runCommand("gamemode survival @a");
+			context.waitTicks(5);
+			slotWhileHolding(context, 4);
+			check(status(context).isEmpty(), "zooming and pressing 5 in survival said \"" + status(context) + "\"");
 		} finally {
 			bindZoom(context, "c");
 			Modules.ZOOM.enabled.set(on);
@@ -59,6 +69,11 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 
 	private static int saved(ClientGameTestContext context, int hotbar) {
 		return context.computeOnClient(mc -> mc.getHotbarManager().get(hotbar).isEmpty() ? 0 : 1);
+	}
+
+	/** The line above the hotbar. */
+	private static String status(ClientGameTestContext context) {
+		return context.computeOnClient(Overlay::status);
 	}
 
 	private static int slot(ClientGameTestContext context) {

@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -184,9 +185,14 @@ public final class CrowdTest implements FabricClientGameTest {
 		}
 	}
 
+	/**
+	 * Four kinds, because ImmediatelyFast draws the icons in its own way from three on. The first slot stays empty, so that nothing in
+	 * the player's hand can pass for an icon.
+	 */
 	private static void fillHotbar(Minecraft mc) {
-		for (int i = 0; i < 9; i++) {
-			ItemStack stack = new ItemStack(i % 2 == 0 ? Items.DIAMOND_SWORD : Items.DIAMOND_CHESTPLATE);
+		Item[] kinds = {Items.DIAMOND_SWORD, Items.DIAMOND_CHESTPLATE, Items.BOW, Items.GOLDEN_APPLE};
+		for (int i = 1; i < 9; i++) {
+			ItemStack stack = new ItemStack(kinds[i % 4]);
 			stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 			mc.player.getInventory().setItem(i, stack);
 		}

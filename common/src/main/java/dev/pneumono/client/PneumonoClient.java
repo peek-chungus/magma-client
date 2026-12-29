@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.KeptClasses;
 import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
@@ -14,6 +15,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -55,6 +57,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.closed());
 		Game.wrapSidebar(Modules.SIDEBAR_AND_CHAT::drawSidebar);
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
+		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.joinedServer());
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Modules.FOOD.describe(stack, lines));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {

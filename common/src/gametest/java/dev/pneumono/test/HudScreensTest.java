@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
 
 /** The HUD screens right after the game starts. Must run first: opening a world hides the crash this looks for. */
 public final class HudScreensTest implements FabricClientGameTest {
@@ -37,7 +39,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			int w = Game.screen().width;
 			int h = Game.screen().height;
-			fps.position.moveTo(w / 2 + 20, h / 2 + 16, w, h, fps.width(), fps.height(), 0);
+			fps.position.moveTo(w / 2 + 20, h / 2 + 16, w, h, fps.fullWidth(), fps.fullHeight(), 0, 0);
 		});
 		context.waitTicks(3);
 		context.takeScreenshot("hud-editor-box-on-button");
@@ -64,6 +66,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 		context.setScreen(() -> new HudPresetScreen(null));
 		context.waitTicks(3);
 		context.takeScreenshot("hud-presets-after-reopening");
+		typingAfterSave(context);
 		typingSurvivesResize(context);
 		context.clickScreenButton("Undo");
 		if (!HudPreset.of(Modules.HUD).equals(mine)) throw new AssertionError("undo did not bring back the player's own HUD");
@@ -81,12 +84,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 			HudPreset old = new HudPreset(HudPreset.defaults(Modules.HUD, "fps").boxes().stream().filter(b -> !b.id().equals("food")).toList());
 			Files.writeString(file, "{\"Old one\": \"" + old.code() + "\"}");
 			context.setScreen(() -> new HudPresetScreen(null));
-			double[] row = context.computeOnClient(mc -> {
-				double unit = mc.getWindow().getGuiScale() * Game.uiScale();
-				return new double[] {(Math.max(8, Game.screen().width / 2.0 - 200) + 20) * unit, (32 + 15 * (1 + HudPresetScreen.builtIn().size()) + 5) * unit};
-			});
-			context.getInput().setCursorPos(row[0], row[1]);
-			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			clickRow(context, 1 + HudPresetScreen.builtIn().size());
 			context.waitTicks(3);
 			context.takeScreenshot("hud-presets-old-one");
 			context.clickScreenButton("Use this");
@@ -100,6 +98,51 @@ public final class HudScreensTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	private static void clickRow(ClientGameTestContext context, int row) {
+		double[] at = context.computeOnClient(mc -> {
+			double unit = mc.getWindow().getGuiScale() * Game.uiScale();
+			return new double[] {(Math.max(8, Game.screen().width / 2.0 - 200) + 20) * unit, (32 + 15 * row + 5) * unit};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	/** A click on Save without a name asks for one. What the player types then has to arrive, and Enter saves it. */
+	private static void typingAfterSave(ClientGameTestContext context) {
+		double[] save = context.computeOnClient(mc -> {
+			double unit = mc.getWindow().getGuiScale() * Game.uiScale();
+			Button button = Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("Save")).map(Button.class::cast).findFirst().orElseThrow();
+			return new double[] {(button.getX() + 5) * unit, (button.getY() + 5) * unit};
+		});
+		context.getInput().setCursorPos(save[0], save[1]);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTick();
+		context.takeScreenshot("hud-presets-no-name");
+		context.getInput().typeChars("mine");
+		context.waitTick();
+		String typed = context.computeOnClient(mc -> name().getValue());
+		if (!typed.equals("mine")) throw new AssertionError("after a click on Save, typing \"mine\" gave \"" + typed + "\"");
+		says(context, null);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		says(context, "Saved mine");
+		clickRow(context, 1);
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		says(context, "Press Save again to replace it");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		says(context, "Saved mine");
+		for (int i = 0; i < 2; i++) context.clickScreenButton("Delete");
+		says(context, "Deleted mine");
+		context.runOnClient(mc -> name().setValue(""));
+	}
+
+	/** The message in the corner, or null for none. */
+	private static void says(ClientGameTestContext context, String expected) {
+		context.waitTick();
+		List<String> known = List.of("Type a name first", "Saved mine", "Press Save again to replace it", "Press Delete again to delete it", "Deleted mine");
+		String shown = context.computeOnClient(mc -> Drawn.onScreen().stream().map(Drawn.Text::text).filter(known::contains).findFirst().orElse(null));
+		if (!Objects.equals(shown, expected)) throw new AssertionError("the presets say " + shown + " instead of " + expected);
 	}
 
 	private static void typingSurvivesResize(ClientGameTestContext context) {

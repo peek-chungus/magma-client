@@ -38,7 +38,7 @@ class RandomTest {
 		box.size.setFraction(random.nextDouble());
 		box.smooth.setFraction(random.nextDouble());
 		box.choice.cycle(random.nextInt(3));
-		box.position.moveTo(random.nextInt(2000), random.nextInt(2000), 1000, 600, random.nextInt(300), random.nextInt(300), random.nextInt(8));
+		box.position.moveTo(random.nextInt(2000), random.nextInt(2000), 1000, 600, random.nextInt(300), random.nextInt(300), random.nextInt(8), random.nextInt(8));
 	}
 
 	private static String show(List<Box> boxes) {
@@ -80,7 +80,7 @@ class RandomTest {
 			assertDoesNotThrow(() -> config.load(b), text::toString);
 			for (Box box : b) {
 				assertTrue(box.size.get() >= 0 && box.size.get() <= 10 && box.scale.get() >= 0.5 && box.scale.get() <= 3, text::toString);
-				int x = box.position.x(1000, 100);
+				int x = box.position.x(1000, 100, 100);
 				assertTrue(x >= 0 && x <= 900, text::toString);
 			}
 			assertDoesNotThrow(() -> config.save(b), text::toString);
@@ -106,16 +106,20 @@ class RandomTest {
 			int size = 1 + random.nextInt(400), screen = size + 50 + random.nextInt(2000), snap = random.nextInt(8);
 			int want = random.nextInt(-500, 2500);
 			HudPosition p = new HudPosition(Anchor.START, Anchor.START, 0, 0);
-			p.moveTo(want, want, screen, screen, size, size, snap);
-			int got = p.x(screen, size), possible = Math.clamp(want, 0, Math.max(0, screen - size));
+			p.moveTo(want, want, screen, screen, size, size, snap, snap);
+			int got = p.x(screen, size, size), possible = Math.clamp(want, 0, Math.max(0, screen - size));
 			String what = "screen " + screen + ", box " + size + ", dropped at " + want + ", is at " + got;
 			assertTrue(Math.abs(got - possible) <= Math.max(HudPosition.MARGIN, snap), what);
-			p.moveTo(got, got, screen, screen, size, size, snap);
-			assertEquals(got, p.x(screen, size), "moved again without dragging: " + what);
+			p.moveTo(got, got, screen, screen, size, size, snap, snap);
+			assertEquals(got, p.x(screen, size, size), "moved again without dragging: " + what);
+			// With less to show it is somewhere in that space, and one edge or the middle stays.
+			int now = random.nextInt(size + 1), at = p.x(screen, now, size);
+			assertTrue(at == got || at + now == got + size || Math.abs(at + now / 2.0 - screen / 2.0) <= 0.5, "now " + now + " wide and at " + at + ": " + what);
+			assertTrue(p.y(screen, now, size) == got || p.y(screen, now, size) + now == got + size, "now " + now + " high: " + what);
 			// Another window size and back.
-			int other = p.x(100 + random.nextInt(3000), size);
+			int other = p.x(100 + random.nextInt(3000), size, size);
 			assertTrue(other >= 0, what);
-			assertEquals(got, p.x(screen, size), what);
+			assertEquals(got, p.x(screen, size, size), what);
 		}
 	}
 
