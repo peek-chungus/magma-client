@@ -9,8 +9,9 @@ import java.util.stream.Stream;
 
 /**
  * Mods that are loaded only in the starts that ask for them, so they cost nothing in all others. They wait in their own folder
- * instead of "mods". Our install packs start the game with -Dfabric.addMods=@config/pneumono-shader-mod.txt, and Fabric Loader
- * then loads every folder named in that file. A missing file means nothing extra is loaded.
+ * instead of "mods". Our install packs start the game with -Dfabric.addMods=@.pneumono/shader-mod.txt, and Fabric Loader
+ * then loads every folder named in that file. A missing file means nothing extra is loaded. It is not in "config", because players
+ * share that folder with each other, and what a start loads is up to the player of this game alone.
  * <p>
  * A pack can have a second folder, for mods that make room for the others. In the 1.21.11 pack that is VulkanMod, because Iris only
  * runs shader packs next to Sodium, and only one of the two can draw the game. Then the file always names one of the folders.
@@ -19,7 +20,7 @@ public final class OnDemandMod {
 	/** All three are seen from the game folder, which is where launchers start the game. Updater.java and build_pack.py have the same names. */
 	public static final String FOLDER = "shader-mod";
 	public static final String OTHERWISE = "no-shader-mod";
-	public static final String LIST = "config/pneumono-shader-mod.txt";
+	public static final String LIST = ".pneumono/shader-mod.txt";
 
 	private final Path folder;
 	private final Path otherwise;

@@ -74,7 +74,7 @@ class UpdaterTest {
 	}
 
 	@Test void modsForStartsWithoutShaders() throws IOException {
-		Path list = game.resolve("config/pneumono-shader-mod.txt");
+		Path list = game.resolve(".pneumono/shader-mod.txt");
 		Updater.chooseMods(game);
 		assertFalse(Files.exists(list), "this pack has none");
 		Files.createDirectory(game.resolve("no-shader-mod"));

@@ -1,5 +1,6 @@
 # Builds the files people install. On a pull request it only checks that they build.
 # To publish: Actions > release > Run workflow, on main. The version comes from gradle.properties.
+# The actions are named by commit, so they only change when someone changes them here.
 name: release
 on:
   workflow_dispatch:
@@ -14,8 +15,10 @@ jobs:
     outputs:
       version: ${{ steps.pack.outputs.version }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           java-version: '25'
           distribution: 'microsoft'
@@ -27,7 +30,7 @@ jobs:
           python3 pack/build_pack.py build --version "$version" \
             --jar "26.4.1=mc26/build/libs/pneumono-$version+mc26.4.1.jar" \
             --jar "1.21.11=mc1.21.11/build/libs/pneumono-$version+mc1.21.11.jar"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pack
           path: pack/build/
@@ -38,16 +41,22 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.package.outputs.version }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pack
           path: /tmp/pack
+      # Writes down, signed by GitHub, that these files were made here and from which commit. README.md says how to check it.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: /tmp/pack/release/*
       # Fails if this version is already out, so a published file never changes.
       - run: gh release create "v$VERSION" /tmp/pack/release/* --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
       # Installed copies read the "pack" branch. This goes last, once the new files can be downloaded.

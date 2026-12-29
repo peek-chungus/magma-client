@@ -35,7 +35,7 @@ public final class Updater {
 	/** Java's class archive and the files next to it, see ClassArchive in the client. */
 	private static final String ARCHIVE = ".pneumono/classes.jsa", IN_USE = ".pneumono/classes.in-use", FAILED = ".pneumono/classes.failed";
 	/** Which mods Fabric Loader loads besides those in "mods", and the ones for starts without shaders, see OnDemandMod in the client. */
-	private static final String MORE_MODS = "config/pneumono-shader-mod.txt", WITHOUT_SHADERS = "no-shader-mod";
+	private static final String MORE_MODS = ".pneumono/shader-mod.txt", WITHOUT_SHADERS = "no-shader-mod";
 	/** Prism adds this to the name of a mod that the player switches off. */
 	private static final String OFF = ".disabled";
 	/** In the folder of the instance, Prism keeps the version of Fabric Loader there. */
