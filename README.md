@@ -50,7 +50,8 @@ You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlau
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
 
-It updates itself every time you click Launch. Your worlds, settings and any mods you add are left alone.
+It updates itself: while you play, it looks for a new version, and the next click on Launch installs it. Your worlds, settings and any mods
+you add are left alone.
 
 For shaders, press Right Shift in the game, click **Shaders** on the Game tab and restart the game. From then on the tile switches
 them right away. If they are off when you close the game, the next start leaves them out completely. With Iris, a right click on the

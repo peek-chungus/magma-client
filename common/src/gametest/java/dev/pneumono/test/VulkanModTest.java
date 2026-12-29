@@ -426,10 +426,32 @@ public final class VulkanModTest implements FabricClientGameTest {
 			if (different > 0.002) throw new AssertionError("clouds from the background look different in picture " + i + ": " + different);
 		}
 		if (roomForCorners() != room) throw new AssertionError("VulkanMod had to make more room for these clouds, which stops the picture");
+		cloudDistance(context, world, kept.get(kept.size() - 1));
 		world.getServer().runCommand("tick unfreeze");
 		context.runOnClient(mc -> mc.options.cloudStatus().set(clouds));
 		context.getInput().pressKey(InputConstants.KEY_F1);
 		for (Module m : Modules.ALL) m.enabled.reset();
+	}
+
+	/**
+	 * VulkanMod looks at the cloud distance in its settings when it makes new clouds, which is when the wind has moved by one of them.
+	 * We keep the old ones for five, and that is more than a minute. The player must not have to wait that long to see what they chose.
+	 */
+	private static void cloudDistance(ClientGameTestContext context, TestSingleplayerContext world, BufferedImage far) {
+		int distance = context.computeOnClient(mc -> mc.options.cloudRange().get());
+		context.runOnClient(mc -> mc.options.cloudRange().set(4));
+		// There and back, for new clouds that are only made for the place around the player.
+		for (int x : new int[] {0, 2000}) {
+			world.getServer().runCommand("tp @a " + x + " 230 60 30 30");
+			context.waitTicks(10);
+			Chunks.waitFor(world);
+			context.waitTicks(20);
+		}
+		double near = differentPixels(far, read(context.takeScreenshot("vulkan-clouds-near")));
+		context.runOnClient(mc -> mc.options.cloudRange().set(distance));
+		context.waitTicks(20);
+		double different = differentPixels(far, read(context.takeScreenshot("vulkan-clouds-far-again")));
+		if (near < 0.05 || different > 0.002) throw new AssertionError("a new cloud distance is not used: " + near + " of the picture is different with a small one, " + different + " after going back");
 	}
 
 	private static Object roomForCorners() {

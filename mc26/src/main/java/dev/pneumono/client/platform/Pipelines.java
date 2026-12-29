@@ -28,6 +28,9 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * A pipeline is everything the graphics card needs to know for one way of drawing. The game makes most of its own on other
@@ -56,6 +59,9 @@ public final class Pipelines {
 	/** What the effect needs that is being loaded, or null. */
 	private static List<PipelineCache.Key> needed;
 	private static int madeWhileDrawing;
+	/** Many threads can make pipelines at the same time, but none may while the game lets go of the graphics card. */
+	private static final ReadWriteLock USING_CARD = new ReentrantReadWriteLock();
+	private static boolean closed;
 
 	private Pipelines() {}
 
@@ -78,6 +84,30 @@ public final class Pipelines {
 	/** The game is about to free these, with the shaders they are made from. */
 	public static void free(PipelineCache old) {
 		if (((PipelineCacheAccessor) old).pneumono$shaders() == shaders) forget();
+	}
+
+	/**
+	 * The graphics card is about to be let go. A game that closes while it loads has threads that still make pipelines, both its own
+	 * and ours. Java crashed when one of them was in the middle of that.
+	 */
+	public static void stop() {
+		if (PneumonoClient.BASELINE) return;
+		forget();
+		USING_CARD.writeLock().lock();
+		closed = true;
+		USING_CARD.writeLock().unlock();
+	}
+
+	/** For the threads on which the game makes its own pipelines. */
+	public static Executor untilClosed(Executor threads) {
+		return PneumonoClient.BASELINE ? threads : pipeline -> threads.execute(() -> {
+			USING_CARD.readLock().lock();
+			try {
+				if (!closed) pipeline.run();
+			} finally {
+				USING_CARD.readLock().unlock();
+			}
+		});
 	}
 
 	private static void forget() {

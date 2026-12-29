@@ -21,9 +21,11 @@ public final class HudLayout {
 	private static final int CHAT = 40;
 	/** The hotbar and what is beside it. */
 	private static final int GAME_PARTS = 2;
-	/** What others draw: another mod's map, and the server's sidebar. */
-	public static final int MINIMAP = 0, SIDEBAR = 1;
-	private static final int OTHERS = 2;
+	/** What others draw, with the most important first: another mod's map, the server's sidebar and the game's subtitles. */
+	public static final int MINIMAP = 0, SIDEBAR = 1, SUBTITLES = 2;
+	private static final int OTHERS = 3;
+	/** Both are always the first in the list of what has its place. */
+	private static final int PARTS = GAME_PARTS + OTHERS;
 	/** How far a box may climb over its neighbors before it counts as being somewhere else. */
 	private static final int CLIMB = 40;
 	/** Up to here, a box that is being dragged lines up with another one. */
@@ -102,13 +104,13 @@ public final class HudLayout {
 	/** Left, top, right and bottom of everything that has its place: parts of the game, what others draw, then moved boxes, then the rest. */
 	private final int[][] taken;
 	private int count;
-	/** Where the parts of the game and what others draw end in that list. */
-	private int parts;
 	private final int[][] others = new int[OTHERS][4];
 	/** Where the moved boxes end in that list. */
 	private int moved;
 	private boolean aroundMoved;
-	private boolean aroundOthers;
+	/** How many of the others the boxes go around in this try, and how many the box that is being placed goes around. */
+	private int kept;
+	private int around;
 	private boolean noRoom;
 	private int screenWidth;
 	private int screenHeight;
@@ -125,7 +127,7 @@ public final class HudLayout {
 	public HudLayout(int boxes) {
 		this.boxes = new Box[boxes];
 		for (int i = 0; i < boxes; i++) this.boxes[i] = new Box();
-		taken = new int[boxes + GAME_PARTS + OTHERS][4];
+		taken = new int[boxes + PARTS][4];
 	}
 
 	public Box box(int index) {
@@ -137,7 +139,8 @@ public final class HudLayout {
 	 * Nothing is kept free without a width. The unit of the place is given in HUD units.
 	 */
 	public void keepFree(int what, float unit, int left, int top, int right, int bottom) {
-		set(others[what], (int) Math.floor(left * unit), (int) Math.floor(top * unit), (int) Math.ceil(right * unit), (int) Math.ceil(bottom * unit));
+		if (left < right) set(others[what], (int) Math.floor(left * unit), (int) Math.floor(top * unit), (int) Math.ceil(right * unit), (int) Math.ceil(bottom * unit));
+		else set(others[what], 0, 0, 0, 0);
 	}
 
 	/**
@@ -157,17 +160,17 @@ public final class HudLayout {
 		chat = screenHeight - Math.round(CHAT * gameUnit);
 		take(middle - hotbar, screenHeight - Math.round(BARS_HEIGHT * gameUnit), middle + hotbar, screenHeight);
 		take(hotbarLeft, screenHeight - Math.round(SIDES_HEIGHT * gameUnit), hotbarRight, screenHeight);
-		// Boxes over each other would be worse than one over the sidebar.
-		if (!settle(true)) settle(false);
+		for (int[] o : others) take(o[0], o[1], o[2], o[3]);
+		// Boxes over each other would be worse than one over the subtitles, or even over the sidebar.
+		if (!settle(OTHERS) && !settle(SUBTITLES)) settle(0);
 	}
 
-	/** False if a box found no room at all. It is where it starts out then, whatever is there. */
-	private boolean settle(boolean keepFree) {
-		count = GAME_PARTS;
+	/** Goes around the first few of what others draw. False if a box found no room at all. It is where it starts out then, whatever is there. */
+	private boolean settle(int most) {
+		kept = most;
+		count = PARTS;
 		columnEnd = MARGIN - GAP;
 		noRoom = false;
-		if (keepFree) for (int[] o : others) if (o[0] < o[2]) take(o[0], o[1], o[2], o[3]);
-		parts = count;
 
 		for (Box b : boxes) {
 			b.placed = !b.on || !b.position.isDefault();
@@ -188,7 +191,7 @@ public final class HudLayout {
 	private void settle(Anchor h, Anchor v) {
 		for (Box b; (b = next(h, v)) != null; ) {
 			// A box covers what others draw only where there is no other way, and one that the player moved only after that.
-			if (settle(b, true, true) || settle(b, true, false) || settle(b, false, false)) continue;
+			if (settle(b, true, kept) || settle(b, true, Math.min(kept, SUBTITLES)) || settle(b, true, 0) || settle(b, false, 0)) continue;
 			noRoom = true;
 			asSet(b);
 		}
@@ -204,9 +207,9 @@ public final class HudLayout {
 	}
 
 	/** First where the box starts out, which is below the chat on the left. Then under the boxes on the left, then on the right. */
-	private boolean settle(Box b, boolean aroundMoved, boolean aroundOthers) {
+	private boolean settle(Box b, boolean aroundMoved, int around) {
 		this.aroundMoved = aroundMoved;
-		this.aroundOthers = aroundOthers;
+		this.around = around;
 		int lowest = screenHeight - MARGIN - b.down.full;
 		boolean home = b.position.v() == Anchor.END && switch (b.position.h()) {
 			case START -> find(b, MARGIN, lowest, true, chat, Anchor.START);
@@ -244,8 +247,8 @@ public final class HudLayout {
 
 	private int[] inTheWay(int left, int top, int right, int bottom) {
 		for (int i = 0; i < count; i++) {
-			boolean byPlayer = i >= parts && i < moved, byOthers = i >= GAME_PARTS && i < parts;
-			if (byPlayer && !aroundMoved || byOthers && !aroundOthers) continue;
+			boolean byPlayer = i >= PARTS && i < moved;
+			if (byPlayer && !aroundMoved || i >= GAME_PARTS + around && i < PARTS) continue;
 			int gap = byPlayer ? -TOUCH : GAP;
 			int[] t = taken[i];
 			if (left < t[2] + gap && t[0] < right + gap && top < t[3] + gap && t[1] < bottom + gap) return t;

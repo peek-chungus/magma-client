@@ -4,10 +4,13 @@ import dev.pneumono.client.Modules;
 import dev.pneumono.client.early.EarlyServer;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.test.server.CreateWorldScreenAccess;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
@@ -36,7 +39,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Small things that have to be as usual when the player presses Create and the early world becomes the real one. */
+/** Small things that have to be as usual when the player presses Create and the early world becomes the real one, or closes the game instead. */
 public final class EarlyTakeOverTest implements FabricClientGameTest {
 	private static final String PACK = "left-off";
 	/** In ticks. Making a world takes a while on a slow computer. */
@@ -47,6 +50,7 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 	/** The folder in which a crash would be reported while the game waits for the world. */
 	private Path crashFolder;
 	private boolean joined;
+	private volatile boolean closing;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -58,6 +62,16 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 			if (server != early || joined) return;
 			joined = true;
 			chestIsSafe(server);
+		});
+		MinecraftServer[] stopped = new MinecraftServer[1];
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> stopped[0] = server);
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			if (!closing) return;
+			MinecraftServer making = EarlyWorlds.server();
+			ClientLifecycleEvents.CLIENT_STOPPING.invoker().onClientStopping(minecraft);
+			// The game ends its other threads next, and a server that still needs one of them would keep the game from ever ending.
+			check(stopped[0] == making, "the game closes while a server is still running");
+			closing = false;
 		});
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
 		EarlyWorlds.allow(true);
@@ -80,6 +94,12 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 				check(joined, "the test missed the moment when the player joined");
 				switchOnPack(context, world);
 			}
+			EarlyWorlds.left(context);
+			context.runOnClient(minecraft -> CreateWorldScreen.openFresh(minecraft, () -> Game.setScreen(new TitleScreen())));
+			context.waitFor(minecraft -> EarlyWorlds.server() != null, TIMEOUT);
+			closing = true;
+			context.waitFor(minecraft -> !closing);
+			context.setScreen(TitleScreen::new);
 		} finally {
 			early = null;
 			EarlyWorlds.allow(false);
