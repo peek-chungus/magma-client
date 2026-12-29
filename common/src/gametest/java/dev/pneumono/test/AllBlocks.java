@@ -28,7 +28,7 @@ final class AllBlocks {
 			List<BlockState> states = kind.getStateDefinition().getPossibleStates();
 			for (int i = 0; i < Math.min(STATES, states.size()); i++) blocks.add(states.get(states.size() <= STATES ? i : random.nextInt(states.size())));
 		}
-		AllItems.faces = AllItems.left = AllItems.slow = 0;
+		AllItems.faces = AllItems.left = AllItems.slow = AllItems.onCard = 0;
 		long start = System.nanoTime();
 		for (BlockState block : blocks) {
 			PoseStack pose = AllItems.pose(random);
@@ -37,7 +37,8 @@ final class AllBlocks {
 			AllItems.compare(block + (frame ? " like an item frame" : ""), caught -> Parts.block(mc, block, frame, pose, light, overlay, caught));
 		}
 		Modules.FAST_DRAWING.enabled.reset();
-		PneumonoClient.LOGGER.info("All blocks: {} of them have {} faces, {} left out, {} drawn in the slow way with the feature, in {} ms", blocks.size(), AllItems.faces, AllItems.left, AllItems.slow, (System.nanoTime() - start) / 1_000_000);
+		PneumonoClient.LOGGER.info("All blocks: {} of them have {} faces, {} left out, {} drawn in the slow way with the feature, {} for the graphics card, in {} ms", blocks.size(), AllItems.faces, AllItems.left, AllItems.slow, AllItems.onCard, (System.nanoTime() - start) / 1_000_000);
 		if (!BackFaces.SHADERS && (AllItems.left < AllItems.faces / 4 || AllItems.slow > blocks.size() / 10)) throw new AssertionError("hardly any block is drawn in the new way");
+		if (Kernel.possible() && AllItems.onCard < (AllItems.faces - AllItems.left) * 9 / 10) throw new AssertionError("hardly any block is left to the graphics card");
 	}
 }

@@ -109,6 +109,7 @@ public final class DrawingTest implements FabricClientGameTest {
 		PneumonoClient.LOGGER.info("Faster drawing, {}: {} faces left out", name, skipped);
 		if (!Pictures.match(on, off)) throw new AssertionError(name + " looks different with the feature");
 		if (skipped == 0 && !BackFaces.SHADERS) throw new AssertionError("no faces were left out in " + name);
+		OnCard.compare(context, on, "drawing-" + name);
 	}
 
 	/** Things that the game makes for one moment, which keeps Java busy with cleaning up, and work that is done more than once. */

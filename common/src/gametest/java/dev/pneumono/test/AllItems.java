@@ -2,6 +2,7 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.pneumono.client.BackFaces;
+import dev.pneumono.client.CardCorners;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
@@ -28,14 +29,14 @@ import java.util.function.Consumer;
 final class AllItems {
 	private static final int FACE = 4 * Corners.WHOLE;
 	/** Counted by {@link #compare}. */
-	static int faces, left, slow;
+	static int faces, left, slow, onCard;
 
 	private AllItems() {}
 
 	static void check(Minecraft mc) {
 		Random random = new Random(7);
 		ItemStackRenderState item = new ItemStackRenderState();
-		faces = left = slow = 0;
+		faces = left = slow = onCard = 0;
 		long start = System.nanoTime();
 		for (Item kind : BuiltInRegistries.ITEM) {
 			ItemStack stack = new ItemStack(kind);
@@ -49,16 +50,27 @@ final class AllItems {
 			}
 		}
 		Modules.FAST_DRAWING.enabled.reset();
-		PneumonoClient.LOGGER.info("All items: {} faces, {} left out, {} drawn by the game with the feature, in {} ms", faces, left, slow, (System.nanoTime() - start) / 1_000_000);
+		PneumonoClient.LOGGER.info("All items: {} faces, {} left out, {} drawn by the game with the feature, {} for the graphics card, in {} ms", faces, left, slow, onCard, (System.nanoTime() - start) / 1_000_000);
 		if (!BackFaces.SHADERS && (left < faces / 4 || slow > faces / 10)) throw new AssertionError("hardly any item is drawn in the new way");
+		if (Kernel.possible() && onCard < (faces - left) * 9 / 10) throw new AssertionError("hardly any item is left to the graphics card");
 	}
 
-	/** Draws something in the normal way, in ours, and in ours in the world, where some faces are left out. */
+	/**
+	 * Draws something in the normal way, in ours, in ours in the world, where some faces are left out, and as we leave it to the graphics
+	 * card. In place of the card, this has the client write the corners in the same way as the card would.
+	 */
 	static void compare(String name, Consumer<Caught> thing) {
-		Map<RenderType, byte[]> normal = draw(thing, false, false);
+		Map<RenderType, byte[]> normal = draw(thing, false, false, false);
 		int before = Work.faces + Work.blocks;
-		Map<RenderType, byte[]> all = draw(thing, true, false), seen = draw(thing, true, true);
+		Map<RenderType, byte[]> all = draw(thing, true, false, false), seen = draw(thing, true, true, false);
 		slow += Work.faces + Work.blocks - before;
+		Map<RenderType, byte[]> card = draw(thing, true, true, true);
+		for (int i = 0; i < CardCorners.meshes(); i++) if (CardCorners.mesh(i).size() == Corners.WHOLE) onCard += CardCorners.mesh(i).faces();
+		CardCorners.newFrame(false);
+		if (!card.keySet().equals(seen.keySet())) throw new AssertionError(name + " is drawn as " + card.keySet() + " by the graphics card, not " + seen.keySet());
+		card.forEach((type, corners) -> {
+			if (!Arrays.equals(corners, seen.get(type))) throw new AssertionError(name + " has other corners from the graphics card");
+		});
 		if (!normal.keySet().equals(all.keySet())) throw new AssertionError(name + " is drawn as " + all.keySet() + ", not " + normal.keySet());
 		for (RenderType type : normal.keySet()) {
 			byte[] whole = all.get(type), some = seen.getOrDefault(type, new byte[0]);
@@ -98,7 +110,8 @@ final class AllItems {
 		return a.minX == b.minX && a.minY == b.minY && a.minZ == b.minZ && a.maxX == b.maxX && a.maxY == b.maxY && a.maxZ == b.maxZ;
 	}
 
-	private static Map<RenderType, byte[]> draw(Consumer<Caught> thing, boolean fast, boolean inWorld) {
+	private static Map<RenderType, byte[]> draw(Consumer<Caught> thing, boolean fast, boolean inWorld, boolean onCard) {
+		CardCorners.newFrame(onCard);
 		Modules.FAST_DRAWING.enabled.set(fast);
 		BackFaces.inWorld = inWorld;
 		try (Caught caught = new Caught()) {

@@ -90,6 +90,7 @@ public final class MobsTest implements FabricClientGameTest {
 		PneumonoClient.LOGGER.info("Mobs, {}: {} sides left out", name, skipped);
 		if (Boxes.skipped() >= 0 && skipped == 0) throw new AssertionError("no sides of mobs were left out");
 		if (!Pictures.match(on, off)) throw new AssertionError(name + " looks different with the feature");
+		OnCard.compare(context, on, "mobs-" + name);
 		return on;
 	}
 

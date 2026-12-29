@@ -176,6 +176,7 @@ public final class SkinsTest implements FabricClientGameTest {
 		PneumonoClient.LOGGER.info("Skins, {}: {} drawn from the big picture in every frame, expected {}, {} pixels are different", name, count, atLeast, Pictures.differences(on, off));
 		if (!match(on, off)) throw new AssertionError(name + " looks different with the feature");
 		if (count < atLeast && !BackFaces.SHADERS) throw new AssertionError("only " + count + " players and heads are drawn from the big picture, not " + atLeast);
+		OnCard.compare(context, on, "skins-" + name);
 	}
 
 	/**

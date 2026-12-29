@@ -25,6 +25,14 @@ public final class Corners {
 
 		/** Says that you can't see through that many of the corners. Only 1.21.11 needs to know. */
 		default void pneumono$solid(int corners) {}
+
+		/**
+		 * Where to add that many faces if the graphics card can work out their corners, otherwise null. They still need
+		 * {@link #pneumono$room}, but nothing has to be written there.
+		 */
+		default CardCorners.Mesh pneumono$mesh(int faces) {
+			return null;
+		}
 	}
 
 	private static final Vector3f COLUMN = new Vector3f();
