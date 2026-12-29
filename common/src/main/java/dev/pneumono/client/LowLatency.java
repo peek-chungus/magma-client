@@ -1,6 +1,5 @@
 package dev.pneumono.client;
 
-import dev.pneumono.client.platform.FrameQueue;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.NewestMouse;
 import dev.pneumono.core.Module;
@@ -8,12 +7,12 @@ import net.minecraft.client.Minecraft;
 
 /**
  * Turns the camera with the newest mouse movement. Minecraft reads the mouse, then may wait for the graphics card or run a
- * tick, and only then draws. This reads it once more after that wait, see {@link NewestMouse}. Keys and clicks come when they always do.
+ * tick, and only then draws. This reads it once more after that, see {@link NewestMouse}, and as late as the screen allows, see
+ * {@link InputDelay}. Keys and clicks come when they always do.
  */
 public final class LowLatency extends Module {
 	LowLatency() {
-		super("low_latency", "Less input delay", "Reads the mouse right before drawing" + (FrameQueue.BY_DEFAULT ? " and keeps fewer finished frames waiting" : ""), Category.PERFORMANCE, true);
-		if (FrameQueue.AVAILABLE) add(FrameQueue.SETTING);
+		super("low_latency", "Less input delay", "Reads the mouse right before drawing" + (Game.SHORTENS_LINE ? " and keeps fewer finished frames waiting" : ""), Category.PERFORMANCE, true);
 	}
 
 	/** Only while playing: a menu may close or open another one when it gets input, and that is not safe halfway a frame. */

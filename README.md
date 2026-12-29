@@ -16,10 +16,14 @@ claims here until they have been measured against normal Minecraft.
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
 - Motion blur that lasts equally long at any FPS, a live fog editor, and six capes that only you can see
-- Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
-- Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
+- Less input delay: the mouse is read again right before each frame is drawn. With VSync, finished pictures normally wait in line for the
+  monitor. Here the game waits first, and reads the mouse and draws just before the monitor needs the next picture. That works on 26.4.1, and
+  on 1.21.11 with VulkanMod, if the graphics card can tell when a picture is shown. On 1.21.11 without VulkanMod the line is shorter
+- Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond. A new installation starts without
+  Minecraft's limit of 120 FPS, because VSync already keeps to the speed of your monitor
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
-  On 1.21.11 with Vulkan it also makes clouds and drawing settings in the background, and updates chunks a few per frame
+  On 1.21.11 with Vulkan it also makes clouds and drawing settings in the background, and updates chunks a few per frame. On
+  computers with few cores the picture goes before the threads that make new land
 - Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
   Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
   They cost nothing until you turn them on, because the game only loads them after that

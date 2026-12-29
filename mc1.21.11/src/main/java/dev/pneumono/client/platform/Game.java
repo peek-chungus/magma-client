@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.impl.client.rendering.hud.HudElementRegistryImpl;
 import net.fabricmc.fabric.impl.client.rendering.hud.HudLayer;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Monitor;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.core.UiScale;
@@ -21,6 +22,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWVidMode;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -30,6 +33,8 @@ import java.util.function.Consumer;
 
 /** Game calls that are named differently between Minecraft versions. */
 public final class Game {
+	/** Whether the client keeps finished frames from standing in line. */
+	public static final boolean SHORTENS_LINE = true;
 	/** Whether the client itself waits between frames for the FPS limit. */
 	public static final boolean SPACES_FRAMES = true;
 	/** The class that works out the HUD. */
@@ -78,6 +83,13 @@ public final class Game {
 	public static float uiScale() {
 		Window window = Minecraft.getInstance().getWindow();
 		return UiScale.of(window.getGuiScale(), window.getWidth(), window.getHeight());
+	}
+
+	/** How many pictures per second the monitor with the window shows. Zero if it doesn't tell. */
+	public static float refreshRate() {
+		Monitor monitor = Minecraft.getInstance().getWindow().findBestMonitor();
+		GLFWVidMode mode = monitor == null ? null : GLFW.glfwGetVideoMode(monitor.getMonitor());
+		return mode == null ? 0 : mode.refreshRate();
 	}
 
 	/** Adds a widget to a screen that isn't the client's. */

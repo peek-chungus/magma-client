@@ -4,6 +4,7 @@ import dev.pneumono.client.mixin.CreativeModeTabAccess;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.FrameBudget;
+import dev.pneumono.core.HelperThreads;
 import dev.pneumono.core.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
@@ -42,6 +43,9 @@ public final class FewerFreezes extends Module {
 	}
 
 	void tick(Minecraft minecraft) {
+		// This is the thread that draws the picture. Behind a loading screen it only matters how fast the others are.
+		if (spreads() && !Game.loading()) HelperThreads.OF_THE_GAME.comeAfter(Thread.currentThread().getPriority());
+		else HelperThreads.OF_THE_GAME.release();
 		Pipelines.tick();
 		if (!on()) return;
 		// Waits for the title screen, so that the game does not start any later because of this

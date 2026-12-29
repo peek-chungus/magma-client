@@ -389,6 +389,20 @@ class CoreTest {
 		assertEquals(5_000_000_000L, p.begin(5_000_000_000L, 100), "a long hitch must not cause a burst of frames");
 	}
 
+	/** Frames that wait for the screen often are a little late, and must not cost FPS. */
+	@Test void framePacerMakesUpForALateFrame() {
+		var p = new FramePacer();
+		p.begin(1_000, 100);
+		p.end();
+		assertEquals(18_000_000, p.begin(18_000_000, 100));
+		p.end();
+		assertEquals(20_001_000, p.begin(19_000_000, 100), "8 ms late, so the next one comes 8 ms sooner");
+		p.end();
+		assertEquals(41_000_000, p.begin(41_000_000, 100));
+		p.end();
+		assertEquals(51_000_000, p.begin(42_000_000, 100), "more than a whole frame late");
+	}
+
 	@Test void framePacerLearnsHowLateSleepIs() {
 		var p = new FramePacer();
 		p.begin(1, 100);

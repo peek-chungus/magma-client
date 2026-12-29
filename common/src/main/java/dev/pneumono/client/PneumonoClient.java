@@ -21,6 +21,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.resources.Identifier;
@@ -28,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.Files;
 
 public final class PneumonoClient implements ClientModInitializer {
 	public static final String NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis Client";
@@ -83,12 +86,20 @@ public final class PneumonoClient implements ClientModInitializer {
 			}
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
+		if (!BASELINE && !Files.exists(FabricLoader.getInstance().getGameDir().resolve("options.txt"))) ClientLifecycleEvents.CLIENT_STARTED.register(PneumonoClient::firstStart);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop(minecraft);
 			Modules.SHADERS.gameStops();
 			save();
 			KeptClasses.stopping();
 		});
+	}
+
+	/** A new player gets VSync and a limit of 120 FPS from the game, and that limit holds back a faster monitor. With VSync the monitor is the limit. */
+	private static void firstStart(Minecraft minecraft) {
+		if (!minecraft.options.enableVsync().get()) return;
+		minecraft.options.framerateLimit().set(Options.UNLIMITED_FRAMERATE_CUTOFF);
+		minecraft.options.save();
 	}
 
 	private static String version(String mod) {
