@@ -13,6 +13,9 @@
    config and HUD editor pick it up by themselves.
 2. Turned off, a feature must leave the game exactly as it was. Every mixin checks `on()` first. Baseline mode depends on this.
    `LeftoverTest` checks it for every feature in one scene. If yours needs something there to show, add that to the scene.
+   Repairs are not features. Where VulkanMod, Sodium or another mod shows something wrong that normal Minecraft shows right, the
+   repair has no switch, because nobody wants the bug back. It only stays out in baseline mode (`PneumonoClient.BASELINE`). Its
+   comment says what was wrong.
 3. Prefer MixinExtras (`@ModifyReturnValue`, `@WrapOperation`, `@ModifyExpressionValue`) over `@Redirect` and
    `@ModifyConstant`, and never use `@Overwrite`, so other mods keep working. The game does not start when two mods redirect
    the same spot or change the same constant. Prefix injected methods with `pneumono$`.
