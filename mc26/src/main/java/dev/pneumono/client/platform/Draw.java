@@ -5,7 +5,9 @@ import dev.pneumono.core.UiScale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -40,8 +42,13 @@ public final class Draw {
 		return UiScale.units(graphics.guiHeight(), scale);
 	}
 
+	/** How wide a text is once it is drawn. Arabic letters join up then, and joined ones have another width. */
+	public static int width(Font font, String text) {
+		return LeftToRight.is(text) ? font.width(text) : font.width(Language.getInstance().getVisualOrder(FormattedText.of(text)));
+	}
+
 	public int textWidth(String text) {
-		return font.width(text);
+		return width(font, text);
 	}
 
 	public void text(String text, int x, int y, int color) {

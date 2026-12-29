@@ -2,7 +2,6 @@ package dev.pneumono.client.hud;
 
 import dev.pneumono.core.HudPosition.Anchor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 
@@ -30,16 +29,21 @@ public final class EffectsHud extends TextHud {
 			// Like in the inventory, the first level is not named.
 			String level = effect.getAmplifier() == 0 ? "" : " " + (effect.getAmplifier() + 1);
 			String time = MobEffectUtil.formatDuration(effect, 1, mc.level.tickRateManager().tickrate()).getString();
-			out.add(fit(mc.font, effect.getEffect().value().getDisplayName().getString(), level + "  " + time));
+			out.add(fit(effect.getEffect().value().getDisplayName().getString(), level + "  " + time));
 		}
 		// The game keeps them in no fixed order, so without this they swap places.
 		Collections.sort(out);
 		return out;
 	}
 
-	private String fit(Font font, String name, String rest) {
-		if (font.width(name + rest) + 6 <= limit) return name + rest;
-		return font.plainSubstrByWidth(name, limit - 6 - font.width("..." + rest)) + "..." + rest;
+	private String fit(String name, String rest) {
+		String line = name + rest;
+		int end = name.length();
+		while (end > 0 && width(line) > limit) {
+			end = name.offsetByCodePoints(end, -1);
+			line = name.substring(0, end) + "..." + rest;
+		}
+		return line;
 	}
 
 	/** Not the size right now: a fifth potion or a long name must not send the box to another corner. */
