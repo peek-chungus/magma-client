@@ -118,6 +118,10 @@
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"VulkanCommandEncoderAccessor",
+		"VulkanCommandEncoderMixin",
+		"VulkanGpuBufferMixin",
+		"VulkanGpuTextureMixin",
 		"WeightedVariantsAccessor",
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin"
