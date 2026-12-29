@@ -20,7 +20,7 @@ public final class StartTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
-		if (WorldLoadTest.requested()) return;
+		if (WorldLoadTest.special()) return;
 		if (Runtime.getRuntime().availableProcessors() > 2) {
 			context.waitFor(mc -> ClassesAhead.result() != null, 800);
 			String result = ClassesAhead.result();

@@ -12,6 +12,7 @@
 		"BlockStateCacheMixin",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
+		"CrashMixin",
 		"CreateWorldScreenMixin",
 		"CrosshairMixin",
 		"DeltaTrackerTimerMixin",
