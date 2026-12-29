@@ -16,6 +16,7 @@ on:
       - 'pack/**'
       - 'packet-test/**'
       - '.github/game-test-mods.txt'
+      - '.github/tested_before.py'
       - '.github/workflows/packet-test.yml'
   workflow_dispatch:
 permissions:
@@ -24,8 +25,30 @@ concurrency:
   group: packet-test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Main does not repeat what already passed as a pull request.
+  before:
+    name: look for earlier packet tests
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      done: ${{ steps.before.outputs.done }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/tested_before.py packet-test.yml 'packets 26.4.1' 'packets 1.21.11'
   packets:
     name: packets ${{ matrix.version }}
+    needs: before
+    if: ${{ !cancelled() && needs.before.outputs.done != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -39,10 +62,10 @@ jobs:
       PROJECT: ${{ matrix.project }}
       SETUP: ${{ matrix.setup }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           java-version: '25'
           distribution: 'microsoft'
