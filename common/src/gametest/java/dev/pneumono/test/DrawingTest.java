@@ -48,8 +48,8 @@ public final class DrawingTest implements FabricClientGameTest {
 			// Nobody holds anything here, so nothing should be made ready for it.
 			for (int i = 0; i < EMPTY_STANDS; i++) command(world, "summon armor_stand " + (i * 4 - 10) + " 100 1 {ShowArms:1b,NoGravity:1b,Rotation:[" + i * 30 + "f,0f]}");
 			command(world, "summon armor_stand 0 100 0 {ShowArms:1b,NoGravity:1b,equipment:{mainhand:{id:\"minecraft:diamond_axe\",count:1},offhand:{id:\"minecraft:chest\",count:1},head:{id:\"minecraft:lime_stained_glass\",count:1}}}");
-			// From the front, close by from below, from the side and from behind.
-			String[] eyes = {"0 102 -7 0 0", "-3 100 2.5 -20 -35", "-9 104 1 -65 10", "3 102 7 160 0"};
+			// From the front, close by from below, from the side and from behind. Never quite straight, or an edge can lie exactly on a row of pixels.
+			String[] eyes = {"0.1 102.1 -7 1 1", "-3 100 2.5 -20 -35", "-9 104 1 -65 10", "3 102 7 160 0"};
 			for (int i = 0; i < eyes.length; i++) {
 				command(world, "tp @a " + eyes[i]);
 				context.waitTicks(30);
@@ -64,6 +64,7 @@ public final class DrawingTest implements FabricClientGameTest {
 				context.runOnClient(mc -> mc.options.improvedTransparency().set(false));
 				context.waitTicks(20);
 			}
+			if (!BackFaces.SHADERS) packWithShaders(context);
 			mustShow(context, world, "items", "kill @e[type=item_display]");
 			mustShow(context, world, "pots", "fill -6 100 2 6 100 2 air");
 			changedWhileMoving(context, world);
@@ -83,22 +84,25 @@ public final class DrawingTest implements FabricClientGameTest {
 		BufferedImage off = shot(context, false, "drawing-" + name + "-off");
 		int before = BackFaces.skipped;
 		BufferedImage on = shot(context, true, "drawing-" + name + "-on");
-		int skipped = BackFaces.skipped - before, different = Pictures.differences(on, off);
-		PneumonoClient.LOGGER.info("Faster drawing, {}: {} faces left out, {} pixels different", name, skipped, different);
-		if (different > 0) throw new AssertionError(name + " looks different with the feature: " + different + " pixels");
+		int skipped = BackFaces.skipped - before;
+		PneumonoClient.LOGGER.info("Faster drawing, {}: {} faces left out", name, skipped);
+		if (!Pictures.match(on, off)) throw new AssertionError(name + " looks different with the feature");
 		if (skipped == 0 && !BackFaces.SHADERS) throw new AssertionError("no faces were left out in " + name);
 	}
 
-	/** Things that the game makes for one moment, which keeps Java busy with cleaning up. */
-	private record Made(int rooms, int copies, int rotations, int faces) {}
+	/** Things that the game makes for one moment, which keeps Java busy with cleaning up, and work that is done more than once. */
+	private record Made(int rooms, int copies, int rotations, int faces, int turns, int copied) {}
 
 	private static void countThrowaways(ClientGameTestContext context) {
 		Made off = made(context, false), on = made(context, true);
 		PneumonoClient.LOGGER.info("Throwaway things in one frame, normally: {}. With the feature: {}", off, on);
 		if (on.rooms > off.rooms - 3 * EMPTY_STANDS) throw new AssertionError("there is still room for items that nobody holds");
+		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium");
+		if (sodium && (off.turns < ITEMS.length * 4 || on.turns * 3 > off.turns)) throw new AssertionError("Sodium still works out the light again for every corner of an item");
 		if (!PneumonoClient.MINECRAFT.contains("1.21.11")) return;
 		if (off.copies < ITEMS.length || on.copies > 0) throw new AssertionError("the faces of items are still copied in every frame");
-		if (FabricLoader.getInstance().isModLoaded("sodium")) return;
+		if (FabricLoader.getInstance().isModLoaded("vulkanmod") && (off.copied == 0 || on.copied > 0)) throw new AssertionError("everything is still copied to the graphics memory twice");
+		if (sodium) return;
 		if (off.rotations < EMPTY_STANDS || on.rotations > 1) throw new AssertionError("every part of a body still gets its own rotation");
 		if (off.faces < 100 || on.faces > 0) throw new AssertionError("every face of an item still gets its own lists");
 	}
@@ -113,8 +117,26 @@ public final class DrawingTest implements FabricClientGameTest {
 		context.waitFor(mc -> Work.frames >= 5);
 		return context.computeOnClient(mc -> {
 			Work.watchFaces = false;
-			return new Made(Work.rooms / Work.frames, Work.copies / Work.frames, Work.rotations / Work.frames, Work.faces / Work.frames);
+			return new Made(Work.rooms / Work.frames, Work.copies / Work.frames, Work.rotations / Work.frames, Work.faces / Work.frames,
+					Work.turns / Work.frames, Work.copied / Work.frames);
 		});
+	}
+
+	/** A server's pack can move the corners of items and mobs, so then every face has to stay. */
+	private static void packWithShaders(ClientGameTestContext context) {
+		String shader = "shaders/core/entity.vsh";
+		Packs.write("pneumono-corners", shader, Packs.read(context, shader) + "\n// Not the game's own.\n");
+		Packs.use(context, "pneumono-corners");
+		if (leftOut(context) > 0) throw new AssertionError("faces are left out although a pack has its own shaders");
+		Packs.use(context, null);
+		if (leftOut(context) == 0) throw new AssertionError("no faces are left out after a pack with its own shaders is gone");
+	}
+
+	private static int leftOut(ClientGameTestContext context) {
+		context.waitTicks(5);
+		int before = BackFaces.skipped + Boxes.skipped();
+		context.waitTicks(3);
+		return BackFaces.skipped + Boxes.skipped() - before;
 	}
 
 	/** Two equal pictures prove nothing if a thing was missing from both, so this checks that removing it can be seen. */

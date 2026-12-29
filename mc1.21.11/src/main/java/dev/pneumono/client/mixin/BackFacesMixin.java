@@ -28,7 +28,7 @@ abstract class BackFacesMixin {
 		pneumono$visible.clear();
 		for (int i = 0, size = quads.size(); i < size; i++) {
 			BakedQuad quad = quads.get(i);
-			if (!BackFaces.hidden(quad.position0(), quad.position1(), quad.position2(), quad.position3())) pneumono$visible.add(quad);
+			if (!BackFaces.hidden(((BackFaces.Face) (Object) quad).pneumono$plane())) pneumono$visible.add(quad);
 		}
 		return pneumono$visible;
 	}

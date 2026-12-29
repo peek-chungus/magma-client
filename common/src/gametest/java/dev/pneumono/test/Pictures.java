@@ -21,7 +21,24 @@ final class Pictures {
 		}
 	}
 
-	/** Counts pixels that are clearly different. The brightness of the sky drifts by an invisible amount. */
+	/**
+	 * Whether two pictures look the same. Where mobs are drawn without their far sides, single pixels may be different: at the very
+	 * edge of a box, the far side is as near as the front, and the normal game shows one of them by chance. Never two next to each other.
+	 */
+	static boolean match(BufferedImage a, BufferedImage b) {
+		int different = differences(a, b);
+		if (different == 0 || Boxes.skipped() < 0 || different > 10) return different == 0;
+		for (int y = 1; y < a.getHeight(); y++) {
+			for (int x = 1; x < a.getWidth(); x++) {
+				int count = 0;
+				for (int i = 0; i < 4; i++) if (!same(a.getRGB(x - i % 2, y - i / 2), b.getRGB(x - i % 2, y - i / 2))) count++;
+				if (count > 1) return false;
+			}
+		}
+		return true;
+	}
+
+	/** Counts pixels that are clearly different. */
 	static int differences(BufferedImage a, BufferedImage b) {
 		int count = 0, left = a.getWidth(), top = a.getHeight(), right = 0, bottom = 0;
 		for (int y = 0; y < a.getHeight(); y++) {

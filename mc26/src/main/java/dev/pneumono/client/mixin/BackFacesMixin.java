@@ -25,7 +25,7 @@ abstract class BackFacesMixin {
 			BakedQuad quad = quads.get(i);
 			// The glint is part of the same drawing here, so one check covers it.
 			boolean culled = ((RenderTypeAccessor) quad.materialInfo().itemRenderType()).pneumono$pipeline().isCull();
-			if (!culled || !BackFaces.hidden(quad.position0(), quad.position1(), quad.position2(), quad.position3())) pneumono$visible.add(quad);
+			if (!culled || !BackFaces.hidden(((BackFaces.Face) (Object) quad).pneumono$plane())) pneumono$visible.add(quad);
 		}
 		return pneumono$visible;
 	}

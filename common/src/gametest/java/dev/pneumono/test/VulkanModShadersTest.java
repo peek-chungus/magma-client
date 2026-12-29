@@ -4,21 +4,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.Reader;
-import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 
 /** Resource packs with changed shaders, as servers send them, on VulkanMod. */
@@ -28,7 +21,7 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested() || !FabricLoader.getInstance().isModLoaded("vulkanmod")) return;
-		String original = context.computeOnClient(mc -> read(mc));
+		String original = Packs.read(context, SHADER);
 		writePack("pneumono-pink", original, s -> s.replace("texCoord0 = UV0;", "texCoord0 = UV0; if (Color.r > 0.99 && Color.g > 0.99 && Color.b < 0.4) vertexColor.rgb = vec3(1.0, 0.0, 1.0);"));
 		writePack("pneumono-broken", original, s -> s.replace("void main() {", "void main() { this is not a shader;"));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -60,42 +53,14 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 		}
 	}
 
-	private static String read(Minecraft minecraft) {
-		try (Reader in = minecraft.getResourceManager().getResourceOrThrow(Identifier.withDefaultNamespace(SHADER)).openAsReader()) {
-			StringWriter out = new StringWriter();
-			in.transferTo(out);
-			return out.toString();
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-	}
-
 	private static void writePack(String name, String original, UnaryOperator<String> change) {
 		String changed = change.apply(original);
 		check(!changed.equals(original), "the text shader looks different now, so this test has to change");
-		Path pack = FabricLoader.getInstance().getGameDir().resolve("resourcepacks").resolve(name);
-		try {
-			Path shader = pack.resolve("assets/minecraft").resolve(SHADER);
-			Files.createDirectories(shader.getParent());
-			Files.writeString(shader, changed);
-			Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"test\",\"min_format\":1,\"max_format\":9999,\"pack_format\":75,\"supported_formats\":[1,9999]}}");
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
+		Packs.write(name, SHADER, changed);
 	}
 
 	private static void usePack(ClientGameTestContext context, String name) {
-		CompletableFuture<Void> done = context.computeOnClient(mc -> {
-			var packs = mc.getResourcePackRepository();
-			packs.reload();
-			List<String> selected = new ArrayList<>(packs.getSelectedIds());
-			selected.removeIf(id -> id.startsWith("file/pneumono-"));
-			if (name != null) selected.add("file/" + name);
-			packs.setSelected(selected);
-			check(name == null || packs.getSelectedIds().contains("file/" + name), "the game does not take the pack " + name);
-			return mc.reloadResourcePacks();
-		});
-		context.waitFor(mc -> done.isDone(), 1200);
+		Packs.use(context, name);
 		// The loading screen fades out, and VulkanMod frees old pipelines a few frames later
 		context.waitTicks(60);
 	}
