@@ -2,20 +2,14 @@ package dev.pneumono.core;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.CRC32C;
 
 /**
  * Keeps results that take long to work out and only depend on their input, so that the next start can read them from one file.
@@ -44,11 +38,8 @@ public final class SavedResults {
 	public SavedResults(Path file, int maxBytes) {
 		this.file = file;
 		this.maxBytes = maxBytes;
-		try (FileChannel in = FileChannel.open(file)) {
-			if (in.size() > maxBytes) return;
-			ByteBuffer all = ByteBuffer.allocateDirect((int) in.size());
-			while (all.hasRemaining() && in.read(all) >= 0);
-			all.flip();
+		try {
+			ByteBuffer all = WholeFile.read(file, maxBytes);
 			if (all.remaining() < 4 || all.getInt() != MAGIC) return;
 			while (all.remaining() >= ENTRY) {
 				byte[] key = new byte[KEY];
@@ -82,7 +73,7 @@ public final class SavedResults {
 	public synchronized ByteBuffer get(ByteBuffer key) {
 		Result result = results.get(key);
 		if (result == null) return null;
-		if (!result.used && check(result.data) != result.check) {
+		if (!result.used && WholeFile.check(result.data) != result.check) {
 			results.remove(key);
 			return null;
 		}
@@ -94,7 +85,7 @@ public final class SavedResults {
 	public synchronized void put(ByteBuffer key, ByteBuffer data) {
 		if (data.remaining() % 4 != 0) throw new IllegalArgumentException("Not a multiple of four: " + data.remaining());
 		ByteBuffer copy = ByteBuffer.allocateDirect(data.remaining()).put(data.duplicate()).flip();
-		Result result = new Result(copy, check(copy));
+		Result result = new Result(copy, WholeFile.check(copy));
 		result.used = true;
 		results.put(key, result);
 	}
@@ -103,7 +94,7 @@ public final class SavedResults {
 		return hits;
 	}
 
-	/** Can run on any thread. Two games that save at the same time each write a whole file, and the last one stays. */
+	/** Can run on any thread. */
 	public void save() throws IOException {
 		List<ByteBuffer> parts = new ArrayList<>();
 		synchronized (this) {
@@ -118,25 +109,6 @@ public final class SavedResults {
 				}
 			}
 		}
-		Files.createDirectories(file.getParent());
-		Path fresh = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
-		try {
-			try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.WRITE)) {
-				for (ByteBuffer part : parts) while (part.hasRemaining()) out.write(part);
-			}
-			try {
-				Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-			} catch (AtomicMoveNotSupportedException e) {
-				Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
-			}
-		} finally {
-			Files.deleteIfExists(fresh);
-		}
-	}
-
-	private static int check(ByteBuffer data) {
-		CRC32C crc = new CRC32C();
-		crc.update(data.duplicate());
-		return (int) crc.getValue();
+		WholeFile.write(file, parts);
 	}
 }

@@ -11,6 +11,7 @@
 		"CameraMixin",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
+		"CrashMixin",
 		"CreateWorldScreenMixin",
 		"CrosshairMixin",
 		"D3D12GpuSurfaceMixin",

@@ -29,6 +29,11 @@ in another order can wait for each other forever, so there are two rules. Other 
 changes. And what the main thread hands over may only run once everything it shares with the rest of the game is ready.
 `tools/start_classes.py` makes the class lists for both. Its first lines say when and how to run it again.
 
+When the player closes the game, `KeptClasses` has Mixin change every class that mods change and keeps the results. The next
+start uses them instead of Mixin, unless a mod, the game or Java is not the same any more or the last game crashed. To try
+that, run the in-game tests and then the same command with `-PstartTest=again`. `-Dpneumono.keepClasses=false` turns it off,
+for example to look for the cause of a problem with a mixin.
+
 **Before a pull request**
 
 ```
