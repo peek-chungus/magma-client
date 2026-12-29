@@ -2,7 +2,6 @@ package dev.pneumono.client.platform;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pneumono.client.BackFaces;
-import dev.pneumono.client.CardCorners;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import net.minecraft.client.renderer.SubmitNodeStorage;
@@ -13,8 +12,8 @@ import org.lwjgl.system.MemoryUtil;
 /**
  * Enchanted armor is drawn twice: first the armor, and then the glint over it. For the glint, the game moves the whole body and works out
  * every corner once more, although they all end up in the same place. This keeps the corners of the armor instead. Sides that were left out
- * there are then missing here too, which is fine, because the glint only shows where the armor does. If the graphics card works out the
- * corners, it gets the same faces twice. The newest Minecraft draws both at once. Render thread only.
+ * there are then missing here too, which is fine, because the glint only shows where the armor does. The newest Minecraft draws both at
+ * once. Render thread only.
  */
 public final class ArmorGlint {
 	/** Something with a model that is about to be drawn. */
@@ -31,13 +30,11 @@ public final class ArmorGlint {
 	/** The corners of all enchanted armor in this round of drawing. */
 	private static long memory;
 	private static int size, used, round;
-	/** How many corners there were before the armor that is being drawn, and how many entries for the graphics card. */
-	private static int before, shown;
+	/** How many corners there were before the armor that is being drawn. */
+	private static int before;
 
 	/** Where the corners of this armor are, how many there are, and from which round. */
 	private int at, corners, from = -1;
-	/** If the graphics card works them out, {@link #at} is the first entry for it, and this is behind the last one. Otherwise 0. */
-	private int end;
 
 	private ArmorGlint() {}
 
@@ -62,24 +59,17 @@ public final class ArmorGlint {
 	/** Whether this is a glint, and its armor has been drawn. */
 	public static boolean ready(SubmitNodeStorage.ModelSubmit<?> model, VertexConsumer out) {
 		ArmorGlint glint = of(model);
-		return glint != null && glint.from == round && out instanceof Corners.Room room && room.pneumono$corner() == Corners.GLINT
-				&& (glint.end == 0 || room.pneumono$mesh(glint.corners / 4) != null);
+		return glint != null && glint.from == round && out instanceof Corners.Room room && room.pneumono$corner() == Corners.GLINT;
 	}
 
 	/** Draws the glint. False if the game has to draw this. */
 	public static boolean draw(SubmitNodeStorage.ModelSubmit<?> model, VertexConsumer out) {
 		if (!ready(model, out)) {
 			if (out instanceof MobBoxes.Room room) before = room.pneumono$count();
-			shown = CardCorners.shown().count();
 			return false;
 		}
 		ArmorGlint glint = of(model);
-		Corners.Room room = (Corners.Room) out;
-		if (glint.end > 0) room.pneumono$mesh(glint.corners / 4).again(glint.at, glint.end);
-		if (glint.corners > 0) {
-			long to = room.pneumono$room(glint.corners);
-			if (glint.end == 0) MemoryUtil.memCopy(memory + glint.at, to, (long) glint.corners * Corners.GLINT);
-		}
+		if (glint.corners > 0) MemoryUtil.memCopy(memory + glint.at, ((Corners.Room) out).pneumono$room(glint.corners), (long) glint.corners * Corners.GLINT);
 		drawn++;
 		return true;
 	}
@@ -89,15 +79,6 @@ public final class ArmorGlint {
 		ArmorGlint glint = of(model);
 		if (glint == null || !(out instanceof MobBoxes.Room room) || room.pneumono$corner() != Corners.WHOLE) return;
 		int corners = room.pneumono$count() - before, end = used + corners * Corners.GLINT;
-		CardCorners.Mesh mesh = room.pneumono$onCard();
-		if (mesh != null) {
-			if (mesh.faces() * 4 != room.pneumono$count()) return; // Some are written and some are not, so the game has to do it.
-			glint.at = shown;
-			glint.end = CardCorners.shown().count();
-			glint.corners = corners;
-			glint.from = round;
-			return;
-		}
 		if (end > size) memory = MemoryUtil.nmemReallocChecked(memory, size = Math.max(end, size * 2));
 		long from = room.pneumono$last(corners);
 		for (long to = memory + used; to < memory + end; from += Corners.WHOLE, to += Corners.GLINT) {

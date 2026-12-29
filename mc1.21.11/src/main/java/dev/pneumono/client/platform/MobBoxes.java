@@ -5,7 +5,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pneumono.client.BackFaces;
-import dev.pneumono.client.CardCorners;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.mixin.SpriteCoordinateExpanderAccessor;
@@ -25,8 +24,7 @@ import java.util.Set;
 
 /**
  * Mobs, players and chests are made of boxes. VulkanMod writes all six sides of every box, one number at a time. This writes a whole
- * corner at once, and leaves out the sides that you can't see. If there are many, it only says which sides are left, and the graphics
- * card works out their corners, see {@link CardCorners}. Render thread only.
+ * corner at once, and leaves out the sides that you can't see. Render thread only.
  */
 public final class MobBoxes {
 	/** Sodium has a fast way of its own, and Beryl also draws mobs as the sun sees them. */
@@ -47,11 +45,6 @@ public final class MobBoxes {
 
 		/** The address of the last ones. */
 		long pneumono$last(int corners);
-
-		/** The faces in here whose corners the graphics card works out, or null if there are none. */
-		default CardCorners.Mesh pneumono$onCard() {
-			return null;
-		}
 	}
 
 	/**
@@ -90,8 +83,6 @@ public final class MobBoxes {
 		final boolean thin;
 		/** Whether this is a box as the game makes them. Mods could make others. */
 		final boolean known;
-		/** The number of the first side on the graphics card, and since when it has that, see {@link CardCorners#age}. */
-		private int number, age = -1;
 
 		public Shape(ModelPart.Cube box) {
 			float[] low = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE}, high = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
@@ -139,20 +130,6 @@ public final class MobBoxes {
 			return out.dot(x, y, z) > 0; // The way round that the graphics card takes for the outside.
 		}
 
-		/** Whether the graphics card knows it. */
-		private boolean onCard() {
-			if (age == CardCorners.age()) return true;
-			number = side.length > 8 ? -1 : CardCorners.faces(side.length);
-			if (number < 0) return false;
-			age = CardCorners.age();
-			for (int i = 0; i < corner.length; i++) {
-				int bits = corner[i];
-				CardCorners.corner(number + i / 4, i % 4, (bits & 1) == 0 ? x0 : x1, (bits & 2) == 0 ? y0 : y1, (bits & 4) == 0 ? z0 : z1, spot[i]);
-			}
-			for (int i = 0; i < side.length; i++) CardCorners.look(number + i, side[i], side[i], 0);
-			return true;
-		}
-
 		private static int end(float at, float low, float high) {
 			return at == low ? 0 : at == high ? 1 : -8;
 		}
@@ -181,12 +158,7 @@ public final class MobBoxes {
 			out = ((SpriteCoordinateExpanderAccessor) out).pneumono$delegate();
 		}
 		if (!(out instanceof Room room) || room.pneumono$corner() != Corners.WHOLE) return false;
-		boolean onCard = CardCorners.on;
-		for (int i = 0, size = boxes.size(); i < size; i++) {
-			Shape shape = shape(boxes, i);
-			if (!shape.known) return false;
-			onCard = onCard && shape.onCard();
-		}
+		for (int i = 0, size = boxes.size(); i < size; i++) if (!shape(boxes, i).known) return false;
 
 		Matrix4f m = pose.pose();
 		Unseen unseen = sprite instanceof SkinPage.Place skin ? skin.unseen : room.pneumono$unseen();
@@ -194,29 +166,17 @@ public final class MobBoxes {
 		Corners.light(pose.normal(), LIGHT);
 		long tint = Integer.toUnsignedLong(ARGB.toABGR(color)) << 32, rest = Corners.two(overlay, light);
 		boolean solid = unseen != null && unseen.picture != null && color >>> 24 == 255 && !unseen.picture.seeThrough();
-		CardCorners.Mesh mesh = onCard ? room.pneumono$mesh(boxes.size() * 6) : null;
-		int part = -1;
 		for (int i = 0, size = boxes.size(); i < size; i++) {
 			Shape shape = shape(boxes, i);
-			int hidden = look && !shape.thin ? hidden(shape, unseen) : 0, sides = shape.side.length, shown = 0;
-			for (int s = 0; s < sides; s++) shown |= (~hidden >> shape.side[s] & 1) << s;
-			int left = Integer.bitCount(shown);
-			skipped += sides - left;
-			if (left == 0) continue;
-			CardCorners.seen += left;
-			long to = room.pneumono$room(left * 4);
-			if (solid) room.pneumono$solid(left * 4);
-			if (mesh != null) {
-				if (part < 0) {
-					part = CardCorners.part(m, LIGHT, ARGB.toABGR(color), overlay, light, sprite == null ? 0 : CardCorners.SPRITE);
-					if (sprite != null) CardCorners.sprite(part, sprite);
-				}
-				mesh.add(shape.number, shown, part, 0);
-				continue;
-			}
+			int hidden = look && !shape.thin ? hidden(shape, unseen) : 0, sides = shape.side.length, left = 0;
+			for (int s = 0; s < sides; s++) left += hidden >> shape.side[s] & 1;
+			skipped += left;
+			if (left == sides) continue;
+			long to = room.pneumono$room((sides - left) * 4);
+			if (solid) room.pneumono$solid((sides - left) * 4);
 			corners(shape, m, tint);
 			for (int s = 0; s < sides; s++) {
-				if ((shown >> s & 1) == 0) continue;
+				if ((hidden >> shape.side[s] & 1) != 0) continue;
 				int normal = LIGHT[shape.side[s]];
 				for (int j = s * 4, end = j + 4; j < end; j++, to += Corners.WHOLE) {
 					int corner = shape.corner[j];

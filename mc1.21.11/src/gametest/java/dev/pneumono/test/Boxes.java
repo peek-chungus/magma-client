@@ -9,7 +9,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.pneumono.client.BackFaces;
-import dev.pneumono.client.CardCorners;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
@@ -109,8 +108,6 @@ final class Boxes {
 				byte[] normal = draw(root, pose, color, false, null, null), all = draw(root, pose, color, true, null, null), seen = draw(root, pose, color, true, type, null);
 				boolean sorted = seeThrough;
 				String name = layer.getKey() + ", way " + i;
-				onCard(name, seen, root, pose, color, type, null);
-				onCard(name + ", from a sprite", draw(root, pose, color, true, null, sprite), root, pose, color, null, sprite);
 				if (!Arrays.equals(normal, all)) throw new AssertionError(name + " is not drawn as VulkanMod draws it");
 				if (!Arrays.equals(draw(root, pose, color, false, null, sprite), draw(root, pose, color, true, null, sprite))) throw new AssertionError(name + " is not drawn as VulkanMod draws it from a sprite");
 				if (kind != 0 && seen.length > 0 && sorted != (color >>> 24 != 255 || !solid(skin))) throw new AssertionError(name + (sorted ? " is sorted for nothing" : " is not sorted, but you can see through it"));
@@ -126,20 +123,6 @@ final class Boxes {
 		for (int kind = 0; kind < 3; kind++) if (left[kind] < sides[kind] / 10) throw new AssertionError("hardly any side is left out");
 		if (MobBoxes.skipped - before != left[0] + left[1] + left[2]) throw new AssertionError("the count of sides is wrong");
 		Modules.FAST_DRAWING.enabled.reset();
-	}
-
-	/** What we leave to the graphics card has to come to the same. Here the client does that in place of the card. */
-	private static void onCard(String name, byte[] normal, ModelPart root, PoseStack pose, int color, RenderType type, TextureAtlasSprite sprite) {
-		if (!Kernel.possible()) return;
-		int before = MobBoxes.skipped;
-		CardCorners.newFrame(true);
-		byte[] card = draw(root, pose, color, true, type, sprite);
-		int faces = 0;
-		for (int i = 0; i < CardCorners.meshes(); i++) faces += CardCorners.mesh(i).faces();
-		CardCorners.newFrame(false);
-		MobBoxes.skipped = before;
-		if (!Arrays.equals(normal, card)) throw new AssertionError(name + " has other corners from the graphics card");
-		if (faces != normal.length / SIDE) throw new AssertionError(name + " is not left to the graphics card");
 	}
 
 	/** The pictures of the game are known, and one that keeps changing is not trusted. */

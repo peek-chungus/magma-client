@@ -1,6 +1,7 @@
 package dev.pneumono.client;
 
 import net.fabricmc.loader.api.FabricLoader;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
@@ -24,23 +25,21 @@ public final class BackFaces {
 	public static float slack;
 	/** Whether the last thing is mirrored, so that its faces are the other way round. */
 	public static boolean mirrored;
+	private static final Matrix4f INVERSE = new Matrix4f();
 
 	private BackFaces() {}
 
 	/** Prepares for the faces of one thing. False if all of them have to be drawn. */
 	public static boolean start(Matrix4fc pose) {
 		if (!inWorld || SHADERS || !Modules.FAST_DRAWING.on() || PackShaders.replaced()) return false;
-		// The way back, where the eye is at 0, 0, 0. This runs for every part of a body, and JOML needs almost twice as long for it.
-		float ax = pose.m00(), ay = pose.m01(), az = pose.m02(), bx = pose.m10(), by = pose.m11(), bz = pose.m12(), cx = pose.m20(), cy = pose.m21(), cz = pose.m22();
-		float ux = by * cz - bz * cy, uy = bz * cx - bx * cz, uz = bx * cy - by * cx;
-		float vx = cy * az - cz * ay, vy = cz * ax - cx * az, vz = cx * ay - cy * ax;
-		float wx = ay * bz - az * by, wy = az * bx - ax * bz, wz = ax * by - ay * bx;
-		float det = ax * ux + ay * uy + az * uz;
+		float det = pose.determinant3x3();
 		if (!(Math.abs(det) > 1e-12f)) return false;
-		float x = pose.m30(), y = pose.m31(), z = pose.m32(), back = -1 / det;
-		EYE.set((ux * x + uy * y + uz * z) * back, (vx * x + vy * y + vz * z) * back, (wx * x + wy * y + wz * z) * back);
+		pose.invertAffine(INVERSE);
+		INVERSE.getTranslation(EYE);
 		mirrored = det < 0;
-		slack = SLACK * Math.abs(back) * (float) Math.sqrt(ux * ux + uy * uy + uz * uz + vx * vx + vy * vy + vz * vz + wx * wx + wy * wy + wz * wz);
+		slack = SLACK * (float) Math.sqrt(INVERSE.m00() * INVERSE.m00() + INVERSE.m01() * INVERSE.m01() + INVERSE.m02() * INVERSE.m02()
+				+ INVERSE.m10() * INVERSE.m10() + INVERSE.m11() * INVERSE.m11() + INVERSE.m12() * INVERSE.m12()
+				+ INVERSE.m20() * INVERSE.m20() + INVERSE.m21() * INVERSE.m21() + INVERSE.m22() * INVERSE.m22());
 		return true;
 	}
 

@@ -45,8 +45,6 @@ public final class ItemFaces {
 		/** Which of the six directions it takes its light from, or -1 for {@link #light}. */
 		private final int side, blockSide;
 		private final Vector3f light;
-		/** Its number on the graphics card, and since when it has that, see {@link CardCorners#age}. */
-		private int number, age = -1;
 
 		public Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, long[] spots, TextureAtlasSprite picture, boolean solid, Direction direction, int tint, int glow) {
 			ax = a.x();
@@ -98,20 +96,6 @@ public final class ItemFaces {
 		public int tint() {
 			return tint;
 		}
-
-		/** Whether the graphics card knows it. */
-		private boolean known() {
-			if (age == CardCorners.age()) return true;
-			number = CardCorners.faces(1);
-			if (number < 0) return false;
-			age = CardCorners.age();
-			CardCorners.corner(number, 0, ax, ay, az, a);
-			CardCorners.corner(number, 1, bx, by, bz, b);
-			CardCorners.corner(number, 2, cx, cy, cz, c);
-			CardCorners.corner(number, 3, dx, dy, dz, d);
-			CardCorners.look(number, side, blockSide, glow);
-			return true;
-		}
 	}
 
 	private static final int[] LIGHT = new int[6];
@@ -128,8 +112,6 @@ public final class ItemFaces {
 
 	/** Adds a face to the ones that come next, unless it points away and that matters. {@link BackFaces#start} comes first then. */
 	public static void add(Face face, boolean culled) {
-		// The faces of an item get numbers that follow each other, also those that are not in view yet.
-		if (CardCorners.on) face.known();
 		if (culled && BackFaces.hidden(face.nx, face.ny, face.nz, face.at)) return;
 		if (count == faces.length) faces = Arrays.copyOf(faces, count * 2);
 		faces[count++] = face;
@@ -158,20 +140,13 @@ public final class ItemFaces {
 	private static void write(Corners.Room room, PoseStack.Pose pose, int light, int overlay, int[] tints, boolean block) {
 		Matrix4f m = pose.pose();
 		Corners.light(pose.normal(), LIGHT);
-		CardCorners.Mesh mesh = mesh(room);
 		long to = room.pneumono$room(count * 4), rest = Corners.two(overlay, light);
 		boolean solid = true;
-		int part = -1, last = 0;
 		for (int i = 0; i < count; i++, to += 4 * Corners.WHOLE) {
 			Face f = faces[i];
 			int color = ARGB.toABGR(f.tint >= 0 && f.tint < tints.length ? tints[f.tint] : -1);
 			solid &= f.solid && color >>> 24 == 255;
-			if (mesh != null) {
-				if (part < 0 || color != last) part = CardCorners.part(m, LIGHT, last = color, overlay, light, block ? CardCorners.BLOCK : 0);
-				mesh.add(f.number, part, (block ? f.blockSide : f.side) >= 0 ? 0 : turned(pose, f.light));
-				continue;
-			}
-			long lit = f.glow == 0 ? rest : Corners.two(overlay, CardCorners.glowing(light, f.glow));
+			long lit = f.glow == 0 ? rest : Corners.two(overlay, glowing(light, f.glow));
 			int side = block ? f.blockSide : f.side, normal = side >= 0 ? LIGHT[side] : turned(pose, f.light);
 			corner(to, m, f.ax, f.ay, f.az, f.a, color, lit, normal);
 			corner(to + Corners.WHOLE, m, f.bx, f.by, f.bz, f.b, color, lit, normal);
@@ -179,15 +154,12 @@ public final class ItemFaces {
 			corner(to + 3 * Corners.WHOLE, m, f.dx, f.dy, f.dz, f.d, color, lit, normal);
 		}
 		if (solid) room.pneumono$solid(count * 4);
-		CardCorners.seen += count;
 		count = 0;
 	}
 
-	/** Where to add the faces that come next if the graphics card does the rest, otherwise null. */
-	private static CardCorners.Mesh mesh(Corners.Room room) {
-		if (!CardCorners.on) return null;
-		for (int i = 0; i < count; i++) if (!faces[i].known()) return null;
-		return room.pneumono$mesh(count);
+	/** The light of a face that glows by itself: from other blocks in the lower half, and from the sky in the upper half. */
+	private static int glowing(int light, int glow) {
+		return Math.max(light >> 4 & 15, glow) << 4 | Math.max(light >> 20 & 15, glow) << 20;
 	}
 
 	private static void corner(long to, Matrix4f m, float x, float y, float z, long picture, int color, long lit, int normal) {
@@ -200,14 +172,7 @@ public final class ItemFaces {
 
 	/** The same for the enchantment glint, which 1.21.11 draws once more on top of the item. The faces stay for {@link #write}. */
 	public static void writeGlint(Corners.Room room, Matrix4f m) {
-		CardCorners.Mesh mesh = mesh(room);
 		long to = room.pneumono$room(count * 4);
-		CardCorners.seen += count;
-		if (mesh != null) {
-			int part = CardCorners.part(m, LIGHT, 0, 0, 0, 0);
-			for (int i = 0; i < count; i++) mesh.add(faces[i].number, part, 0);
-			return;
-		}
 		for (int i = 0; i < count; i++, to += 4 * Corners.GLINT) {
 			Face f = faces[i];
 			glint(to, m, f.ax, f.ay, f.az, f.a);
