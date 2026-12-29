@@ -1,9 +1,14 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.TickCache;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Avatar;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,5 +23,11 @@ abstract class AvatarRendererMixin {
 			state.skin = Modules.CAPES.dress(state.skin);
 			state.showCape = true;
 		}
+	}
+
+	/** Often the health, on servers that show it. */
+	@WrapOperation(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/ClientAvatarEntity;belowNameDisplay()Lnet/minecraft/network/chat/Component;"), require = 0)
+	private Component pneumono$belowName(ClientAvatarEntity avatar, Operation<Component> make) {
+		return TickCache.get(TickCache.Kind.BELOW_NAME, avatar, () -> make.call(avatar));
 	}
 }
