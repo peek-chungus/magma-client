@@ -14,9 +14,10 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
  * Loads the game's classes on spare processor cores, shortly before the main thread needs them. Loading a class runs none of
  * its code, so the game still does the same things in the same order. It only waits less for its files.
  *
- * <p>Classes that mods change are left to the main thread. Changing a class happens under one lock for the whole game and can
- * load further classes, so two threads that do it can end up waiting for each other forever. The children of such a class are
- * left alone too until the main thread has loaded it, because loading a child loads its parents.
+ * <p>Classes that mods change are left to the main thread, unless {@link KeptClasses} has them. Changing a class happens under
+ * one lock for the whole game and can load further classes, so two threads that do it can end up waiting for each other
+ * forever. The children of such a class are left alone too until the main thread has loaded it, because loading a child loads
+ * its parents.
  */
 public final class ClassesAhead {
 	private static final int WAITING = 0, TAKEN = 1, CHANGED = 2, LOADED = 3;
@@ -120,7 +121,7 @@ public final class ClassesAhead {
 
 	/** When a mod adds a class of its own to a nested one, the class around it changes too, unless it is loaded already. */
 	private boolean changed(int i) {
-		return EarlyStart.changedByMods(names[i]) || nestedBefore.getOrDefault(i, List.of()).stream().anyMatch(EarlyStart::changedByMods);
+		return KeptClasses.needsMixin(names[i]) || nestedBefore.getOrDefault(i, List.of()).stream().anyMatch(KeptClasses::needsMixin);
 	}
 
 	private boolean parentsLoaded(int i) {

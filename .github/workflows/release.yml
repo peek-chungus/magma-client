@@ -4,7 +4,7 @@ name: release
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['pack/**', '.github/workflows/release.yml']
+    paths: ['pack/**', 'updater/**', '.github/workflows/release.yml']
 permissions:
   contents: read
 concurrency: release-${{ github.ref }}

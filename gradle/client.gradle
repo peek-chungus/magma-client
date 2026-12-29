@@ -23,6 +23,7 @@ fabricApi {
 		enableGameTests = false
 		enableClientGameTests = true
 		eula = true
+		clearRunDirectory = project.findProperty('startTest') != 'again'
 	}
 }
 
@@ -63,11 +64,15 @@ jar {
 // ./gradlew :mc26:runClientGameTest -PextraMods=/folder/of/jars tests the client next to other mods.
 // -PworldLoadSeeds=1,2,3 times new-world loading instead, with our loading features off and on for every seed.
 // -PworldLoadSeeds=1 -PfirstWorld=on (or off) times only the first world after launch.
+// -PstartTest=new runs only the tests of the start. -PstartTest=again does that in the folder of the last test, with what "Quick start" kept there.
 // -Probot=1,2,3 lets a robot play instead, one game per seed. -ProbotSteps=200 is how long, and 180-200 plays only those steps.
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 	property 'pneumono.askToTune', 'false'
 	// The second part is how our install packs load the shader mod.
 	property 'fabric.addMods', [project.findProperty('extraMods'), '@config/pneumono-shader-mod.txt'].findAll().join(File.pathSeparator)
+	// Otherwise Fabric Loader changes the order of the mods in every start, and no start could use what another one kept.
+	property 'fabric.debug.disableModShuffle', 'true'
+	if (project.hasProperty('startTest')) property 'pneumono.startTest', project.property('startTest')
 	if (project.hasProperty('worldLoadSeeds')) property 'pneumono.worldLoadSeeds', project.property('worldLoadSeeds')
 	if (project.hasProperty('firstWorld')) property 'pneumono.firstWorld', project.property('firstWorld')
 	if (project.hasProperty('robot')) property 'pneumono.robot', project.property('robot')
@@ -76,7 +81,7 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 	if (project.hasProperty('worldLoadControl')) property 'pneumono.worldLoadControl', 'true'
 }
 
-// Stands in for a shader mod that is there but not loaded. It stays an empty file, because no test starts the game twice.
+// Stands in for a shader mod that is there but not loaded. It stays an empty file, because no test leaves shaders on for the next start.
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 	def folder = file('build/run/clientGameTest/shader-mod')
 	doFirst {

@@ -1,0 +1,308 @@
+package dev.pneumono.client.start;
+
+import com.llamalad7.mixinextras.sugar.impl.ref.LocalRefClassGenerator;
+import dev.pneumono.core.Fingerprint;
+import dev.pneumono.core.SavedSet;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.impl.launch.FabricLauncherBase;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.mixin.Mixins;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfig;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
+import org.spongepowered.asm.mixin.transformer.ext.IExtension;
+import org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+import java.util.zip.CRC32C;
+
+/**
+ * Mods change hundreds of the game's classes, and Mixin, which does it for them, works out all of them again on every start.
+ * This keeps the finished classes for the next start.
+ *
+ * <p>The result for a class only depends on the class, on its mixins and on the other classes it uses, so kept classes are good
+ * as long as all of these are the same. The names that Mixin makes up in every start appear in several classes, so all kept
+ * classes come from one start, see {@link KeptClassesMaker}, and a start uses all of them or none. They stay on this computer.
+ */
+public final class KeptClasses implements IMixinTransformer {
+	private static final String MAIN = "net.minecraft.client.main.Main";
+	/** MixinExtras makes a class in this package when it first needs it. The set has a list of the needed ones under this name. */
+	static final String REFS = "com.llamalad7.mixinextras.sugar.impl.ref.generated.";
+	/** What the log says about the set. When it is made, the log is closed already. */
+	static final String NOTE = "note";
+	private static final int MAKE_SECONDS = 8;
+
+	static KeptClasses installed;
+
+	final IMixinTransformer mixin;
+	final SavedSet set = new SavedSet(FabricLoader.getInstance().getGameDir().resolve(".pneumono/changed-classes.bin"));
+	private final CompletableFuture<Long> jars;
+	private final CompletableFuture<Void> file;
+	private final AtomicBoolean stopping = new AtomicBoolean();
+	/** The mixins of every class that mods change, in the order in which they are applied. */
+	final Map<String, List<IMixinInfo>> targets = new TreeMap<>();
+	private final Set<String> packages = new HashSet<>();
+	/** Classes that mods change but that aren't kept, and the classes around them. */
+	private final Set<String> left = new HashSet<>();
+	private boolean begun;
+	/** Null if this start can't be compared with others. */
+	Long fingerprint;
+	volatile boolean used;
+	private volatile boolean broken;
+	private volatile boolean crashed;
+
+	private KeptClasses(IMixinTransformer mixin, Set<Path> jars) {
+		this.mixin = mixin;
+		this.jars = inBackground(() -> fingerprint(jars));
+		file = inBackground(() -> {
+			set.read();
+			return null;
+		});
+	}
+
+	/** Has to happen before the game's first class is loaded. */
+	static void install() {
+		try {
+			Object loader = get(FabricLauncherBase.getLauncher(), "classLoader");
+			Field field = field(loader, "mixinTransformer");
+			@SuppressWarnings("unchecked")
+			Set<Path> jars = (Set<Path>) get(loader, "codeSources");
+			KeptClasses kept = new KeptClasses((IMixinTransformer) field.get(loader), jars);
+			field.set(loader, kept);
+			installed = kept;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			EarlyStart.LOGGER.warn("Quick start can't keep the classes that mods change", e);
+		}
+	}
+
+	private static <T> CompletableFuture<T> inBackground(Supplier<T> work) {
+		return CompletableFuture.supplyAsync(work, task -> Thread.ofPlatform().daemon().name("pneumono kept classes").start(task));
+	}
+
+	private static long fingerprint(Set<Path> jars) {
+		Set<Path> all = new HashSet<>(jars);
+		for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) all.add(Path.of(path).toAbsolutePath().normalize());
+		Fingerprint fingerprint = new Fingerprint();
+		all.stream().filter(Files::exists).mapToLong(path -> {
+			try {
+				return Fingerprint.of(path);
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}).sorted().forEach(fingerprint::add);
+		return fingerprint.value();
+	}
+
+	/** When the main class is loaded, all mods have had their chance to add mixins. */
+	private void begin() {
+		begun = true;
+		try {
+			long now = fingerprint();
+			String unknown = unknown();
+			if (unknown != null) {
+				EarlyStart.LOGGER.info("Quick start: Mixin changes all classes itself because of {}", unknown);
+				return;
+			}
+			fingerprint = now;
+			file.join();
+			if (!set.take(fingerprint)) {
+				String reason = set.failure(fingerprint);
+				if (reason != null) EarlyStart.LOGGER.info("Quick start: Mixin changes all classes itself this time. {}", reason);
+				return;
+			}
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			EarlyStart.LOGGER.warn("Quick start can't use the classes it kept", e);
+			return;
+		}
+		for (String target : targets.keySet()) {
+			if (set.has(target)) continue;
+			for (int at = target.length(); at > 0; at = target.lastIndexOf('$', at - 1)) left.add(target.substring(0, at));
+		}
+		used = true;
+		EarlyStart.LOGGER.info("Quick start: {}", text(NOTE));
+	}
+
+	/** Something that could make Mixin's results differ from one start to the next, or null. */
+	private String unknown() {
+		for (IExtension extension : mixin.getExtensions().getExtensions()) {
+			String name = extension.getClass().getName();
+			if (!name.startsWith("org.spongepowered.asm.") && !name.startsWith("com.llamalad7.mixinextras.")) return name;
+		}
+		if (Mixins.getUnvisitedCount() > 0) return "mixins that a mod added late";
+		// It has names in it that Mixin made up in this start, and kept classes only know the ones of their own.
+		for (String target : targets.keySet()) if (FabricLauncherBase.getLauncher().isClassLoaded(target)) return target + ", which is loaded already";
+		return System.getProperties().stringPropertyNames().stream().filter(name -> name.startsWith("mixin.debug") || name.startsWith("mixin.check")
+				|| name.equals("mixin.hotSwap") || name.equals("mixin.dumpTargetOnFailure")).findFirst().map(name -> "the option " + name).orElse(null);
+	}
+
+	private long fingerprint() throws ReflectiveOperationException {
+		for (Object config : (List<?>) get(get(mixin, "processor"), "configs")) {
+			packages.add(((IMixinConfig) config).getMixinPackage());
+			@SuppressWarnings("unchecked")
+			Map<String, List<IMixinInfo>> mapping = (Map<String, List<IMixinInfo>>) get(config, "mixinMapping");
+			mapping.forEach((target, mixins) -> targets.computeIfAbsent(target, t -> new ArrayList<>()).addAll(mixins));
+		}
+		Fingerprint all = new Fingerprint().add(jars.join()).add(System.getProperty("java.vm.version")).add(FabricLoader.getInstance().isDevelopmentEnvironment() ? 1 : 0);
+		MixinEnvironment environment = MixinEnvironment.getCurrentEnvironment();
+		for (MixinEnvironment.Option option : MixinEnvironment.Option.values()) all.add(environment.getOption(option) ? 1 : 0);
+		targets.forEach((target, mixins) -> {
+			mixins.sort(null);
+			all.add(target);
+			for (IMixinInfo info : mixins) all.add(info.getClassName());
+		});
+		return all.value();
+	}
+
+	@Override
+	public byte[] transformClassBytes(String name, String transformedName, byte[] bytes) {
+		if (!begun && name.equals(MAIN)) begin();
+		if (!used) return mixin.transformClassBytes(name, transformedName, bytes);
+		ByteBuffer kept = set.get(name);
+		if (kept != null && kept.getInt() == check(bytes)) return kept.hasRemaining() ? copy(kept) : bytes;
+		if (kept != null && !broken) {
+			broken = true;
+			EarlyStart.LOGGER.error("Quick start: {} isn't the class that it was when its changes were kept", name);
+		}
+		if (bytes == null && name.startsWith(REFS) && makeRef(name)) return new byte[0];
+		return bytes == null || left(name) ? mixin.transformClassBytes(name, transformedName, bytes) : bytes;
+	}
+
+	private boolean left(String name) {
+		if (set.has(name)) return broken;
+		if (left.contains(name)) return true;
+		for (String mixins : packages) if (name.startsWith(mixins)) return true;
+		return false;
+	}
+
+	/** Whether Mixin still has to change this class in this start. */
+	static boolean needsMixin(String name) {
+		KeptClasses kept = installed;
+		return kept != null && kept.used ? kept.left(name) : EarlyStart.changedByMods(name);
+	}
+
+	static int check(byte[] bytes) {
+		if (bytes == null) return 0;
+		CRC32C crc = new CRC32C();
+		crc.update(bytes);
+		return (int) crc.getValue();
+	}
+
+	private static byte[] copy(ByteBuffer from) {
+		byte[] bytes = new byte[from.remaining()];
+		from.get(bytes);
+		return bytes;
+	}
+
+	/** Has MixinExtras define one of its classes, as it would while changing a class that uses it. Whoever asked for it finds it loaded. */
+	private boolean makeRef(String name) {
+		Type type = refType(name);
+		if (type == null) return false;
+		// Mixin itself uses this lock while it changes a class.
+		synchronized (mixin) {
+			// MixinExtras gets ready when the first class is changed. With all of them kept, that didn't happen yet.
+			for (IExtension extension : mixin.getExtensions().getExtensions()) {
+				if (extension.getClass().getName().equals("com.llamalad7.mixinextras.service.ServiceInitializationExtension")) extension.preApply(null);
+			}
+			return LocalRefClassGenerator.getForType(type).equals(name.replace('.', '/'));
+		}
+	}
+
+	/** What LocalIntRefImpl and the like have in them. */
+	static Type refType(String name) {
+		if (!name.startsWith(REFS + "Local") || !name.endsWith("RefImpl")) return null;
+		String kind = name.substring(REFS.length() + 5, name.length() - 7);
+		if (kind.isEmpty()) return Type.getType(Object.class);
+		return Stream.of(Type.BOOLEAN_TYPE, Type.BYTE_TYPE, Type.CHAR_TYPE, Type.DOUBLE_TYPE, Type.FLOAT_TYPE, Type.INT_TYPE, Type.LONG_TYPE, Type.SHORT_TYPE)
+				.filter(type -> type.getClassName().equalsIgnoreCase(kind)).findFirst().orElse(null);
+	}
+
+	/** The classes that MixinExtras makes and kept classes use, so that the main thread doesn't have to wait for them. */
+	static void makeRefs() {
+		KeptClasses kept = installed;
+		if (kept != null && kept.used) kept.text(REFS).lines().forEach(name -> EarlyStart.load(name, false));
+	}
+
+	private String text(String name) {
+		return new String(copy(set.get(name)), StandardCharsets.UTF_8);
+	}
+
+	/** The player closes the game. The rest has to wait until the window is gone. */
+	public static void stopping() {
+		KeptClasses kept = installed;
+		if (kept != null && kept.fingerprint != null && !kept.stopping.getAndSet(true)) Runtime.getRuntime().addShutdownHook(new Thread(kept::stopped, "pneumono kept classes"));
+	}
+
+	public static void crashed() {
+		KeptClasses kept = installed;
+		if (kept != null) kept.crashed = true;
+	}
+
+	private void stopped() {
+		if (crashed) return;
+		try {
+			if (broken) set.fail(fingerprint, "A class wasn't what it was when the changes to it were kept");
+			else if (used) set.giveBack();
+			else if (set.wanted(fingerprint)) make();
+		} catch (IOException | InterruptedException e) {
+			// The next start does without, and tries again when it stops.
+		}
+	}
+
+	private void make() throws IOException, InterruptedException {
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(MAKE_SECONDS);
+		try {
+			set.save(fingerprint, inBackground(() -> new KeptClassesMaker(mixin, targets).make(deadline)).get(MAKE_SECONDS + 1, TimeUnit.SECONDS));
+		} catch (ExecutionException | TimeoutException e) {
+			set.fail(fingerprint, "They could not be made: " + (e.getCause() == null ? e : e.getCause()));
+		}
+	}
+
+	static Object get(Object from, String name) throws ReflectiveOperationException {
+		return field(from, name).get(from);
+	}
+
+	private static Field field(Object from, String name) throws NoSuchFieldException {
+		for (Class<?> type = from.getClass(); type != null; type = type.getSuperclass()) {
+			try {
+				Field field = type.getDeclaredField(name);
+				field.setAccessible(true);
+				return field;
+			} catch (NoSuchFieldException e) {
+				// Perhaps its parent has it.
+			}
+		}
+		throw new NoSuchFieldException(from.getClass() + " " + name);
+	}
+
+	@Override public void audit(MixinEnvironment environment) { mixin.audit(environment); }
+	@Override public List<String> reload(String mixinClass, ClassNode classNode) { return mixin.reload(mixinClass, classNode); }
+	@Override public boolean computeFramesForClass(MixinEnvironment environment, String name, ClassNode classNode) { return mixin.computeFramesForClass(environment, name, classNode); }
+	@Override public byte[] transformClass(MixinEnvironment environment, String name, byte[] classBytes) { return mixin.transformClass(environment, name, classBytes); }
+	@Override public boolean transformClass(MixinEnvironment environment, String name, ClassNode classNode) { return mixin.transformClass(environment, name, classNode); }
+	@Override public boolean couldTransformClass(MixinEnvironment environment, String name) { return mixin.couldTransformClass(environment, name); }
+	@Override public byte[] generateClass(MixinEnvironment environment, String name) { return mixin.generateClass(environment, name); }
+	@Override public boolean generateClass(MixinEnvironment environment, String name, ClassNode classNode) { return mixin.generateClass(environment, name, classNode); }
+	@Override public IExtensionRegistry getExtensions() { return mixin.getExtensions(); }
+}
