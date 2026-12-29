@@ -22,6 +22,12 @@
 4. Nothing may allocate, search or format text every frame. Cache it.
 5. Add an in-game test class in `common/src/gametest` and list it in the gametest `fabric.mod.json`.
 
+**Files that are already there**
+
+Nothing was released yet. Until the first release, a file or a Java option may get another name without a way over for the old one:
+the only packs are private ones for testing, which never update themselves and are imported again. From the first release on, a change
+like that has to bring installed copies along, also in Prism's `instance.cfg`, which only the updater can change. Take this part out then.
+
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
