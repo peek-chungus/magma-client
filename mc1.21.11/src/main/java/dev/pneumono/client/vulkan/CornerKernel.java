@@ -14,6 +14,7 @@ import dev.pneumono.client.start.CompiledShaders;
 import net.vulkanmod.vulkan.Drawer;
 import net.vulkanmod.vulkan.Renderer;
 import net.vulkanmod.vulkan.Vulkan;
+import net.vulkanmod.vulkan.device.DeviceManager;
 import net.vulkanmod.vulkan.memory.MemoryManager;
 import net.vulkanmod.vulkan.memory.MemoryType;
 import net.vulkanmod.vulkan.memory.MemoryTypes;
@@ -73,8 +74,29 @@ public final class CornerKernel {
 
 	/** Memory for the graphics card. */
 	private static final class Memory extends Buffer {
+		/** In the card, but the processor can write to it. */
+		private final boolean near;
+
 		private Memory(String name, int usage, MemoryType type) {
 			super(name, usage, type);
+			near = false;
+		}
+
+		private Memory(String name, int usage) {
+			super(name, usage, MemoryTypes.GPU_MEM);
+			near = true;
+		}
+
+		@Override
+		public void createBuffer(long bytes) {
+			if (!near) {
+				super.createBuffer(bytes);
+				return;
+			}
+			MemoryManager.getInstance().createBuffer(this, bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | usage, NEAR_MEMORY);
+			PointerBuffer address = MemoryManager.getInstance().Map(allocation);
+			dataPtr = address.get(0);
+			MemoryUtil.memFree(address);
 		}
 
 		/** Makes it bigger if it has to be. What was in there is lost then. */
@@ -101,6 +123,8 @@ public final class CornerKernel {
 		private final VkCommandBuffer commands;
 		private final long pool, set;
 		private final Memory lists = new Memory("corner lists", VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, MemoryTypes.HOST_MEM);
+		private final Memory nearLists = new Memory("near corner lists", VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+		private final Memory copiedLists = new Memory("copied corner lists", VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, MemoryTypes.GPU_MEM);
 		private final Memory corners = new Memory("corners", VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryTypes.GPU_MEM);
 		/** What the set was made for. */
 		private final long[] known = new long[3];
@@ -126,13 +150,14 @@ public final class CornerKernel {
 				check(vkAllocateDescriptorSets(device(), VkDescriptorSetAllocateInfo.calloc(stack).sType$Default().descriptorPool(pool).pSetLayouts(stack.longs(bindings)), made));
 				set = made.get(0);
 			}
-			lists.need(1 << 20);
 			corners.need(1 << 23);
 		}
 
 		private void free() {
 			vkDestroyDescriptorPool(device(), pool, null);
 			lists.free();
+			nearLists.free();
+			copiedLists.free();
 			corners.free();
 			if (got != null) got.free();
 		}
@@ -142,8 +167,16 @@ public final class CornerKernel {
 	private static final int FEW = 1000, MANY = 2000;
 	/** Every card can handle this many bytes at once. */
 	private static final long MOST = 1 << 27;
-	/** Which faces to add, and how many of them, when the kernel is tried. */
+	/** How many faces to add when the kernel is tried. */
 	private static final int TRIED = 512;
+	/** Memory in the card that the processor can write to, and the card sees that right away. */
+	private static final int NEAR_MEMORY = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+
+	/** Where the card reads the lists of a frame. */
+	public enum Way { NEAR, COPIED, FAR }
+
+	/** For the test on a PC. */
+	public static Way way = Way.NEAR;
 
 	/** For tests: to use the kernel for every single face, or never. */
 	public static Boolean always;
@@ -156,6 +189,7 @@ public final class CornerKernel {
 	private static final BackgroundJobs JOBS = new BackgroundJobs("kernels");
 	private static volatile State state = State.NOTHING;
 	private static long bindings, layout, pipeline;
+	private static boolean nearMemory;
 	/** All faces that were ever in view, in the card's memory. */
 	private static Memory table;
 	/** How many of them are there, and since when their numbers are the same. */
@@ -250,8 +284,10 @@ public final class CornerKernel {
 		int meshes = CardCorners.meshes();
 		long partsAt = meshes * 8L, shownAt = partsAt + (long) parts.count() * CardCorners.PART, facesAt = shownAt + (long) shown.count() * CardCorners.SHOWN;
 		long newFaces = (long) (faces.count() - there) * CardCorners.FACE;
-		frame.lists.need(facesAt + newFaces);
-		long to = frame.lists.getDataPtr();
+		Memory lists = way == Way.NEAR && nearMemory ? frame.nearLists : frame.lists, read = way == Way.COPIED ? frame.copiedLists : lists;
+		lists.need(Math.max(facesAt + newFaces, 1 << 20));
+		read.need(Math.max(facesAt, 1 << 20));
+		long to = lists.getDataPtr();
 		for (int i = 0; i < meshes; i++) {
 			CardCorners.Mesh mesh = CardCorners.mesh(i);
 			MemoryUtil.memPutLong(to + i * 8L, mesh.to() < 0 ? 0 : Corners.two((int) (mesh.to() / 4), mesh.size() / 4));
@@ -259,17 +295,18 @@ public final class CornerKernel {
 		MemoryUtil.memCopy(parts.at(0), to + partsAt, shownAt - partsAt);
 		MemoryUtil.memCopy(shown.at(0), to + shownAt, facesAt - shownAt);
 		if (newFaces > 0) MemoryUtil.memCopy(faces.at(there), to + facesAt, newFaces);
-		bind(stack);
+		bind(stack, read);
 
 		VkCommandBuffer commands = frame.commands;
 		check(vkBeginCommandBuffer(commands, VkCommandBufferBeginInfo.calloc(stack).sType$Default().flags(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT)));
 		if (newFaces > 0) {
 			// The last frame may still read the table. If it starts afresh, that has to be over.
 			barrier(stack, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT, 0);
-			copy(stack, frame.lists, facesAt, table, (long) there * CardCorners.FACE, newFaces);
-			barrier(stack, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT);
+			copy(stack, lists, facesAt, table, (long) there * CardCorners.FACE, newFaces);
 			there = faces.count();
 		}
+		if (read != lists) copy(stack, lists, 0, read, 0, facesAt);
+		if (newFaces > 0 || read != lists) barrier(stack, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT);
 		vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
 		vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, stack.longs(frame.set), null);
 		vkCmdPushConstants(commands, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, stack.ints((int) (partsAt / 4), (int) (shownAt / 4), shown.count()));
@@ -284,8 +321,8 @@ public final class CornerKernel {
 	}
 
 	/** Tells the card which memory to use. The last frame with this number is done, so nothing uses the set right now. */
-	private static void bind(MemoryStack stack) {
-		Memory[] all = {table, frame.lists, frame.corners};
+	private static void bind(MemoryStack stack, Memory lists) {
+		Memory[] all = {table, lists, frame.corners};
 		for (int i = 0; i < all.length; i++) {
 			if (frame.known[i] == all[i].getId()) continue;
 			frame.known[i] = all[i].getId();
@@ -390,12 +427,21 @@ public final class CornerKernel {
 			check(vkCreateComputePipelines(device(), VK_NULL_HANDLE, info, null, made));
 			pipeline = made.get(0);
 			vkDestroyShaderModule(device(), module, null);
+			nearMemory = nearMemory();
 			table = new Memory("faces", VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, MemoryTypes.GPU_MEM);
 			state = State.MADE;
 		} catch (IOException | RuntimeException | LinkageError e) {
 			state = State.BROKEN;
 			PneumonoClient.LOGGER.warn("Could not make the kernel for corners, so the processor keeps doing it", e);
 		}
+	}
+
+	/** Whether there is memory in the card that the processor can write to. */
+	private static boolean nearMemory() {
+		for (int i = 0; i < DeviceManager.memoryProperties.memoryTypeCount(); i++) {
+			if ((DeviceManager.memoryProperties.memoryTypes(i).propertyFlags() & NEAR_MEMORY) == NEAR_MEMORY) return true;
+		}
+		return false;
 	}
 
 	/** Whether the part of the card that draws can also run kernels. Nearly every card can. */

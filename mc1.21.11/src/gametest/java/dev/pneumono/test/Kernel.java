@@ -18,6 +18,7 @@ final class Kernel {
 
 	/** Uses it for every single face, and has the processor check all that comes out. Null leaves it to the client again. */
 	static void always(Boolean always) {
+		if (always != null) CornerKernel.way = CornerKernel.Way.values()[(CornerKernel.way.ordinal() + 1) % CornerKernel.Way.values().length];
 		CornerKernel.always = always;
 		CornerKernel.checkAll = always == Boolean.TRUE;
 	}
