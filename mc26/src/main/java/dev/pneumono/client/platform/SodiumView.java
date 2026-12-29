@@ -59,8 +59,9 @@ public final class SodiumView {
 		}
 	}
 
-	/** What Sodium draws, sorted by region. A new object each time it changes. */
+	/** What Sodium draws, sorted by region. A new object each time it changes. Null if this is another Sodium. */
 	public static Object lists(Object manager) {
+		if (LISTS == null) return null;
 		try {
 			return (Object) LISTS.invokeExact(manager);
 		} catch (Throwable e) {

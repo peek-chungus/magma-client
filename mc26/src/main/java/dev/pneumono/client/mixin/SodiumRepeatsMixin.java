@@ -26,7 +26,7 @@ abstract class SodiumRepeatsMixin {
 	@WrapMethod(method = "tickVisibleRenders()V", require = 0)
 	private void pneumono$markOnce(Operation<Void> mark) {
 		Object lists = SodiumView.lists(this);
-		if (lists == pneumono$marked && TickCache.tick == pneumono$markedIn && Modules.FAST_DRAWING.on()) return;
+		if (lists != null && lists == pneumono$marked && TickCache.tick == pneumono$markedIn && Modules.FAST_DRAWING.on()) return;
 		pneumono$marked = lists;
 		pneumono$markedIn = TickCache.tick;
 		mark.call();
