@@ -549,6 +549,7 @@ public final class MenuScreen extends ClientScreen {
 	private static String describe(Module m) {
 		if (PneumonoClient.BASELINE) return "The game was started in baseline mode, to measure it without the client's features";
 		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
+		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one in the game's Controls";
 		return "Hold " + PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString() + " to look closer";

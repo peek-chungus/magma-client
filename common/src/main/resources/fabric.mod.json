@@ -8,7 +8,7 @@
 	"license": "All-Rights-Reserved",
 	"environment": "client",
 	"entrypoints": {
-		"preLaunch": ["dev.pneumono.client.shaders.ShaderStart", "dev.pneumono.client.start.EarlyStart"],
+		"preLaunch": ["dev.pneumono.client.start.VulkanClash", "dev.pneumono.client.shaders.ShaderStart", "dev.pneumono.client.start.EarlyStart"],
 		"client": ["dev.pneumono.client.PneumonoClient"]
 	},
 	"mixins": ["pneumono.mixins.json"],

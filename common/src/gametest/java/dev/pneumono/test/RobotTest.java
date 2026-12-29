@@ -845,6 +845,9 @@ public final class RobotTest implements FabricClientGameTest {
 	/** Lets go of everything, and checks that the game notices. */
 	private void calmDown() {
 		releaseEverything();
+		// Whoever dies in lava just now gets another screen in the way.
+		command("gamemode creative @a");
+		context.waitTicks(2);
 		closeScreens();
 		context.waitFor(mc -> Math.abs(ZoomState.turnScale() - 1) < 0.01, 200);
 		context.runOnClient(mc -> {

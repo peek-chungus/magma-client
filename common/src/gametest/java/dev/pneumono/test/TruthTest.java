@@ -93,7 +93,8 @@ public final class TruthTest implements FabricClientGameTest {
 		check(delay.contains("frames waiting") == shorter, (shorter ? "fewer" : "as many") + " finished frames wait with this on, but the menu says: " + delay);
 	}
 
-	private static String describe(Module module) {
+	/** What the menu says about a feature right now. */
+	static String describe(Module module) {
 		try {
 			var method = MenuScreen.class.getDeclaredMethod("describe", Module.class);
 			method.setAccessible(true);

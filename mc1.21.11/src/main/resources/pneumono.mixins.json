@@ -68,6 +68,7 @@
 		"TextOrderMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"VulkanModClearMixin",
 		"VulkanModCompileMixin",
 		"VulkanModCornersMixin",
 		"VulkanModFlushMixin",
