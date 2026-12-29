@@ -1,0 +1,53 @@
+package dev.pneumono.client;
+
+import dev.pneumono.client.platform.Game;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
+
+import java.lang.reflect.Method;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Finds out whether other mods add to the HUD, by the names of the classes that do. Minimaps for example put markers on
+ * it that stick to places in the world.
+ */
+public final class OtherHuds {
+	/** These only change how the game's own HUD looks or is drawn. */
+	private static final String[] HARMLESS = {"net.minecraft.", "net.fabricmc.", "dev.pneumono.", "net.raphimc.immediatelyfast.", "net.caffeinemc.", "net.vulkanmod.", "net.irisshaders."};
+	private static Boolean found;
+
+	private OtherHuds() {}
+
+	/** Looks once, when the first HUD is drawn. All mods have added theirs by then. */
+	static boolean found() {
+		if (found == null) {
+			Set<String> others = look();
+			found = !others.isEmpty();
+			if (found) PneumonoClient.LOGGER.info("Other mods add to the HUD, so it is worked out for every frame: {}", others);
+		}
+		return found;
+	}
+
+	/** The classes of other mods that add to the HUD now. */
+	public static Set<String> look() {
+		Set<String> others = new TreeSet<>();
+		try {
+			for (Object part : Game.hudParts()) add(others, part.getClass().getName());
+			for (Method method : Game.HUD.getDeclaredMethods()) {
+				MixinMerged merged = method.getAnnotation(MixinMerged.class);
+				if (merged != null) add(others, merged.mixin());
+			}
+		} catch (LinkageError | RuntimeException e) {
+			// Fabric or a mod looks different inside than we know, so there could be something.
+			others.add(e.toString());
+		}
+		return others;
+	}
+
+	private static void add(Set<String> others, String name) {
+		for (String start : HARMLESS) {
+			if (name.startsWith(start)) return;
+		}
+		others.add(name);
+	}
+}
