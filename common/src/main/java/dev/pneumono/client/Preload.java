@@ -38,11 +38,7 @@ public final class Preload {
 		long start = System.nanoTime();
 		int count = 0;
 		try {
-			for (String name : ClassList.read(LIST)) {
-				long job = System.nanoTime();
-				if (load(ClassList.name(name))) count++;
-				BackgroundJobs.rest(job);
-			}
+			for (String name : ClassList.read(LIST)) if (load(ClassList.name(name))) count++;
 		} catch (IOException e) {
 			PneumonoClient.LOGGER.warn("Could not load classes ahead of time", e);
 		}

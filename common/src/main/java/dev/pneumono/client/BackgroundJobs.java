@@ -3,12 +3,9 @@ package dev.pneumono.client;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
-import java.util.concurrent.locks.LockSupport;
 
 /** Does small jobs one after the other on a thread of its own. */
 public final class BackgroundJobs {
-	private static volatile boolean playing;
-
 	private final String what;
 	/** Held while a job is being done. */
 	private final Object working = new Object();
@@ -35,16 +32,6 @@ public final class BackgroundJobs {
 		Thread.ofPlatform().daemon().name("pneumono " + what).priority(Thread.NORM_PRIORITY).start(work);
 	}
 
-	/** Called in every tick with whether someone plays or is about to, so that the game needs the processor more than this does. */
-	static void playing(boolean now) {
-		playing = now;
-	}
-
-	/** Called on such a thread after each job. While someone plays, it leaves a PC with few cores three quarters of the time. */
-	static void rest(long jobStarted) {
-		if (playing) LockSupport.parkNanos(3 * (System.nanoTime() - jobStarted));
-	}
-
 	/** Forgets the jobs that are left and waits for the one that is being done. After that, what they use can be freed. */
 	public void stop() {
 		synchronized (this) {
@@ -62,10 +49,7 @@ public final class BackgroundJobs {
 	private void work() {
 		long start = System.nanoTime();
 		int count = 0;
-		for (long job = start; doNext(); job = System.nanoTime()) {
-			count++;
-			rest(job);
-		}
+		while (doNext()) count++;
 		PneumonoClient.LOGGER.info("Made {} {} ahead of time in {} ms", count, what, (System.nanoTime() - start) / 1_000_000);
 	}
 

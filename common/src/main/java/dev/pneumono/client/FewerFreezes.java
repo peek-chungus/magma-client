@@ -5,7 +5,6 @@ import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.FrameBudget;
 import dev.pneumono.core.Module;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.multiplayer.SessionSearchTrees;
 import net.minecraft.client.player.LocalPlayer;
@@ -38,7 +37,6 @@ public final class FewerFreezes extends Module {
 	}
 
 	void tick(Minecraft minecraft) {
-		BackgroundJobs.playing(!Game.loading() && (minecraft.level != null || minecraft.hasSingleplayerServer() || Game.screen() instanceof ConnectScreen));
 		Pipelines.tick();
 		if (!on()) return;
 		// Waits for the title screen, so that the game does not start any later because of this
