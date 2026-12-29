@@ -21,9 +21,10 @@ pack. The list is in `VulkanClash`. To try a newer version of one, add `-Dpneumo
 ## Shaders
 
 A line in `mods.json` such as `shader-mod/iris` puts that mod in the `shader-mod` folder instead of `mods`, where nothing loads it.
-The Prism files start the game with `-Dfabric.addMods=@config/pneumono-shader-mod.txt`. When a player turns shaders on, the client
+The Prism files start the game with `-Dfabric.addMods=@.pneumono/shader-mod.txt`. When a player turns shaders on, the client
 writes the folder's name into that file, and Fabric Loader loads the mod at the next start. So a player without shaders runs
 the same game as if the mod was not there. If the game ever refuses to start because of the shader mod, delete that file.
+It is not in `config`, because players share that folder with each other.
 
 | Pack | Shader mod | What it can do |
 |---|---|---|
@@ -40,6 +41,7 @@ The `.mrpack` files come without shaders, because they cannot set Java options a
 Edit `mods.json` if needed, then run `python3 pack/build_pack.py update`. It picks the newest stable version of each mod
 and adds any mod they need. A mod that only has early versions needs `@alpha` or `@beta` after its name. Commit both files. Make the same change in
 `.github/game-test-mods.txt`, so the game tests run next to the same mods. The pack only links to mods on Modrinth, it never contains them.
+`build` stops if a line of `lock.json` has a file from anywhere else, or one that would land outside of the folders for mods and shader packs.
 
 Each entry in `mods.json` is one pack. Its name starts with the Minecraft version. `1.21.11` draws with VulkanMod.
 `1.21.11-sodium` draws with Sodium instead, for PCs where Vulkan has trouble and for shaders, because Iris needs Sodium.
