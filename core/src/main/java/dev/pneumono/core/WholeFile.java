@@ -4,17 +4,37 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import java.util.zip.CRC32C;
 
 /** Files that are read and written in one piece. Whoever reads one finds the old or the new contents, never half of them. */
-final class WholeFile {
+public final class WholeFile {
+	private static final int MOST_TRIES = 10;
+
 	private WholeFile() {}
+
+	/**
+	 * For what the player made. The new file is on the disk before it takes the place of the old one. Without that, Windows could
+	 * keep neither of them if the computer goes down in the next seconds, only a file full of zeros.
+	 */
+	public static void save(Path file, String text) throws IOException {
+		Files.createDirectories(file.toAbsolutePath().getParent());
+		Path fresh = file.resolveSibling(file.getFileName() + ".tmp");
+		try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+			ByteBuffer bytes = StandardCharsets.UTF_8.encode(text);
+			while (bytes.hasRemaining()) out.write(bytes);
+			out.force(true);
+		}
+		replace(file, fresh);
+	}
 
 	/** The buffer is outside the Java heap. */
 	static ByteBuffer read(Path file, int maxBytes) throws IOException {
@@ -35,13 +55,25 @@ final class WholeFile {
 			try (FileChannel out = FileChannel.open(fresh, StandardOpenOption.WRITE)) {
 				for (ByteBuffer part : parts) while (part.hasRemaining()) out.write(part);
 			}
-			try {
-				Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-			} catch (AtomicMoveNotSupportedException e) {
-				Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
-			}
+			replace(file, fresh);
 		} finally {
 			Files.deleteIfExists(fresh);
+		}
+	}
+
+	/** Windows doesn't replace a file while another program has it open, like a virus scanner or a backup. Mostly that is over in a moment. */
+	private static void replace(Path file, Path fresh) throws IOException {
+		for (int tries = 1; ; tries++) {
+			try {
+				Files.move(fresh, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+				return;
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(fresh, file, StandardCopyOption.REPLACE_EXISTING);
+				return;
+			} catch (FileSystemException e) {
+				if (tries == MOST_TRIES) throw e;
+				LockSupport.parkNanos(20_000_000);
+			}
 		}
 	}
 

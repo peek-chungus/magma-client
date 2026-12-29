@@ -1,5 +1,7 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import dev.pneumono.client.LighterShaders;
 import dev.pneumono.client.platform.Pipelines;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.ShaderManager;
@@ -14,6 +16,11 @@ import java.util.Set;
 
 @Mixin(ShaderManager.class)
 abstract class ShaderManagerMixin {
+	@ModifyExpressionValue(method = "loadShader", at = @At(value = "INVOKE", target = "Lorg/apache/commons/io/IOUtils;toString(Ljava/io/Reader;)Ljava/lang/String;", remap = false))
+	private static String pneumono$lighter(String shader) {
+		return LighterShaders.lighter(shader);
+	}
+
 	@Inject(method = "apply(Lnet/minecraft/client/renderer/ShaderManager$Configs;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("TAIL"))
 	private void pneumono$loaded(CallbackInfo info) {
 		Pipelines.shadersLoaded();

@@ -1,10 +1,12 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.pipeline.PipelineBuilder;
 import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import dev.pneumono.client.LighterShaders;
 import dev.pneumono.client.platform.Pipelines;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.ShaderManager;
@@ -23,6 +25,12 @@ import java.util.concurrent.Executor;
 
 @Mixin(ShaderManager.class)
 abstract class ShaderManagerMixin {
+	/** Also the shaders of Sodium. */
+	@ModifyExpressionValue(method = {"loadShader", "loadInclude"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/Resource;readAllAsString()Ljava/lang/String;"))
+	private static String pneumono$lighter(String shader) {
+		return LighterShaders.lighter(shader);
+	}
+
 	@Inject(method = "compilePipelines", at = @At("HEAD"))
 	private static void pneumono$read(PipelineBuilder builder, ShaderSource shaders, List<PipelineCache.Key> pipelines, Executor workers, Executor renderThread, CallbackInfoReturnable<CompletableFuture<List<CompiledRenderPipeline>>> info) {
 		Pipelines.shadersRead(shaders);

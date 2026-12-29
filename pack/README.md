@@ -91,5 +91,8 @@ archive, so Java opens it before the client can check anything. If the last game
 it before the next start. `ClassArchive.java` says more. Without the archive, Java also does without the small one that it comes
 with, because the options name another. That is why the first start takes about 0.06 seconds longer than it did before.
 
+A computer that goes down right after an update can leave files that are empty or full of zeros, and the game would never start
+with them. So the program deletes such mods, and such jars that Fabric Loader keeps in `.fabric`, and they are made again.
+
 The Java options in the Prism files are set when someone imports them. The updater cannot change them later.
 A `.mrpack` cannot carry Java options at all.
