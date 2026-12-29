@@ -6,26 +6,35 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.GameData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.server.WorldLoader;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.level.progress.LevelLoadListener;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.OptionalLong;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 /**
- * Makes the new world while the player is still on the Create World screen. The game's own server runs in the background,
- * finds the spawn point and generates the chunks around it, with nobody in the world and time standing still. Pressing
- * Create then puts the player in that world, so it is the same world the game would have made after the press. If the
- * settings no longer match, or anything went wrong, it is thrown away and the game makes the world the normal way.
+ * Makes the next new world while the player is still in the menus. The game's own server runs in the background, finds the
+ * spawn point and generates the chunks around it, with nobody in the world and time standing still. Pressing Create then
+ * puts the player in that world, so it is the same world the game would have made after the press. If the settings no longer
+ * match, or anything went wrong, it is thrown away and the game makes the world the normal way.
+ *
+ * <p>This starts on the list of worlds, with the settings that the Create World screen shows when it opens. The game data for
+ * that screen, or for the saved world that the player opens instead, is loaded there too: see {@link PreparedData}.
  *
  * <p>Everything here runs on the render thread.
  */
@@ -36,6 +45,12 @@ public final class EarlyWorld {
 	/** Everything that can change which chunks are generated. The world's name, the game mode and cheats can not. */
 	record Settings(GameData.Source source, List<Object> generation, List<Object> rules) {}
 
+	/** Whether the next world has been prepared since the list of worlds opened. */
+	private static boolean prepared;
+	/** The seed and so on of the world that was started on the list of worlds. */
+	private static WorldOptions offered;
+	/** What the next Create World screen or saved world needs. */
+	private static PreparedData next;
 	/** The Create World screen that is open, if any. */
 	private static WorldCreationUiState screen;
 	/** What the screen's data packs and dimensions were when the source was written down. */
@@ -46,7 +61,7 @@ public final class EarlyWorld {
 	private static long wantedSince;
 	/** Whether the world being made knows the current settings. */
 	private static boolean told;
-	/** The world being made for that screen. */
+	/** The world being made for that screen, or for the next one. */
 	private static EarlyWorldThread making;
 	/** The world the player pressed Create for, until the game starts it. */
 	private static EarlyServer chosen;
@@ -85,11 +100,69 @@ public final class EarlyWorld {
 		Thread.ofPlatform().daemon().name("pneumono clean-up").start(() -> EarlyFolder.cleanUp(folder));
 	}
 
+	/** The list of worlds is open, so the player is about to open one or make a new one. */
+	private static void prepare() {
+		if (prepared || !on()) return;
+		prepared = true;
+		if (next == null) next = PreparedData.load(EarlyWorld::loaded);
+	}
+
+	/** If the player is still looking at the list, a new world gets the first data that is there, and whatever they open gets the second. */
+	private static void loaded(PreparedData data) {
+		if (data != next) return;
+		// The whole game now uses the data that was loaded last, but the world that is being made needs its own.
+		if (making != null) making.makeCurrent();
+		if (!prepared || screen != null || making != null) return;
+		WorldCreationUiState ui = data.newWorld();
+		Settings settings = settings(ui);
+		start(settings.source, data);
+		making.settled(EarlyWorldThread.Plan.of(ui, settings));
+		offered = ui.getSettings().options();
+		next = PreparedData.load(EarlyWorld::loaded);
+	}
+
+	/** Without data, it loads its own. */
+	private static void start(GameData.Source source, PreparedData data) {
+		making = last = new EarlyWorldThread(folder(), source, data, last);
+		making.start();
+	}
+
+	/** Whether the Create World screen can open without loading anything. */
+	public static boolean screenIsReady() {
+		return next != null && next.ready();
+	}
+
+	/** The game is loading the data for the Create World screen or for a saved world. This uses what is already there, if it fits. */
+	public static <D, R> CompletableFuture<R> load(WorldLoader.InitConfig config, WorldLoader.WorldDataSupplier<D> details, WorldLoader.ResultFactory<D, R> result,
+			Supplier<CompletableFuture<R>> load) {
+		PreparedData data = next;
+		next = null;
+		return PreparedData.finish(data, config, details, result, Minecraft.getInstance(), load);
+	}
+
+	/** The player opens one of their worlds instead of making a new one. */
+	public static void openingSaved() {
+		prepared = false;
+		if (making != null) making.throwAway();
+		making = null;
+	}
+
+	private static void dropPreparedData() {
+		if (next != null) next.throwAway();
+		next = null;
+	}
+
 	/** The Create World screen opened. It also does so again after every resize. */
 	public static void opened(WorldCreationUiState ui) {
 		if (screen == ui || !on()) return;
-		closed();
+		if (screen != null) closed();
+		// Not every way to this screen needs it.
+		dropPreparedData();
 		screen = ui;
+		if (making != null) making.wanted();
+		// The seed is random until the player types one, so it can be that of the world that is already there.
+		if (making != null && offered != null && ui.getSeed().isEmpty()) ui.setSettings(ui.getSettings().withOptions(options -> options.withSeed(OptionalLong.of(offered.seed()))));
+		offered = null;
 		change(settings(ui));
 		wantedSince -= SETTLE_NANOS;
 		ui.addListener(state -> {
@@ -106,8 +179,10 @@ public final class EarlyWorld {
 		if (making != null) making.settled(null);
 	}
 
-	/** The player left the Create World screen without making a world. */
+	/** The player left the Create World screen or the list of worlds without making a new one. */
 	public static void closed() {
+		prepared = false;
+		dropPreparedData();
 		forgetScreen();
 		if (making != null) making.throwAway();
 		if (chosen != null) chosen.throwAway();
@@ -129,11 +204,6 @@ public final class EarlyWorld {
 	}
 
 	public static void tick() {
-		if (screen == null) {
-			// Something pressed Create without starting the world.
-			if (chosen != null) closed();
-			return;
-		}
 		if (Minecraft.getInstance().level != null || Game.screen() instanceof TitleScreen) {
 			closed();
 			return;
@@ -143,15 +213,22 @@ public final class EarlyWorld {
 			closed();
 			return;
 		}
+		if (screen == null) {
+			// Something pressed Create without starting the world.
+			if (chosen != null) closed();
+			if (Game.screen() instanceof SelectWorldScreen) prepare();
+			return;
+		}
 		if (making != null && !making.fits(wanted)) {
 			making.throwAway();
-			making = null;
+			// Another seed needs the same data, so that can be loaded while the player is still typing it.
+			if (making.uses(wanted.source)) start(wanted.source, null);
+			else making = null;
 		}
 		if (making != null && told || System.nanoTime() - wantedSince < SETTLE_NANOS) return;
 		if (making == null) {
 			if (!possible(screen.getSettings())) return;
-			making = last = new EarlyWorldThread(folder(), wanted.source, last);
-			making.start();
+			start(wanted.source, null);
 		}
 		making.settled(EarlyWorldThread.Plan.of(screen, wanted));
 		told = true;
@@ -171,7 +248,7 @@ public final class EarlyWorld {
 		forgetScreen();
 		if (chosen != null || last == null) return;
 		stopLast();
-		GameData.makeCurrent(ui.getSettings());
+		GameData.makeCurrent(ui.getSettings().dataPackResources());
 	}
 
 	/** The game is about to start a server. There must not be another one, unless it is the one it will use. */
@@ -192,6 +269,11 @@ public final class EarlyWorld {
 	/** Whether this is the thread of a world that nobody wants anymore. Unlike the rest here, any thread can ask. */
 	public static boolean discarding() {
 		return Thread.currentThread() instanceof EarlyWorldThread thread && thread.unwanted();
+	}
+
+	/** For work that the thread of an early world gives to other threads. Once nobody wants that world anymore, they don't have to do it. */
+	public static <T> Supplier<T> whileWanted(Supplier<T> work, T otherwise) {
+		return Thread.currentThread() instanceof EarlyWorldThread thread ? () -> thread.unwanted() ? otherwise : work.get() : work;
 	}
 
 	/** The server of the world that was made early, if the player pressed Create for it. It moves into the given folder. */

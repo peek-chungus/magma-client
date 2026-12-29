@@ -11,6 +11,7 @@
 		"CameraMixin",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
+		"CreateWorldScreenAccess",
 		"CreateWorldScreenMixin",
 		"CrosshairMixin",
 		"D3D12GpuSurfaceMixin",
@@ -47,9 +48,11 @@
 		"ScreenEffectRendererMixin",
 		"ServerChunkCacheMixin",
 		"SidebarMixin",
+		"StrongholdsMixin",
 		"StructureFoldersMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
+		"WorldOpenFlowsMixin",
 		"WorldStartMixin"
 	],
 	"injectors": {"defaultRequire": 1}

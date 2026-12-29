@@ -2,13 +2,16 @@ package dev.pneumono.test;
 
 import dev.pneumono.client.early.EarlyServer;
 import dev.pneumono.client.early.EarlyWorld;
+import dev.pneumono.client.early.PreparedData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
-/** Looks into the world that is being made on the Create World screen. */
+/** Looks into the world that is being made in the menus. */
 public final class EarlyWorlds {
 	private static volatile boolean allowed;
 
@@ -34,13 +37,34 @@ public final class EarlyWorlds {
 	}
 
 	static boolean none() {
-		return get(EarlyWorld.class, null, "making") == null;
+		return thread() == null;
+	}
+
+	/** Whether the world is being made with the settings on the Create World screen. */
+	static boolean upToDate() {
+		return (boolean) get(EarlyWorld.class, null, "told");
+	}
+
+	private static Object thread() {
+		return get(EarlyWorld.class, null, "making");
 	}
 
 	static int chunksReady() {
 		EarlyServer server = server();
 		Object chunks = server == null ? null : get(EarlyServer.class, server, "spawnChunks");
 		return chunks == null ? 0 : (int) call(chunks, "ready");
+	}
+
+	/** The recipes, tags and so on that were loaded on the list of worlds. */
+	static Object preparedData() {
+		CompletableFuture<?> loading = (CompletableFuture<?>) get(PreparedData.class, get(EarlyWorld.class, null, "next"), "loading");
+		return get(loading.join().getClass(), loading.join(), "managers");
+	}
+
+	/** The same of a server. */
+	static Object data(MinecraftServer server) {
+		Object resources = get(MinecraftServer.class, server, "resources");
+		return get(resources.getClass(), resources, "managers");
 	}
 
 	/** One round of the test API's phases, in which the server gets its turn. */
@@ -53,7 +77,7 @@ public final class EarlyWorlds {
 	}
 
 	private static Object ofThread(String field) {
-		Object thread = get(EarlyWorld.class, null, "making");
+		Object thread = thread();
 		return thread == null ? null : get(thread.getClass(), thread, field);
 	}
 
