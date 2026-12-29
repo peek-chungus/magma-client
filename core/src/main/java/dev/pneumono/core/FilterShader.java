@@ -1,5 +1,6 @@
 package dev.pneumono.core;
 
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,7 +15,8 @@ public final class FilterShader {
 			PLAIN = Pattern.compile("\\bvec4 nearestColor = (sampleNearest\\([^;]+\\));\\s*return mix\\(nearestColor, rgssColor, blendFactor\\);"),
 			OTHER_WAY = Pattern.compile("\\b(blendFactor|return|discard)\\b"),
 			/** These compare a pixel with the ones next to it. They must not come after a way out, because some of those may have taken it. */
-			READ_WITH_NEIGHBORS = Pattern.compile("\\btexture(Offset|Proj|ProjOffset)?\\s*\\("), NEIGHBORS = Pattern.compile("\\b(dFd[xy]|fwidth|textureQueryLod)");
+			READ_WITH_NEIGHBORS = Pattern.compile("\\btexture(Offset|Proj|ProjOffset)?\\s*\\("), NEIGHBORS = Pattern.compile("\\b(dFd[xy]|fwidth|textureQueryLod)"),
+			NAME = Pattern.compile("\\b[A-Za-z_]\\w*"), CHANGES_ITS_INPUT = Pattern.compile("\\b(in)?out\\s[\\w\\s]+[,)\\[]");
 
 	private FilterShader() {}
 
@@ -27,8 +29,15 @@ public final class FilterShader {
 		String filtered = shader.substring(share.end(), plain.start());
 		if (!filtered.contains("vec4 rgssColor = ") || OTHER_WAY.matcher(filtered).find()) return shader;
 		if (READ_WITH_NEIGHBORS.matcher(filtered).find() || NEIGHBORS.matcher(filtered).find()) return shader;
+		if (CHANGES_ITS_INPUT.matcher(shader).find() || !readyBefore(plain.group(1), shader.substring(0, share.end()), filtered)) return shader;
 		// Mixing may still change the last digit of the filtered color, and that can decide whether there is a hole in leaves. So no way out there.
 		return shader.substring(0, share.end()) + " if (blendFactor <= 0.0) return " + plain.group(1) + ";" + filtered
 				+ "if (blendFactor >= 1.0 && rgssColor.a > 0.9) return rgssColor; " + shader.substring(plain.start());
+	}
+
+	/** The first way out works out the plain color sooner. So everything in it has to be there by then, and the code in between must not change it. */
+	private static boolean readyBefore(String plain, String before, String between) {
+		return NAME.matcher(plain).results().map(MatchResult::group).allMatch(name -> Pattern.compile("\\b" + name + "\\b").matcher(before).find()
+				&& !Pattern.compile("(\\w\\s+|\\+\\+\\s*|--\\s*)" + name + "\\b|\\b" + name + "\\b(\\s*(\\.\\s*\\w+|\\[[^]]*]))*\\s*(\\+\\+|--|([-+*/%&|^]|<<|>>)?=(?!=))").matcher(between).find());
 	}
 }

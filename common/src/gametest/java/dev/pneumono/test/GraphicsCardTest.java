@@ -36,6 +36,7 @@ public final class GraphicsCardTest implements FabricClientGameTest {
 			world.getServer().runCommand("tp @a 0.3 101 -1 3 12");
 			context.runOnClient(mc -> {
 				Still.on = true;
+				LighterShaders.on = false;
 				mc.options.textureFiltering().set(TextureFilteringMethod.RGSS);
 				mc.options.vignette().set(true);
 			});
@@ -47,6 +48,7 @@ public final class GraphicsCardTest implements FabricClientGameTest {
 			edge(context, 0, "own-shader");
 			check(DarkEdge.skipped == skipped, "the dark edge was left out, although a resource pack may show something else there");
 
+			context.runOnClient(mc -> LighterShaders.on = true);
 			Packs.use(context, null);
 			BufferedImage lighter = blocks(context, world, "lighter");
 			int changed = context.computeOnClient(mc -> LighterShaders.CHANGED.get()) - left;
@@ -61,6 +63,7 @@ public final class GraphicsCardTest implements FabricClientGameTest {
 			for (Module m : Modules.ALL) m.enabled.reset();
 			context.runOnClient(mc -> {
 				Still.on = false;
+				LighterShaders.on = null;
 				mc.options.textureFiltering().set(filter);
 				mc.options.vignette().set(edge);
 			});
