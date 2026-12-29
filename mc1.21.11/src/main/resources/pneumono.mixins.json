@@ -66,6 +66,7 @@
 		"StrongholdsMixin",
 		"StructureTemplateManagerMixin",
 		"TextOrderMixin",
+		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
 		"VulkanModCompileMixin",

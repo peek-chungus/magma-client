@@ -39,6 +39,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final int SWATCH = 8;
 	private static final int FOOTER = 14;
 
+	/** The buttons under the name, in their order. */
+	private final List<Button> grid = new ArrayList<>();
 	private int left;
 	private int wordTop;
 	private int wordScale;
@@ -98,11 +100,18 @@ public final class ClientTitleScreen extends TitleBase {
 		return 50;
 	}
 
+	@Override
+	protected List<Button> buttons() {
+		return grid;
+	}
+
 	private void layOut() {
 		laidOut = children().size();
-		List<Button> grid = new ArrayList<>();
+		grid.clear();
 		int iconRight = width - 6;
 		for (GuiEventListener child : children()) {
+			// Essential draws a menu of its own, and these only stand in for its parts. They show their names when they are moved.
+			if (child.getClass().getName().startsWith("gg.essential.")) continue;
 			if (ThemedButtons.themed(child)) {
 				grid.add((Button) child);
 			} else if (child instanceof Button icon && ThemedButtons.icon(icon)) {

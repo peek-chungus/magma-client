@@ -66,6 +66,7 @@
 		"StrongholdsMixin",
 		"StructureFoldersMixin",
 		"TextOrderMixin",
+		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
 		"WorldOpenFlowsMixin",
