@@ -54,7 +54,8 @@ public final class ItemsHud extends HudItem {
 	public void prepare(boolean editing) {
 		long now = System.nanoTime();
 		if (!editing && next != 0 && now - next < 0) return;
-		next = now + REFRESH;
+		// The game must not go on with a sample from the editor.
+		next = editing ? 0 : now + REFRESH;
 		Minecraft mc = Minecraft.getInstance();
 		counts = mc.player == null ? List.of() : count(mc.player.getInventory());
 		nameOnly = editing && counts.isEmpty();

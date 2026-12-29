@@ -10,6 +10,7 @@
 		"BerylPictureMixin",
 		"BerylScreenshotMixin",
 		"BlockStateCacheMixin",
+		"CameraMixin",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
 		"CrashMixin",

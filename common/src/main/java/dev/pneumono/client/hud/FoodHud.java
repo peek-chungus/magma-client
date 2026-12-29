@@ -65,8 +65,9 @@ public final class FoodHud extends TextHud {
 		if (food != null) lines.add(Component.literal("+" + food.nutrition() + " food, +" + number(food.saturation()) + " saturation").withColor(0xFFB36B));
 	}
 
+	/** What eating it gives, or null. A server can make an item with a food value that can't be eaten. */
 	private static FoodProperties food(ItemStack stack) {
-		return stack.get(DataComponents.FOOD);
+		return stack.has(DataComponents.CONSUMABLE) ? stack.get(DataComponents.FOOD) : null;
 	}
 
 	private static String number(float value) {

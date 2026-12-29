@@ -23,6 +23,9 @@ import java.util.function.Consumer;
 
 /** Game calls that are named differently between Minecraft versions. */
 public final class Game {
+	/** Whether the client itself waits between frames for the FPS limit. */
+	public static final boolean SPACES_FRAMES = true;
+
 	private Game() {}
 
 	public static Screen screen() {
@@ -42,9 +45,11 @@ public final class Game {
 		return Minecraft.getInstance().getOverlay() != null;
 	}
 
-	/** Shows a line in chat to this player only. Nothing is sent. */
+	/** Shows a line in chat to this player only, and reads it to players who use the narrator. Nothing is sent. */
 	public static void showMessage(String text) {
-		chat().addMessage(Component.literal(text));
+		Component message = Component.literal(text);
+		chat().addMessage(message);
+		Minecraft.getInstance().getNarrator().saySystemQueued(message);
 	}
 
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */
@@ -55,9 +60,9 @@ public final class Game {
 	/** Lets the player type for a text box that is not chosen right now. This version always sends letters. */
 	public static void typing(EditBox box, boolean on) {}
 
-	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. */
+	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. Hitboxes and chunk borders alone do not. */
 	public static boolean debugScreen() {
-		return Minecraft.getInstance().getDebugOverlay().showDebugScreen();
+		return Minecraft.getInstance().debugEntries.isOverlayVisible();
 	}
 
 	/** The size of the client's menus and HUD next to the game's own GUI. */

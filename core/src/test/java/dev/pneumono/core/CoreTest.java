@@ -259,6 +259,8 @@ class CoreTest {
 		assertEquals("W", KeyLabel.of("key.keyboard.w", "W"));
 		assertEquals("\u2190", KeyLabel.of("key.keyboard.left", "Left Arrow"));
 		assertEquals("K8", KeyLabel.of("key.keyboard.keypad.8", "Keypad 8"));
+		// A mouse with many buttons also has a button 1.
+		assertEquals("B10", KeyLabel.of("key.mouse.10", "Button 10"));
 		assertEquals("Space", KeyLabel.of("key.keyboard.space", "Space"));
 		assertEquals("", KeyLabel.of("key.keyboard.unknown", " "));
 	}
@@ -377,5 +379,16 @@ class CoreTest {
 		assertEquals(0.5, Math.pow(BlurMath.keep(0.5, 1 / 240.0), 4), 1e-6);
 		assertEquals(0, BlurMath.keep(0.9, 1));
 		assertEquals(0, BlurMath.keep(0.9, 0));
+	}
+
+	/** The game would show these backwards in Arabic or Hebrew. */
+	@Test
+	void numbersKeepTheirOrderInEveryLanguage() {
+		assertTrue(LeftToRight.is("-20 64 10"));
+		assertTrue(LeftToRight.is("["));
+		assertTrue(LeftToRight.is("120 FPS (90 low)"));
+		assertFalse(LeftToRight.is("\u0633\u0631\u0639\u0629 2  1:30"), "Arabic words need the game's own order");
+		assertFalse(LeftToRight.is("\u05de\u05d4\u05d9\u05e8\u05d5\u05ea 2"), "Hebrew words need the game's own order");
+		assertFalse(LeftToRight.is("\u00a7cRed"), "color codes need the game's own way of drawing");
 	}
 }

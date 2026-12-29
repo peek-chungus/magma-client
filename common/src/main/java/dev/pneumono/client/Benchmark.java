@@ -22,6 +22,7 @@ public final class Benchmark {
 	private static boolean running;
 	private static long start;
 	private static float startYaw;
+	private static float yaw;
 	private static int oldLimit;
 	private static boolean oldVsync;
 
@@ -40,7 +41,7 @@ public final class Benchmark {
 		oldVsync = minecraft.options.enableVsync().get();
 		minecraft.options.framerateLimit().set(260);
 		minecraft.options.enableVsync().set(false);
-		startYaw = minecraft.player.getYRot();
+		startYaw = yaw = minecraft.player.getYRot();
 		start = System.nanoTime();
 		running = true;
 		PneumonoClient.LOGGER.info("Benchmark running for {} seconds", (WARM_UP + LENGTH) / 1_000_000_000L);
@@ -52,9 +53,17 @@ public final class Benchmark {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.player == null || Game.screen() != null) return;
 		long elapsed = now - start;
-		minecraft.player.setYRot(startYaw + (float) (elapsed / 1e9 * 36));
-		minecraft.player.setXRot(10);
+		yaw = startYaw + (float) (elapsed / 1e9 * 36);
 		if (elapsed > WARM_UP) STATS.record(frame);
+	}
+
+	/** Where the camera looks instead of where the player looks. The player never turns, so nothing has to be turned back. */
+	public static float yaw(float normal) {
+		return running ? yaw : normal;
+	}
+
+	public static float pitch(float normal) {
+		return running ? 10 : normal;
 	}
 
 	static void tick(Minecraft minecraft) {
