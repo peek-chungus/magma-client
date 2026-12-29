@@ -5,8 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.Corners;
 import dev.pneumono.client.ItemFaces;
+import dev.pneumono.client.OtherMods;
 import dev.pneumono.client.mixin.MultiPartModelAccessor;
 import dev.pneumono.client.mixin.WeightedVariantsAccessor;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
@@ -38,6 +40,7 @@ public final class BlockFaces {
 
 	/** Whether Fabric rounds the way the faces of such a block point to a byte, like Sodium. Not in this version. */
 	public static final boolean ROUNDED = false;
+	private static final boolean CHANGED = OtherMods.change(ModelBlockRenderer.class);
 	private static final Direction[] SIDES = Direction.values();
 	/** The game has one color for all faces that get one, whatever their number is. No block in the game has a higher number. */
 	private static final int[] TINTS = new int[4];
@@ -81,7 +84,7 @@ public final class BlockFaces {
 
 	/** Writes a block. False if the game has to do that. */
 	public static boolean write(PoseStack.Pose pose, VertexConsumer out, BlockStateModel model, float r, float g, float b, int light, int overlay, RenderType type) {
-		if (!ItemFaces.on() || !(model instanceof Model known) || !(out instanceof Corners.Room room) || room.pneumono$corner() != Corners.WHOLE) return false;
+		if (CHANGED || !ItemFaces.on() || !(model instanceof Model known) || !(out instanceof Corners.Room room) || room.pneumono$corner() != Corners.WHOLE) return false;
 		ItemFaces.Face[] faces = known.pneumono$faces();
 		if (faces == null) return false;
 		boolean culled = type.pipeline().isCull() && type.pipeline().getVertexShader().getNamespace().equals("minecraft") && BackFaces.start(pose.pose());

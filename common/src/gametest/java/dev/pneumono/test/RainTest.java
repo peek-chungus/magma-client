@@ -1,6 +1,7 @@
 package dev.pneumono.test;
 
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OtherMods;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.Rainfall;
 import dev.pneumono.client.TickCache;
@@ -9,11 +10,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.WeatherEffectRenderer;
 import net.minecraft.client.renderer.WeatherEffectRenderer.ColumnInstance;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /** Checks that "Faster drawing" finds exactly the same rain and snow as the game, and looks at each place only once per tick. */
 public final class RainTest implements FabricClientGameTest {
@@ -23,6 +26,8 @@ public final class RainTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		// Next to mods that change the rain, the game has to find it. What we add ourselves is found in the same way.
+		if (!OtherMods.look(WeatherEffectRenderer.class, Set.of()).contains("dev.pneumono.client.mixin.RainfallMixin")) throw new AssertionError("does not notice who changes the rain");
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		int radius = context.computeOnClient(mc -> mc.options.weatherRadius().get());
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {

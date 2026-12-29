@@ -1,5 +1,6 @@
 package dev.pneumono.client;
 
+import net.minecraft.client.renderer.WeatherEffectRenderer;
 import net.minecraft.client.renderer.WeatherEffectRenderer.ColumnInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -75,6 +76,8 @@ public final class Rainfall {
 	private static final RandomSource RANDOM = RandomSource.create(0);
 	private static final BlockPos.MutableBlockPos PLACE = new BlockPos.MutableBlockPos();
 	private static final Column[] COLUMNS = new Column[SIDE * SIDE];
+	/** Some mods leave out the rain or the snow, or choose where it falls. */
+	private static final boolean CHANGED = OtherMods.change(WeatherEffectRenderer.class);
 	private static WeakReference<Level> known = new WeakReference<>(null);
 	private static int radius;
 	/** How many places were looked up so far. Only the test reads it. */
@@ -84,7 +87,7 @@ public final class Rainfall {
 
 	/** Finds everything that falls around the eyes. The snow drifts with {@code time}. False if the game has to do it. */
 	public static boolean find(Sky sky, Level level, Vec3 eyes, int around, long ticks, float time, float partial, List<ColumnInstance> rain, List<ColumnInstance> snow) {
-		if (!Modules.FAST_DRAWING.on() || around >= SIDE / 2) return false;
+		if (!Modules.FAST_DRAWING.on() || CHANGED || around >= SIDE / 2) return false;
 		if (known.get() != level || radius != around) {
 			known = new WeakReference<>(level);
 			radius = around;

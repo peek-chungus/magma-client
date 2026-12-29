@@ -2,6 +2,7 @@ package dev.pneumono.client;
 
 import dev.pneumono.client.platform.TextRun;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.font.GlyphRenderTypes;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import net.minecraft.util.FormattedCharSequence;
@@ -76,7 +77,7 @@ public final class Texts {
 		@Override
 		public void acceptEffect(TextRenderable letter) {
 			// Heads and pictures in a text can still change.
-			if (letter.getClass().getEnclosingClass() != BakedSheetGlyph.class) steady = false;
+			if (letter.getClass().getEnclosingClass() != BakedSheetGlyph.class || OtherMods.change(letter.getClass())) steady = false;
 			if (!steady) return;
 			if (!run.isEmpty() && run.getFirst().renderType(Font.DisplayMode.NORMAL) != letter.renderType(Font.DisplayMode.NORMAL)) end();
 			run.add(letter);
@@ -93,11 +94,14 @@ public final class Texts {
 	private static final Map<Kept, Kept> KNOWN = new HashMap<>();
 	private static final Kept ASKED = new Kept();
 	private static int tick;
+	/** Whether another mod has a say in how letters look. It could give each one of a text its own color, and a new one in every frame. */
+	private static boolean changed;
 
 	private Texts() {}
 
 	/** The same text from an earlier frame, or a new one. */
 	public static Font.PreparedText get(Font font, FormattedCharSequence letters, float x, float y, int color, boolean shadow, boolean empty, int background, Supplier<Font.PreparedText> prepare) {
+		if (changed) return prepare.get();
 		if (tick != TickCache.tick) {
 			tick = TickCache.tick;
 			KNOWN.values().removeIf(k -> k.until < tick);
@@ -113,11 +117,15 @@ public final class Texts {
 		}
 		if (!kept.known) {
 			kept.known = true;
-			Runs runs = new Runs();
-			kept.text.visit(runs);
-			runs.end();
-			kept.steady = runs.steady && kept.text instanceof Prepared;
-			if (kept.steady) ((Prepared) kept.text).pneumono$runs(runs.all.toArray(TextRenderable[]::new));
+			changed = OtherMods.change(kept.text.getClass()) || OtherMods.change(BakedSheetGlyph.class) || OtherMods.change(GlyphRenderTypes.class);
+			if (changed) return prepare.get();
+			if (kept.text instanceof Prepared text) {
+				Runs runs = new Runs();
+				kept.text.visit(runs);
+				runs.end();
+				kept.steady = runs.steady;
+				if (kept.steady) text.pneumono$runs(runs.all.toArray(TextRenderable[]::new));
+			}
 		}
 		return kept.steady ? kept.text : prepare.get();
 	}

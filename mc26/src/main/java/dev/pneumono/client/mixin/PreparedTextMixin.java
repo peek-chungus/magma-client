@@ -1,5 +1,6 @@
 package dev.pneumono.client.mixin;
 
+import dev.pneumono.client.OtherMods;
 import dev.pneumono.client.Texts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
@@ -21,7 +22,7 @@ abstract class PreparedTextMixin implements Texts.Prepared {
 
 	@Inject(method = "visit", at = @At("HEAD"), cancellable = true, require = 0)
 	private void pneumono$draw(Font.GlyphVisitor screen, CallbackInfo info) {
-		if (pneumono$runs == null || !(screen instanceof Texts.Drawing)) return;
+		if (pneumono$runs == null || !(screen instanceof Texts.Drawing) || OtherMods.change(screen.getClass())) return;
 		for (TextRenderable run : pneumono$runs) screen.acceptEffect(run);
 		info.cancel();
 	}

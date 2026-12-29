@@ -139,6 +139,7 @@
 		"VulkanModWaterMixin",
 		"VulkanModWindowMixin",
 		"VulkanModWorldIconMixin",
+		"WeightedVariantsAccessor",
 		"WorldOpenFlowsMixin",
 		"WorldStartMixin",
 		"vulkan.CloudRendererMixin",
@@ -150,8 +151,7 @@
 		"vulkan.PostPassMixin",
 		"vulkan.RendererMixin",
 		"vulkan.SectionGraphMixin",
-		"vulkan.WorldRendererMixin",
-		"WeightedVariantsAccessor"
+		"vulkan.WorldRendererMixin"
 	],
 	"injectors": {"defaultRequire": 1}
 }
