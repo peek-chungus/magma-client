@@ -7,6 +7,7 @@ import dev.pneumono.test.server.CreateWorldScreenAccess;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.fabric.impl.client.gametest.world.TestWorldSaveImpl;
@@ -17,8 +18,15 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -35,10 +43,16 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 
 	private final List<String> problems = new ArrayList<>();
 	private EarlyServer early;
+	private boolean joined;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> {
+			if (server != early || joined) return;
+			joined = true;
+			chestIsSafe(server);
+		});
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
 		EarlyWorlds.allow(true);
 		try {
@@ -47,6 +61,7 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 			context.runOnClient(minecraft -> {
 				addPack();
 				settings().setAllowCommands(true);
+				settings().setBonusChest(true);
 				settings().setWorldType(new WorldCreationUiState.WorldTypeEntry(settings().getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)));
 			});
 			context.waitFor(minecraft -> EarlyWorlds.chunksReady() > 0, TIMEOUT);
@@ -55,6 +70,7 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 			context.clickScreenButton("selectWorld.create");
 			try (TestSingleplayerContext world = playing(context, folder)) {
 				check(context.computeOnClient(minecraft -> minecraft.getSingleplayerServer() == early), "the world was not made early, so this tested nothing");
+				check(joined, "the test missed the moment when the player joined");
 				switchOnPack(context, world);
 			}
 		} finally {
@@ -63,6 +79,17 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 			Modules.FAST_WORLD_LOAD.enabled.reset();
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** The game places the bonus chest only once. If it dies now, a world that counts as made without that chest being saved will never have one. */
+	private void chestIsSafe(MinecraftServer server) {
+		try {
+			CompoundTag world = NbtIo.readCompressed(server.getWorldPath(LevelResource.LEVEL_DATA_FILE), NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("Data");
+			Path chunks = DimensionType.getStorageFolder(Level.OVERWORLD, server.getWorldPath(LevelResource.ROOT)).resolve("region");
+			check(!world.getBooleanOr("initialized", false) || Files.isDirectory(chunks), "the saved world counts as made, but its bonus chest was not saved");
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	/** The player added a data pack on the Create World screen, but left it off. */
