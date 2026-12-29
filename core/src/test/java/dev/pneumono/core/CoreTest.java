@@ -135,6 +135,31 @@ class CoreTest {
 		assertTrue(c.position.isDefault());
 	}
 
+	/** Up to v6 there was a feature that held the sprint key. The newer ones have a toggle instead. */
+	@Test void autoSprintBecomesTheSprintToggle(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		for (boolean on : new boolean[] {true, false}) {
+			// v5 saved every value, v6 only what the player changed.
+			for (String version : List.of("", "\"version\":2,")) {
+				Files.writeString(f, "{" + version + "\"auto_sprint\":{\"enabled\":" + on + "}}");
+				assertEquals(on, sprintToggle(f).on());
+			}
+		}
+		Files.writeString(f, "{\"version\":2,\"auto_sprint\":{\"enabled\":true}}");
+		Config config = new Config(f);
+		Module toggle = new Module("sprint_toggle", "t", "t", Module.Category.GAMEPLAY, false);
+		config.load(List.of(toggle));
+		toggle.enabled.set(false);
+		config.save(List.of(toggle));
+		assertFalse(sprintToggle(f).on(), "the player turned it off again");
+	}
+
+	private static Module sprintToggle(Path file) {
+		Module toggle = new Module("sprint_toggle", "t", "t", Module.Category.GAMEPLAY, false);
+		assertEquals(List.of(), new Config(file).load(List.of(toggle)));
+		return toggle;
+	}
+
 	@Test void defaultsAreNotSaved(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("c.json");
 		new Config(f).save(List.of(coordinates(), new Sample()));

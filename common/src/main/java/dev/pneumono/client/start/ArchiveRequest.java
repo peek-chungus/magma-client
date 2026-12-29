@@ -70,14 +70,13 @@ final class ArchiveRequest {
 		needed.forEach(reason::add);
 		String text = Long.toHexString(reason.value());
 		if (!archive.wanted(text, ClassArchive.used(), classes) || Files.getFileStore(ClassArchive.FOLDER).getUsableSpace() < MIN_SPACE) return;
-		boolean done = false;
 		try {
 			String jars = write(archive);
 			if (!jars.isEmpty()) needed.addAll(List.of("-cp", jars));
 			ArchiveMaker.start(archive, text, classes, needed);
-			done = true;
-		} finally {
-			if (!done) archive.cleanUp();
+		} catch (IOException | JMException | RuntimeException e) {
+			archive.giveUp(text, classes);
+			throw e;
 		}
 	}
 

@@ -202,6 +202,12 @@ public final class EarlyWorld {
 		chosen = null;
 	}
 
+	/** The player closes the game. Next it ends its other threads. A server that needs them to stop would then wait forever, and the game would never end. */
+	public static void gameStops() {
+		closed();
+		if (last != null) stopLast();
+	}
+
 	/** The player pressed Create, but the game did not need a world for this computer. */
 	public static void madeElsewhere() {
 		if (making != null) closed();

@@ -16,6 +16,8 @@ public final class OtherMod implements ClientModInitializer {
 	public static volatile long usedDelay;
 	public static volatile boolean smallButton;
 	public static volatile boolean ownTitle;
+	public static volatile boolean logo;
+	public static volatile int logos;
 	/** The last screen that the pretend mod could draw something of its own on. */
 	public static volatile Screen drawnOver;
 	/** Named like the keys of Zoomify, OK Zoomer and Logical Zoom. Theirs are on C, this one is on no key until a test needs it. */

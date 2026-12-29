@@ -54,7 +54,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		Game.registerKey(ZOOM_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
-		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.closed());
+		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
 		Game.wrapSidebar(Modules.SIDEBAR_AND_CHAT::drawSidebar);
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.joinedServer());
