@@ -84,6 +84,26 @@ class CoreTest {
 		assertEquals(old, Files.getLastModifiedTime(f), "written again without a change");
 	}
 
+	/** Each try can hold up the game for a fifth of a second, so an open menu must not try the same again every second. */
+	@Test void anOpenMenuTriesOnlyOnceToSaveWhatCannotBeSaved(@TempDir Path dir) throws Exception {
+		Path f = Files.createDirectory(dir.resolve("c.json"));
+		Files.writeString(f.resolve("full"), "");
+		Config config = new Config(f);
+		Sample s = new Sample();
+		for (double size = 6; size < 8; size++) {
+			s.size.set(size);
+			assertFalse(config.saveSettled(List.of(s)));
+			assertThrows(IOException.class, () -> config.saveSettled(List.of(s)));
+			for (int i = 0; i < 3; i++) assertFalse(config.saveSettled(List.of(s)));
+		}
+		assertFalse(Files.exists(dir.resolve("c.json.tmp")), "a part of the file was left behind");
+		assertThrows(IOException.class, () -> config.save(List.of(s)));
+		Files.delete(f.resolve("full"));
+		Files.delete(f);
+		config.save(List.of(s));
+		assertTrue(Files.readString(f).contains("7"));
+	}
+
 	@Test void aFolderThatCannotBeWrittenIsAProblemEachTime(@TempDir Path dir) throws Exception {
 		Files.writeString(dir.resolve("file"), "");
 		Config config = new Config(dir.resolve("file/c.json"));

@@ -29,6 +29,8 @@ public final class Config {
 	private String written;
 	/** What the last call of {@link #saveSettled} would have written. */
 	private String settling;
+	/** What {@link #saveSettled} could not write. Trying takes a moment in which the game stands still, so it tries each text only once. */
+	private String failed;
 
 	public Config(Path file) {
 		this.file = file;
@@ -121,8 +123,11 @@ public final class Config {
 		String text = text(modules);
 		boolean settled = text.equals(settling);
 		settling = text;
-		if (settled) write(text);
-		return settled;
+		if (!settled || text.equals(failed)) return false;
+		failed = text;
+		write(text);
+		failed = null;
+		return true;
 	}
 
 	private String text(List<? extends Module> modules) {

@@ -76,8 +76,9 @@ public final class SavingTest implements FabricClientGameTest {
 			Files.delete(FILE);
 			Files.move(aside, FILE);
 		}
-		context.waitTicks(45);
-		check(saved().contains("5.5"), "the settings are not saved once that is possible again");
+		context.runOnClient(mc -> Game.screen().onClose());
+		context.waitTicks(5);
+		check(saved().contains("5.5"), "closing the menu does not save the settings once that is possible again");
 	}
 
 	/** On 1.21.11, the game's setting for that hides everything in the chat. */
