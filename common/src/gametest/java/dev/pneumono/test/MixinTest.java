@@ -16,6 +16,9 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.Toast;
+import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -39,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /** Checks places where our changes to the game meet its own rules, or another mod that changes the same number. */
@@ -51,6 +55,7 @@ public final class MixinTest implements FabricClientGameTest {
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
 			headInText(context, () -> fade(context));
+			messages(context);
 			title(context);
 			otherTitle(context);
 			otherLogo(context);
@@ -130,6 +135,21 @@ public final class MixinTest implements FabricClientGameTest {
 			context.waitTicks(10);
 		}
 		return false;
+	}
+
+	/** The thread that downloads resource packs takes its message away, but only the main thread may touch the list of messages. */
+	private void messages(ClientGameTestContext context) {
+		AtomicReference<Boolean> right = new AtomicReference<>();
+		ToastManager list = context.computeOnClient(mc -> new ToastManager(mc, mc.options) {
+			@Override
+			public <T extends Toast> T getToast(Class<? extends T> kind, Object which) {
+				right.set(mc.isSameThread());
+				return super.getToast(kind, which);
+			}
+		});
+		new Thread(() -> SystemToast.forceHide(list, new SystemToast.SystemToastId())).start();
+		context.waitFor(mc -> right.get() != null, 200);
+		check(right.get(), "a thread that downloads resource packs reads the list of messages while the game may be changing it");
 	}
 
 	/** The screen with the logo normally takes 2 s to fade. */

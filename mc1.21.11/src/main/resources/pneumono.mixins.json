@@ -83,6 +83,7 @@
 		"StrongholdChunkMixin",
 		"StrongholdsMixin",
 		"StructureTemplateManagerMixin",
+		"SystemToastMixin",
 		"TextHeadMixin",
 		"TextOrderMixin",
 		"TitleScreenMixin",
