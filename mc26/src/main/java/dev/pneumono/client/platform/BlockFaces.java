@@ -74,6 +74,15 @@ public final class BlockFaces {
 		return faces.toArray(new ItemFaces.Face[0]);
 	}
 
+	/** The same as the game has them, or null if a mod has to draw them. */
+	static List<BakedQuad> quads(BlockStateModelPart part) {
+		if (!(part instanceof Part known) || known.pneumono$faces() == null) return null;
+		List<BakedQuad> quads = new ArrayList<>();
+		for (Direction side : SIDES) quads.addAll(part.getQuads(side));
+		quads.addAll(part.getQuads(null));
+		return quads;
+	}
+
 	/** Writes one part of a block. False if the game has to do that. */
 	public static boolean write(BlockStateModelPart part, BlockModelFeatureRenderer.Submit block, VertexConsumer out) {
 		if (!ItemFaces.on() || block.tintColor() != -1 || !(part instanceof Part known) || !(out instanceof Corners.Room room) || room.pneumono$corner() != Corners.WHOLE) return false;
