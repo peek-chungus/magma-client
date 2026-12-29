@@ -16,7 +16,7 @@ on:
       - 'pack/**'
       - 'packet-test/**'
       - '.github/game-test-mods.txt'
-      - '.github/choose_tests.py'
+      - '.github/tested_before.py'
       - '.github/workflows/packet-test.yml'
   workflow_dispatch:
 permissions:
@@ -44,7 +44,7 @@ jobs:
       - id: before
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/choose_tests.py packet-test.yml 'packets 26.4.1' 'packets 1.21.11'
+        run: python3 .github/tested_before.py packet-test.yml 'packets 26.4.1' 'packets 1.21.11'
   packets:
     name: packets ${{ matrix.version }}
     needs: before

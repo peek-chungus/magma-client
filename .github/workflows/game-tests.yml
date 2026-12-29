@@ -1,13 +1,14 @@
 name: game tests
 # Plays the real game with every feature on, once per version and setup that people install. A pull request only gets the two
-# setups that most people play, until it has the label "all-tests". Only then can "all game tests" turn green, and nothing is
-# merged without that. CONTRIBUTING.md explains it, and choose_tests.py decides.
+# setups that most people play. The label "all-tests" adds the other six, and nothing is merged without all eight.
 # Pull requests from strangers run here too, so this workflow must never use a secret.
 on:
   push:
     branches: [main]
   pull_request:
     types: [opened, reopened, synchronize, labeled]
+    # Nothing of this gets into the game or its tests.
+    paths-ignore: ['**.md', 'benchmark/**', 'tools/**', 'packet-test/**']
   # By hand, a robot can play instead of the normal tests, to find bugs that nobody thought of. See RobotTest.
   workflow_dispatch:
     inputs:
@@ -23,42 +24,47 @@ concurrency:
   group: game-tests-${{ github.ref }}-${{ inputs.robot }}-${{ github.event.action == 'labeled' && github.event.label.name != 'all-tests' }}
   cancel-in-progress: true
 jobs:
-  choose:
-    name: choose game tests
-    if: github.event.action != 'labeled' || github.event.label.name == 'all-tests'
+  # Main does not repeat what already passed as a pull request.
+  before:
+    name: look for earlier game tests
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read # to find out what already passed as a pull request
+      actions: read
     outputs:
-      setups: ${{ steps.choose.outputs.setups }}
-      check: ${{ steps.choose.outputs.check }}
+      done: ${{ steps.before.outputs.done }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      - id: choose
+      - id: before
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/choose_tests.py
+        run: >-
+          python3 .github/tested_before.py game-tests.yml 'play 26.4.1-plain' 'play 26.4.1-sodium' 'play 26.4.1-iris'
+          'play 1.21.11-plain' 'play 1.21.11-sodium' 'play 1.21.11-vulkanmod' 'play 1.21.11-iris' 'play 1.21.11-beryl'
   play:
     name: play ${{ matrix.setup }}
-    needs: choose
-    if: needs.choose.outputs.setups != '[]'
+    needs: before
+    if: >-
+      !cancelled() && needs.before.outputs.done != 'true'
+      && (github.event.action != 'labeled' || github.event.label.name == 'all-tests')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.choose.outputs.setups) }}
+        setup: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'all-tests')
+          && '["26.4.1-sodium", "1.21.11-vulkanmod"]'
+          || '["26.4.1-plain", "26.4.1-sodium", "26.4.1-iris",
+          "1.21.11-plain", "1.21.11-sodium", "1.21.11-vulkanmod", "1.21.11-iris", "1.21.11-beryl"]') }}
     env:
       SETUP: ${{ matrix.setup }}
-      PROJECT: ${{ matrix.project }}
-      RENDERER: ${{ matrix.renderer }}
-      # A shader mod is tested next to the mods of another setup.
-      NEXT_TO: ${{ matrix.next_to }}
+      PROJECT: ${{ startsWith(matrix.setup, '26.4.1') && 'mc26' || 'mc1.21.11' }}
       ROBOT: ${{ inputs.robot }}
       STEPS: ${{ inputs.steps }}
     steps:
@@ -76,9 +82,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1
       - name: Download the other mods of this setup
         run: |
+          renderer=${SETUP#*-}
+          echo "RENDERER=${renderer#plain}" >> "$GITHUB_ENV"
+          # A shader mod is tested next to the mods of another setup.
+          case $SETUP in
+            *-iris) next_to=${SETUP%-*}-sodium ;;
+            *-beryl) next_to=${SETUP%-*}-vulkanmod ;;
+            *) next_to=$SETUP ;;
+          esac
           mkdir -p "$RUNNER_TEMP/mods"
           cd "$RUNNER_TEMP/mods"
-          { grep -E "^($SETUP|$NEXT_TO) " "$GITHUB_WORKSPACE/.github/game-test-mods.txt" || true; } | while read -r _ sha url; do
+          { grep -E "^($SETUP|$next_to) " "$GITHUB_WORKSPACE/.github/game-test-mods.txt" || true; } | while read -r _ sha url; do
             curl -fsSL --retry 5 -O "$url"
             echo "$sha  ${url##*/}" | sha512sum -c -
           done
@@ -88,7 +102,7 @@ jobs:
           for jar in BadOptimizations-*1.21*.jar; do
             if [ -f "$jar" ]; then jar ufm "$jar" ../manifest; fi
           done
-          if [ -n "$RENDERER" ]; then ls ./*.jar; fi
+          if [ "$renderer" != plain ]; then ls ./*.jar; fi
       - name: Play
         run: |
           export XDG_RUNTIME_DIR="$(mktemp -d)"
@@ -124,22 +138,8 @@ jobs:
         with:
           name: game-${{ matrix.setup }}
           path: |
-            ${{ matrix.project }}/build/run/clientGameTest/screenshots/
-            ${{ matrix.project }}/build/run/clientGameTest/logs/
-            ${{ matrix.project }}/build/run/clientGameTest/crash-reports/
-            ${{ matrix.project }}/build/run/clientGameTest/hs_err_pid*.log
+            ${{ env.PROJECT }}/build/run/clientGameTest/screenshots/
+            ${{ env.PROJECT }}/build/run/clientGameTest/logs/
+            ${{ env.PROJECT }}/build/run/clientGameTest/crash-reports/
+            ${{ env.PROJECT }}/build/run/clientGameTest/hs_err_pid*.log
           if-no-files-found: ignore
-  passed:
-    name: ${{ needs.choose.outputs.check || 'nothing to play' }}
-    needs: [choose, play]
-    if: ${{ !cancelled() && needs.choose.result != 'skipped' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    env:
-      CHOOSE: ${{ needs.choose.result }}
-      PLAY: ${{ needs.play.result }}
-    steps:
-      # The tests are skipped if nothing that changed can affect the game.
-      - run: |
-          echo "$CHOOSE, $PLAY"
-          [ "$CHOOSE" = success ] && { [ "$PLAY" = success ] || [ "$PLAY" = skipped ]; }
