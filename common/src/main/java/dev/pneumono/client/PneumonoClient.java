@@ -7,6 +7,7 @@ import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
+import dev.pneumono.client.start.FullSpeed;
 import dev.pneumono.client.start.KeptClasses;
 import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
@@ -20,6 +21,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -54,7 +56,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		Game.registerKey(ZOOM_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
-		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.closed());
+		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
 		Game.wrapSidebar(Modules.SIDEBAR_AND_CHAT::drawSidebar);
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.joinedServer());
@@ -68,6 +70,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			TickCache.newTick();
+			FullSpeed.tick(Game.loading() || Game.screen() instanceof LevelLoadingScreen);
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);

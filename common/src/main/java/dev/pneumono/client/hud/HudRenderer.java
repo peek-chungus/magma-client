@@ -1,5 +1,6 @@
 package dev.pneumono.client.hud;
 
+import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
@@ -66,6 +67,7 @@ public final class HudRenderer {
 		float gameUnit = 1 / Game.uiScale();
 		Minimap.keepFree(layout, gameUnit);
 		Modules.SIDEBAR_AND_CHAT.keepFree(layout, gameUnit);
+		keepSubtitlesFree(options.showSubtitles().get(), gameUnit);
 		layout.place(screenWidth, screenHeight, gameUnit, options.mainHand().get() == HumanoidArm.LEFT, options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR);
 		for (int i = 0; i < backgrounds.length; i++) {
 			HudItem item = Modules.HUD.get(i);
@@ -77,6 +79,16 @@ public final class HudRenderer {
 			item.draw(draw);
 			draw.pop();
 		}
+	}
+
+	/**
+	 * The game's subtitles come and go with every sound, so their corner stays free as long as they are switched on. It has room
+	 * for five of them, 10 units high each, and most are narrower than this.
+	 */
+	private void keepSubtitlesFree(boolean on, float gameUnit) {
+		Window window = Minecraft.getInstance().getWindow();
+		int right = window.getGuiScaledWidth(), bottom = window.getGuiScaledHeight() - 30;
+		layout.keepFree(HudLayout.SUBTITLES, gameUnit, right - 120, bottom - 50, on ? right : 0, bottom);
 	}
 
 	/** Moves a box to where the player drags it, given by the corner of its space, in line with whatever is within reach. */

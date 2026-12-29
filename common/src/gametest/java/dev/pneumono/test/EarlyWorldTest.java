@@ -13,6 +13,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.fabric.impl.client.gametest.world.TestWorldSaveImpl;
@@ -23,6 +25,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
@@ -79,6 +82,10 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 
 	private static volatile Consumer<Minecraft> inTick;
 	private static volatile boolean freeze;
+	/** How many chunks the last server was loading in its second tick, before a player could come in. */
+	private static volatile int loadingEarly;
+	/** The view distance that the server knew when it let the player in. */
+	private static volatile int viewDistance;
 
 	private final List<String> problems = new ArrayList<>();
 	private final Set<Long> seeds = new HashSet<>();
@@ -98,6 +105,10 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			if (freeze) server.tickRateManager().setFrozen(true);
 		});
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (server.getTickCount() == 2) loadingEarly = server.overworld().getChunkSource().getLoadedChunksCount();
+		});
+		ServerPlayConnectionEvents.JOIN.register((player, sender, server) -> viewDistance = server.getPlayerList().getViewDistance());
 		// Without a graphics card, blurring what is behind a menu takes a second per frame, and the server has to wait for every frame.
 		context.runOnClient(minecraft -> minecraft.options.menuBackgroundBlurriness().set(0));
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
@@ -159,10 +170,12 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 
 		openList(context);
 		Object prepared = context.computeOnClient(minecraft -> EarlyWorlds.preparedData());
+		pickSaved(context);
 		freeze = true;
 		try (TestSingleplayerContext again = openSaved(context)) {
 			again.getServer().runOnServer(server -> {
 				check(EarlyWorlds.data(server) == prepared, "the saved world did not use the data that was loaded on the list of worlds");
+				check(loadingEarly >= NEAREST_CHUNKS, "the saved world waited for the player before it loaded the chunks around them");
 				settingsArrived(server, "the saved world");
 				itemsBelongTo(server, "the saved world");
 				strongholdsAreWhereTheyBelong(server, "the saved world");
@@ -170,13 +183,14 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 				check(server.getPlayerList().getPlayers().getFirst().getInventory().countItem(Items.DIAMOND) == 7, "the player's items were not saved");
 				check(Arrays.equals(blocks(server.overworld(), generated.spawn), left), "blocks changed while the world was saved and opened again");
 			});
+			again.getServer().runCommand("forceload add 400 400");
 		} finally {
 			freeze = false;
 		}
 		return generated;
 	}
 
-	/** A saved world with a data pack of its own can't use the data that was loaded on the list of worlds. */
+	/** A saved world with a data pack of its own can't use the data that was loaded on the list of worlds. This one also has a chunk that is always loaded. */
 	private void dataPack(ClientGameTestContext context) {
 		Identifier function = Identifier.fromNamespaceAndPath("pneumono-test", "hello");
 		openList(context);
@@ -189,6 +203,8 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 				check(server.getFunctions().get(function).isPresent(), "a saved world opened without its data pack");
 				check(EarlyWorlds.data(server) != prepared, "a saved world with a data pack used data without it");
 				itemsBelongTo(server, "the saved world with a data pack");
+				// The server waits for it before it lets anyone in, and has to load it in that time.
+				check(server.overworld().getChunkSource().getChunkNow(400 >> 4, 400 >> 4) != null, "the chunk that is always loaded is not there");
 			});
 		}
 	}
@@ -255,8 +271,11 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		inTick = minecraft -> typeOrCreate(typed + 1);
 	}
 
+	/** The player picks a saved world, wants a new one after all, and then doesn't make it. */
 	private void cancelled(ClientGameTestContext context) {
-		openFromList(context);
+		openList(context);
+		pickSaved(context);
+		context.clickScreenButton("selectWorld.create");
 		context.runOnClient(minecraft -> setType(WorldPresets.FLAT));
 		waitForChunks(context, 1);
 		List<Path> saves = context.computeOnClient(minecraft -> files(minecraft.getLevelSource().getBaseDir()));
@@ -402,6 +421,19 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		check(seeds.add(context.computeOnClient(minecraft -> settings().getSettings().options().seed())), "two new worlds got the same seed");
 	}
 
+	/** The player clicks on the saved world in the list. The new one stops then, because the saved one would have to wait for that. */
+	private void pickSaved(ClientGameTestContext context) {
+		String name = saved.getSaveDirectory().getFileName().toString();
+		context.waitFor(minecraft -> {
+			WorldSelectionList list = (WorldSelectionList) Game.screen().children().stream().filter(WorldSelectionList.class::isInstance).findFirst().orElseThrow();
+			var entry = list.children().stream().filter(e -> e.getLevelSummary() != null && e.getLevelSummary().getLevelId().equals(name)).findFirst();
+			entry.ifPresent(list::setSelected);
+			return entry.isPresent();
+		});
+		check(context.computeOnClient(minecraft -> EarlyWorlds.none()), "a new world is still being made although the player picked a saved one");
+		context.waitFor(minecraft -> !ThreadingImpl.isServerRunning);
+	}
+
 	/** The player opens the saved world from the list of worlds. */
 	private TestSingleplayerContext openSaved(ClientGameTestContext context) {
 		Path folder = saved.getSaveDirectory();
@@ -436,8 +468,10 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		((CreateWorldScreenAccess) Game.screen()).pneumono$create();
 	}
 
-	private static TestSingleplayerContext playing(ClientGameTestContext context, Path folder) {
+	private TestSingleplayerContext playing(ClientGameTestContext context, Path folder) {
 		context.waitFor(minecraft -> minecraft.level != null && !(Game.screen() instanceof LevelLoadingScreen), TIMEOUT);
+		int wanted = context.computeOnClient(minecraft -> minecraft.options.renderDistance().get());
+		check(viewDistance == wanted, "the game was told a view distance of " + viewDistance + " first, and " + wanted + " later, so it started drawing the world twice");
 		MinecraftServer server = context.computeOnClient(Minecraft::getSingleplayerServer);
 		TestSingleplayerContext world = new TestSingleplayerContextImpl(context, new TestWorldSaveImpl(context, folder), server);
 		Chunks.waitFor(world);

@@ -12,4 +12,9 @@ final class Boxes {
 	static int skipped() {
 		return -1;
 	}
+
+	/** The game itself draws armor and its glint at once. */
+	static int glints() {
+		return -1;
+	}
 }

@@ -47,6 +47,8 @@ public final class EarlyWorld {
 
 	/** Whether the next world has been prepared since the list of worlds opened. */
 	private static boolean prepared;
+	/** Whether the player picked one of their worlds in that list. */
+	private static boolean picked;
 	/** The seed and so on of the world that was started on the list of worlds. */
 	private static WorldOptions offered;
 	/** What the next Create World screen or saved world needs. */
@@ -104,6 +106,7 @@ public final class EarlyWorld {
 	private static void prepare() {
 		if (prepared || !on()) return;
 		prepared = true;
+		picked = false;
 		if (next == null) next = PreparedData.load(EarlyWorld::loaded);
 	}
 
@@ -112,7 +115,7 @@ public final class EarlyWorld {
 		if (data != next) return;
 		// The whole game now uses the data that was loaded last, but the world that is being made needs its own.
 		if (making != null) making.makeCurrent();
-		if (!prepared || screen != null || making != null) return;
+		if (!prepared || picked || screen != null || making != null) return;
 		WorldCreationUiState ui = data.newWorld();
 		Settings settings = settings(ui);
 		start(settings.source, data);
@@ -140,9 +143,19 @@ public final class EarlyWorld {
 		return PreparedData.finish(data, config, details, result, Minecraft.getInstance(), load);
 	}
 
+	/** The player picked one of their worlds in the list. They will most likely open it, and it would have to wait until the new one has stopped. */
+	public static void picked() {
+		picked = true;
+		if (screen == null) dropWorld();
+	}
+
 	/** The player opens one of their worlds instead of making a new one. */
 	public static void openingSaved() {
 		prepared = false;
+		dropWorld();
+	}
+
+	private static void dropWorld() {
 		if (making != null) making.throwAway();
 		making = null;
 	}
@@ -184,10 +197,15 @@ public final class EarlyWorld {
 		prepared = false;
 		dropPreparedData();
 		forgetScreen();
-		if (making != null) making.throwAway();
+		dropWorld();
 		if (chosen != null) chosen.throwAway();
-		making = null;
 		chosen = null;
+	}
+
+	/** The player closes the game. Next it ends its other threads. A server that needs them to stop would then wait forever, and the game would never end. */
+	public static void gameStops() {
+		closed();
+		if (last != null) stopLast();
 	}
 
 	/** The player pressed Create, but the game did not need a world for this computer. */
@@ -205,6 +223,8 @@ public final class EarlyWorld {
 
 	public static void tick() {
 		if (Minecraft.getInstance().level != null || Game.screen() instanceof TitleScreen) {
+			// Not before the title screen, so that the game does not start any later because of this
+			if (Minecraft.getInstance().level == null && !Game.loading() && on()) Practice.start();
 			closed();
 			return;
 		}

@@ -96,6 +96,8 @@ public final class ClientTitleScreen extends TitleBase {
 	@Override
 	protected void init() {
 		super.init();
+		// FancyMenu has the game's logo, splash text and version drawn by widgets, right over the name and version of this screen.
+		for (GuiEventListener child : List.copyOf(children())) if (child.getClass().getName().startsWith("de.keksuccino.fancymenu.")) removeWidget(child);
 		addRenderableWidget(settingsButton(this).build());
 		layOut();
 	}

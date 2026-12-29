@@ -233,6 +233,40 @@ class HudLayoutTest {
 		}
 	}
 
+	/** The place of five of the game's subtitles, as wide as most of them are, in the game's units. */
+	private int[] subtitles() {
+		int[] area = {gameWidth - 120, gameHeight - 80, gameWidth, gameHeight - 30};
+		layout.keepFree(HudLayout.SUBTITLES, unit, area[0], area[1], area[2], area[3]);
+		return area;
+	}
+
+	@Test void subtitlesStayFreeButNotAtTheCostOfTheSidebar() {
+		for (int[] size : WINDOWS) {
+			window(size, 0);
+			String at = " at " + size[0] + "x" + size[1];
+			layout.keepFree(HudLayout.MINIMAP, 1, 0, 0, 0, 0);
+			layout.keepFree(HudLayout.SIDEBAR, 1, 0, 0, 0, 0);
+			int[] subtitles = subtitles();
+			for (int on = 0; on <= ALL; on++) {
+				place(on, true);
+				assertEquals(List.of(), problems(), where(on) + at);
+				assertEquals(List.of(), over(subtitles), "over the subtitles: " + where(on) + at);
+			}
+			int[] covered = new int[2];
+			int[][] others = mapAndSidebar();
+			for (int with = 0; with < 2; with++) {
+				if (with == 1) subtitles();
+				else layout.keepFree(HudLayout.SUBTITLES, 1, 0, 0, 0, 0);
+				for (int on = 0; on <= ALL; on++) {
+					place(on, true);
+					assertEquals(List.of(), problems(), where(on) + at);
+					covered[with] += over(others[0]).size() + over(others[1]).size();
+				}
+			}
+			assertTrue(covered[1] <= covered[0], "with subtitles, boxes cover the map or the sidebar " + covered[1] + " times instead of " + covered[0] + at);
+		}
+	}
+
 	@Test void aMinimapDoesNotMoveWhatThePlayerPutThere() {
 		window(new int[] {2560, 1440}, 0);
 		int on = bits("fps", "cps");

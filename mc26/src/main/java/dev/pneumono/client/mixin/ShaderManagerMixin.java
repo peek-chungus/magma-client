@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -25,6 +26,12 @@ abstract class ShaderManagerMixin {
 	@Inject(method = "compilePipelines", at = @At("HEAD"))
 	private static void pneumono$read(PipelineBuilder builder, ShaderSource shaders, List<PipelineCache.Key> pipelines, Executor workers, Executor renderThread, CallbackInfoReturnable<CompletableFuture<List<CompiledRenderPipeline>>> info) {
 		Pipelines.shadersRead(shaders);
+	}
+
+	/** The game does not wait for these threads when it closes. */
+	@ModifyVariable(method = "compilePipelines", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private static Executor pneumono$untilClosed(Executor workers) {
+		return Pipelines.untilClosed(workers);
 	}
 
 	@Inject(method = "apply", at = @At("TAIL"))

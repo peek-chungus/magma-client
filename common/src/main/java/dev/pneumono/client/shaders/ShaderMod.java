@@ -4,6 +4,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Optional;
 
 /** What the client needs from a shader mod. Everything is looked up by name, because the client also runs without one. */
@@ -90,10 +92,25 @@ interface ShaderMod {
 			config.getClass().getMethod("write").invoke(config);
 		}
 
+		/** VulkanMod's settings, opened at the page that Beryl adds to them. */
 		@Override
 		public Screen screen(Screen parent) throws ReflectiveOperationException {
-			return (Screen) Class.forName("net.vulkanmod.config.gui.VOptionScreen").getConstructor(Component.class, Screen.class)
-					.newInstance(Component.literal("Video Settings"), parent);
+			Class<?> settings = Class.forName("net.vulkanmod.config.gui.VOptionScreen");
+			Screen screen = (Screen) settings.getConstructor(Component.class, Screen.class).newInstance(Component.literal("Video Settings"), parent);
+			Field page = settings.getDeclaredField("currentListIdx");
+			page.setAccessible(true);
+			page.setInt(screen, firstPage());
+			return screen;
+		}
+
+		private static int firstPage() throws ReflectiveOperationException {
+			Object registry = Class.forName("net.vulkanmod.config.gui.ModSettingsRegistry").getField("INSTANCE").get(null);
+			int page = 0;
+			for (Object mod : (Iterable<?>) registry.getClass().getMethod("getModEntries").invoke(registry)) {
+				if (mod.getClass().getField("modName").get(mod) instanceof Component name && name.getString().equals("Beryl")) return page;
+				page += ((List<?>) mod.getClass().getMethod("initPages").invoke(mod)).size();
+			}
+			return 0;
 		}
 	}
 }

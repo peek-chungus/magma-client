@@ -1,6 +1,7 @@
 package dev.pneumono.client.start;
 
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.core.ClassArchive;
 import dev.pneumono.test.WorldLoadTest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -16,6 +17,7 @@ import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
+import javax.management.JMException;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -50,6 +52,7 @@ public final class KeptClassesTest implements FabricClientGameTest {
 		check(kept != null && kept.fingerprint != null, "this start can't keep any classes");
 		jarAddedLate(kept);
 		pluginWithInheritedCode(kept);
+		if (!"again".equals(WorldLoadTest.START)) tooSlowForAnArchive(kept);
 		Map<String, byte[]> made = new KeptClassesMaker(kept.mixin, kept.targets).make(System.nanoTime() + 120_000_000_000L);
 		String note = new String(made.remove(KeptClasses.NOTE), StandardCharsets.UTF_8);
 		Set<String> refs = Set.of(new String(made.remove(KeptClasses.REFS), StandardCharsets.UTF_8).split("\n"));
@@ -90,6 +93,28 @@ public final class KeptClassesTest implements FabricClientGameTest {
 		} catch (IOException | ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
+	}
+
+	/** A game that closes has some seconds to write down its classes for Java's archive. If that is never enough, it must not try again after every game. */
+	private static void tooSlowForAnArchive(KeptClasses kept) {
+		int tries = 0;
+		try {
+			// The updater makes this folder before a real game starts.
+			Files.createDirectories(ClassArchive.FOLDER);
+			for (; tries < 5; tries++) {
+				try {
+					ArchiveRequest.send(kept, 10_000, System.nanoTime());
+					break;
+				} catch (IOException e) {
+					check(e.getMessage().equals("No time left"), e.toString());
+				}
+			}
+			// The end of this game asks for a real one.
+			for (String file : List.of("classes.failed", "classes.txt")) Files.deleteIfExists(ClassArchive.FOLDER.resolve(file));
+		} catch (IOException | JMException e) {
+			throw new AssertionError(e);
+		}
+		check(tries == 2, "a computer that is too slow to ask for a class archive tried it after " + tries + " games");
 	}
 
 	/** A plugin can change classes as its settings file says. Classes that it changed must not be kept, wherever it has the code from. */

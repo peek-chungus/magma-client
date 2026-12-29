@@ -36,6 +36,11 @@ abstract class CloudRendererMixin {
 	@Unique private boolean pneumono$none;
 	/** How far the camera may move away from the middle of the clouds on screen. */
 	@Unique private int pneumono$margin;
+	/** The cloud distance in the settings, or 0 before the first clouds. */
+	@Unique private int pneumono$range;
+
+	@Shadow
+	public abstract void resetBuffer();
 
 	@Shadow
 	private MeshData buildClouds(Tesselator tesselator, int centerCellX, int centerCellZ, double cloudY) {
@@ -49,6 +54,14 @@ abstract class CloudRendererMixin {
 	@Inject(method = "renderClouds", at = @At(value = "CONSTANT", args = "doubleValue=-4.0", ordinal = 0), cancellable = true)
 	private void pneumono$keepClouds(CallbackInfo info, @Local(name = "centerCellX") LocalIntRef x, @Local(name = "centerCellZ") LocalIntRef z, @Local(name = "centerY") double height) {
 		if (!Modules.FEWER_FREEZES.on()) return;
+		int range = Minecraft.getInstance().options.cloudRange().get();
+		boolean changed = pneumono$range != 0 && pneumono$range != range;
+		pneumono$range = range;
+		if (changed) {
+			// VulkanMod only looks at this setting when it makes clouds, and we have it do that much less often. Here it does so right away.
+			resetBuffer();
+			return;
+		}
 		CloudStatus type = Minecraft.getInstance().options.getCloudsType();
 		byte side = (byte) (height < -4 ? 0 : height > 0 ? 1 : 2);
 		boolean sameFaces = type == prevCloudsType && side == prevCloudY;

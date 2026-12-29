@@ -1,4 +1,6 @@
 import java.io.*;
+import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +32,8 @@ public class Bench {
 	/** What the Minecraft launcher gives 1.21.11. For newer versions the game's own version file lists the options. */
 	static final List<String> OLD_LAUNCHER_JVM = List.of("-Xmx2G", "-XX:+UnlockExperimentalVMOptions", "-XX:+UseG1GC",
 			"-XX:G1NewSizePercent=20", "-XX:G1ReservePercent=20", "-XX:MaxGCPauseMillis=50", "-XX:G1HeapRegionSize=32M");
+	/** What our 1.21.11 packs use instead, from JAVA_OPTIONS in pack/build_pack.py, with the same memory limit. On 26.4.1 they use the launcher's. */
+	static final List<String> PACK_JVM = List.of("-Xmx2G", "-XX:+UseZGC", "-XX:+ZGenerational");
 	static final List<Version> VERSIONS = List.of(
 			new Version("26.4.1", "mc26", null,
 					new Pinned(MODRINTH + "AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
@@ -106,6 +110,7 @@ public class Bench {
 	static boolean loadOnly;
 	static boolean skipFirst;
 	static boolean check;
+	static boolean sameJava;
 	/** Rounds of the long play test, or 0 for the normal benchmark. */
 	static int longPlay;
 	static final Map<String, List<Path>> clientJars = new HashMap<>();
@@ -123,6 +128,7 @@ public class Bench {
 				case "--load-only" -> loadOnly = true;
 				case "--skip-first" -> skipFirst = true;
 				case "--check" -> check = true;
+				case "--same-java" -> sameJava = true;
 				case "--long-play" -> longPlay = Integer.parseInt(args[++i]);
 				case "--cache" -> cache = Path.of(args[++i]).toAbsolutePath();
 				case "--jvm" -> extraJvm.add(args[++i]);
@@ -148,6 +154,12 @@ public class Bench {
 		report.put("renderDistance", renderDistance);
 		report.put("size", String.join("x", size));
 		report.put("notes", notes);
+		if (os().equals("windows")) {
+			FullSpeed.ask(ProcessHandle.current().pid());
+			report.put("fullSpeed", FullSpeed.problem == null ? "yes" : FullSpeed.problem);
+			System.out.println("Full speed from Windows: " + report.get("fullSpeed"));
+			if (check && FullSpeed.problem != null) System.exit(1);
+		}
 		List<Object> runs = new ArrayList<>();
 		report.put("runs", runs);
 
@@ -401,6 +413,7 @@ public class Bench {
 		Map<String, Object> run(String setup, String seed, Press press, boolean shortRun, Path result) throws Exception {
 			System.out.println(LocalTime.now().withNano(0) + "  " + version.id + "  " + setup + "  " + result.getFileName());
 			Path dir = cache.resolve("game/" + version.id + "-" + setup);
+			boolean ours = setup.equals("mods") || setup.startsWith("client");
 			// Everyone opens the same saved world, because it takes longer or shorter depending on where the player is in it.
 			Path oldWorld = cache.resolve("game/" + version.id + "-old-world");
 			delete(dir.resolve("saves"));
@@ -411,7 +424,7 @@ public class Bench {
 			Files.createDirectories(dir.resolve("mods"));
 			delete(dir.resolve("resourcepacks"));
 			for (Path mod : mods(setup)) Files.copy(mod, dir.resolve("mods").resolve(mod.getFileName()));
-			if (setup.equals("mods") || setup.startsWith("client")) {
+			if (ours) {
 				// The one mod setting our install packs change.
 				Files.createDirectories(dir.resolve("config"));
 				Files.writeString(dir.resolve("config/entityculling.json"), "{\"configVersion\": 9, \"tickCulling\": false}");
@@ -442,7 +455,8 @@ public class Bench {
 
 			Map<String, Object> arguments = object(json, "arguments");
 			List<String> command = new ArrayList<>(List.of(java.toString()));
-			command.addAll(version.defaultJvm != null ? version.defaultJvm : arguments(arguments, "default-user-jvm"));
+			List<String> jvm = version.defaultJvm == null ? arguments(arguments, "default-user-jvm") : ours && !sameJava ? PACK_JVM : version.defaultJvm;
+			command.addAll(jvm);
 			command.addAll(extraJvm);
 			command.addAll(fabricJvm);
 			// Our client asks about video settings on its first start. Skipping that keeps the same settings as every other setup.
@@ -469,7 +483,13 @@ public class Bench {
 			Process process = builder.start();
 			Thread stop = new Thread(process::destroyForcibly);
 			Runtime.getRuntime().addShutdownHook(stop);
-			boolean ended = process.waitFor(longPlay > 0 ? 10 + 8L * longPlay : 12, TimeUnit.MINUTES);
+			long end = System.nanoTime() + TimeUnit.MINUTES.toNanos(longPlay > 0 ? 10 + 8L * longPlay : 12);
+			boolean ended;
+			do {
+				// Again and again, because a game can also ask for itself and take that back.
+				if (os().equals("windows") && process.isAlive()) FullSpeed.ask(process.pid());
+				ended = process.waitFor(5, TimeUnit.SECONDS);
+			} while (!ended && System.nanoTime() < end);
 			if (!ended) process.destroyForcibly().waitFor();
 			Runtime.getRuntime().removeShutdownHook(stop);
 			if (!Files.exists(oldWorld) && Files.exists(dir.resolve("saves/Benchmark"))) Files.move(dir.resolve("saves/Benchmark"), oldWorld);
@@ -487,7 +507,45 @@ public class Bench {
 			}
 			Map<String, Object> run = Json.parse(Files.readString(saved));
 			if (run.containsKey("error")) System.out.println("  FAILED: " + run.get("error"));
+			run.put("javaOptions", String.join(" ", jvm));
 			return run;
+		}
+	}
+
+	/**
+	 * Windows can put a program whose window is not in front on the slow cores of the processor. Whether the game comes to the front
+	 * is luck, so this asks Windows not to save power with it, the same for every setup. It ends with the game and needs no admin rights.
+	 */
+	static class FullSpeed {
+		private static final int SET_INFORMATION = 0x0200, POWER_THROTTLING = 4, VERSION = 1, EXECUTION_SPEED = 1;
+		/** Why it did not work, or null. */
+		static String problem;
+
+		static void ask(long pid) {
+			try (Arena arena = Arena.ofConfined()) {
+				SymbolLookup kernel = SymbolLookup.libraryLookup("kernel32", arena);
+				MemorySegment process = (MemorySegment) call(kernel, "OpenProcess", FunctionDescriptor.of(ValueLayout.ADDRESS,
+						ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT)).invoke(SET_INFORMATION, 0, (int) pid);
+				// The game can end at any moment.
+				if (process.address() == 0) {
+					if (ProcessHandle.of(pid).isPresent()) problem = "no, OpenProcess failed";
+					return;
+				}
+				MemorySegment state = arena.allocate(ValueLayout.JAVA_INT, 3);
+				state.setAtIndex(ValueLayout.JAVA_INT, 0, VERSION);
+				state.setAtIndex(ValueLayout.JAVA_INT, 1, EXECUTION_SPEED);
+				state.setAtIndex(ValueLayout.JAVA_INT, 2, 0);
+				int done = (int) call(kernel, "SetProcessInformation", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+						ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT)).invoke(process, POWER_THROTTLING, state, (int) state.byteSize());
+				if (done == 0 && ProcessHandle.of(pid).isPresent()) problem = "no, SetProcessInformation failed";
+				int closed = (int) call(kernel, "CloseHandle", FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS)).invoke(process);
+			} catch (Throwable e) {
+				problem = "no, " + e;
+			}
+		}
+
+		private static MethodHandle call(SymbolLookup library, String name, FunctionDescriptor type) {
+			return Linker.nativeLinker().downcallHandle(library.find(name).orElseThrow(), type);
 		}
 	}
 
@@ -691,6 +749,13 @@ public class Bench {
 			text.append("- ").append(number(report.get("rounds"), 0)).append(" counted rounds per setup, a different world each round, render distance ")
 					.append(number(report.get("renderDistance"), 0)).append(", ").append(report.get("size")).append(" window, no FPS limit, no VSync\n");
 			for (Object note : (List<?>) report.get("notes")) text.append("- ").append(note).append('\n');
+			if (report.containsKey("fullSpeed")) {
+				text.append("- Every setup asked Windows for full speed: ").append(FullSpeed.problem == null ? "yes" : FullSpeed.problem).append('\n');
+			}
+			if (runs.stream().map(r -> r.get("version") + " " + r.get("javaOptions")).filter(o -> !o.endsWith("null")).distinct().count()
+					> runs.stream().map(r -> r.get("version")).distinct().count()) {
+				text.append("- Java options on 1.21.11: ours are the ones from our packs, the others get the official launcher's. The memory limit is the same.\n");
+			}
 			text.append("\nEach cell is the middle value of the rounds, then (lowest to highest). The percentage compares with normal"
 					+ " Minecraft on the same world, and is the middle one of the rounds.\n");
 			for (String version : runs.stream().map(r -> (String) r.get("version")).distinct().toList()) {
