@@ -56,6 +56,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 				check(context.computeOnClient(mc -> edges(item("coordinates"))[1] - edges(item("cps"))[3]) <= 3, "there is an empty row for the ping, which only servers have, at" + at);
 				for (String id : List.of("coordinates", "keystrokes", "items", "food")) item(id).enabled.set(false);
 				longPotionNames(context, world, at);
+				subtitles(context, at);
 				Modules.HUD.forEach(m -> m.enabled.set(true));
 				context.setScreen(() -> new HudEditorScreen(null));
 				context.takeScreenshot("defaults-3-editor" + at);
@@ -104,6 +105,25 @@ public final class DefaultsTest implements FabricClientGameTest {
 		int[] sidebar = context.computeOnClient(mc -> Modules.SIDEBAR_AND_CHAT.covered().clone());
 		float unit = context.computeOnClient(mc -> Game.uiScale());
 		check(after[2] * unit <= sidebar[0] || after[1] * unit >= sidebar[3], "five potion timers at " + Arrays.toString(after) + " cover the sidebar at " + Arrays.toString(sidebar) + " at" + at);
+	}
+
+	/** The game writes its subtitles where the potion timers and the armor start out. */
+	private static void subtitles(ClientGameTestContext context, String at) {
+		context.runOnClient(mc -> mc.options.showSubtitles().set(true));
+		context.waitTicks(3);
+		context.takeScreenshot("defaults-2-subtitles" + at);
+		boolean apart = shownApart(context);
+		List<String> covering = context.computeOnClient(mc -> {
+			float unit = Game.uiScale();
+			int left = mc.getWindow().getGuiScaledWidth() - 120, bottom = mc.getWindow().getGuiScaledHeight() - 30;
+			return Modules.HUD.stream().filter(m -> HudRenderer.OWN.box(m).shown()).filter(m -> {
+				int[] box = edges(m);
+				return box[2] * unit > left && box[3] * unit > bottom - 50 && box[1] * unit < bottom;
+			}).map(m -> m.id).toList();
+		});
+		context.runOnClient(mc -> mc.options.showSubtitles().set(false));
+		check(covering.isEmpty(), covering + " cover the game's subtitles at" + at);
+		check(apart, "HUD boxes overlap when subtitles are on at" + at);
 	}
 
 	private static HudItem item(String id) {
