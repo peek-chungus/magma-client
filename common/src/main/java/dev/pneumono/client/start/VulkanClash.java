@@ -14,7 +14,11 @@ import java.util.List;
  */
 public final class VulkanClash implements PreLaunchEntrypoint {
 	/** Each one was tried next to VulkanMod 0.6.8 and crashed the game, and each one works in the pack with Sodium. */
-	private static final List<String> CLASHING = List.of("xaerominimap", "xaeroworldmap", "physicsmod", "cwb", "flashback", "distanthorizons");
+	private static final List<Clash> CLASHING = List.of(new Clash("xaerominimap", "Xaero's Minimap"), new Clash("xaeroworldmap", "Xaero's World Map"),
+			new Clash("physicsmod", "Physics Mod"), new Clash("cwb", "Cubes Without Borders"), new Clash("flashback", "Flashback"),
+			new Clash("distanthorizons", "Distant Horizons"), new Clash("essential-container", "Essential"));
+
+	private record Clash(String id, String name) {}
 
 	@Override
 	public void onPreLaunch() {
@@ -22,14 +26,13 @@ public final class VulkanClash implements PreLaunchEntrypoint {
 		// For trying out a newer version of one of them.
 		if (!loader.isModLoaded("vulkanmod") || Boolean.getBoolean("pneumono.allowClashes")) return;
 		// There is an add-on that makes Distant Horizons draw with VulkanMod. Whether it fits the version is up to the player who added it.
-		List<String> ids = CLASHING.stream().filter(loader::isModLoaded).filter(id -> !id.equals("distanthorizons") || !loader.isModLoaded("dh-vulkanmod")).toList();
-		if (ids.isEmpty()) return;
-		boolean one = ids.size() == 1;
-		List<String> names = ids.stream().map(id -> loader.getModContainer(id).orElseThrow().getMetadata().getName()).toList();
+		List<String> names = CLASHING.stream().filter(mod -> loader.isModLoaded(mod.id)).filter(mod -> !mod.id.equals("distanthorizons") || !loader.isModLoaded("dh-vulkanmod")).map(Clash::name).toList();
+		if (names.isEmpty()) return;
+		boolean one = names.size() == 1;
 		String title = one ? names.getFirst() + " can't run with VulkanMod" : "Some mods can't run with VulkanMod";
 		String help = "Take " + (one ? "it" : "these") + " out of the mods folder and start again: " + String.join(", ", names) + ".\n"
 				+ (one ? "It does" : "They do") + " not work with VulkanMod, which draws the game in this pack. The 1.21.11-sodium pack can run " + (one ? "it." : "them.");
-		if (ids.toString().contains("xaero")) help += "\nJourneyMap is a map that works in this pack.";
+		if (names.toString().contains("Xaero")) help += "\nJourneyMap is a map that works in this pack.";
 		// Not the client's own logger, because its class would load the game too early.
 		LoggerFactory.getLogger("pneumono").error("{}\n{}", title, help);
 		try {
