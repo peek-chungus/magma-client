@@ -16,8 +16,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
@@ -33,12 +36,16 @@ final class ArchiveRequest {
 	private static final Pattern NEEDED = Pattern.compile("--.*|-XX:[+-](Use|Unlock|ZGen|Compact|Bytecode|EnableJVMCI).*|-XX:ObjectAlignmentInBytes=.*|-Xmx.*|-Xverify.*");
 	/** Making an archive, Java takes half a minute to read through 4 MB of signatures, which is what the game's own jar has. */
 	private static final int MAX_SIGNATURES = 500_000;
+	/**
+	 * Making an archive, Java 21 opens each jar on the class path again for each class, and Windows takes a minute for 80 jars. With Prism
+	 * the 600 classes that need this are in the last ones, so they are left out, which costs a tenth of a second in each start.
+	 */
+	private static final int MAX_JARS = Runtime.version().feature() < 25 ? 20 : Integer.MAX_VALUE;
 	/** An archive has up to 200 MB, and the old one is still there while a new one is made. With less space than this there is none. */
 	private static final long MIN_SPACE = 1L << 30;
 
 	private final KeptClasses kept;
 	private final long deadline;
-	private final List<ZipFile> classPath = new ArrayList<>();
 	/** The number of each class in the list. Negative for one that can't be in the archive. */
 	private final Map<String, Integer> numbers = new HashMap<>();
 	private final StringBuilder list = new StringBuilder();
@@ -59,15 +66,14 @@ final class ArchiveRequest {
 
 	private void send(ClassArchive archive, List<String> options, int classes) throws IOException, JMException {
 		List<String> needed = new ArrayList<>(options.stream().filter(NEEDED.asMatchPredicate()).toList());
-		String path = classPath();
-		if (!path.isEmpty()) needed.addAll(List.of("-cp", path));
-		Fingerprint reason = new Fingerprint().add(kept.fingerprint);
+		Fingerprint reason = new Fingerprint().add(kept.fingerprint).add(System.getProperty("java.class.path"));
 		needed.forEach(reason::add);
 		String text = Long.toHexString(reason.value());
 		if (!archive.wanted(text, ClassArchive.used(), classes) || Files.getFileStore(ClassArchive.FOLDER).getUsableSpace() < MIN_SPACE) return;
 		boolean done = false;
 		try {
-			write(archive);
+			String jars = write(archive);
+			if (!jars.isEmpty()) needed.addAll(List.of("-cp", jars));
 			ArchiveMaker.start(archive, text, classes, needed);
 			done = true;
 		} finally {
@@ -75,28 +81,13 @@ final class ArchiveRequest {
 		}
 	}
 
-	/** The start of the game's class path. Java wants the same jars there as when the archive was made, and allows more after them. */
-	private String classPath() throws IOException {
-		List<String> paths = new ArrayList<>();
-		for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) {
-			if (!Files.isRegularFile(Path.of(path))) break;
-			ZipFile file = new ZipFile(path);
-			ZipEntry manifest = file.getEntry("META-INF/MANIFEST.MF");
-			if (manifest != null && manifest.getSize() > MAX_SIGNATURES) break;
-			classPath.add(file);
-			paths.add(path);
-		}
-		return String.join(File.pathSeparator, paths);
-	}
-
-	private void write(ClassArchive archive) throws IOException, JMException {
+	/** Returns the class path that Java needs to make the archive. */
+	private String write(ClassArchive archive) throws IOException, JMException {
 		Map<String, List<String>> loaded = loaded();
-		for (String loader : List.of("<bootstrap>", "platform", "app")) {
-			for (String name : loaded.getOrDefault(loader, List.of())) {
-				if (numbers.containsKey(name) || loader.equals("app") && classPath.stream().noneMatch(jar -> jar.getEntry(name + ".class") != null)) continue;
-				line(name, "");
-			}
+		for (String loader : List.of("<bootstrap>", "platform")) {
+			for (String name : loaded.getOrDefault(loader, List.of())) if (!numbers.containsKey(name)) line(name, "");
 		}
+		String jars = fromJars(new LinkedHashSet<>(loaded.getOrDefault("app", List.of())));
 		try (ZipOutputStream out = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(archive.newClasses), 1 << 20))) {
 			jar = out;
 			out.setMethod(ZipOutputStream.STORED);
@@ -104,6 +95,31 @@ final class ArchiveRequest {
 			for (String name : kept.madeUp()) add(name.replace('.', '/'), archive);
 		}
 		Files.writeString(archive.newList, list);
+		return jars;
+	}
+
+	/**
+	 * Lists the classes that Java itself took from the class path of the game. Returns the jars up to the last one with such a class: Java
+	 * wants the same jars there as when the archive was made, and allows more after them.
+	 */
+	private String fromJars(Set<String> names) throws IOException {
+		names.removeAll(numbers.keySet());
+		String[] jars = System.getProperty("java.class.path").split(File.pathSeparator);
+		int needed = 0;
+		for (int i = 0; i < Math.min(jars.length, MAX_JARS) && !names.isEmpty() && Files.isRegularFile(Path.of(jars[i])); i++) {
+			try (ZipFile jar = new ZipFile(jars[i])) {
+				ZipEntry manifest = jar.getEntry("META-INF/MANIFEST.MF");
+				if (manifest != null && manifest.getSize() > MAX_SIGNATURES) break;
+				for (Iterator<String> left = names.iterator(); left.hasNext(); ) {
+					String name = left.next();
+					if (jar.getEntry(name + ".class") == null) continue;
+					line(name, "");
+					left.remove();
+					needed = i + 1;
+				}
+			}
+		}
+		return String.join(File.pathSeparator, List.of(jars).subList(0, needed));
 	}
 
 	private int line(String name, String rest) {
