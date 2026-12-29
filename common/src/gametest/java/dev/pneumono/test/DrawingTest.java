@@ -175,8 +175,12 @@ public final class DrawingTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		for (boolean on : new boolean[] {false, true}) {
 			BufferedImage before = shot(context, on, "drawing-magma-" + on);
-			context.waitTicks(10);
-			int different = Pictures.differences(before, shot(context, on, "drawing-magma-later-" + on));
+			// The picture starts over every 24 ticks and some moments of it look the same, so one later look says little.
+			int different = 0;
+			for (int i = 0; i < 6 && different < 500; i++) {
+				context.waitTicks(3);
+				different = Pictures.differences(before, shot(context, on, "drawing-magma-later-" + on));
+			}
 			if (different < 500) throw new AssertionError("magma that is not part of the ground stands still, only " + different + " pixels changed");
 		}
 		command(world, "kill @e[type=block_display]");
