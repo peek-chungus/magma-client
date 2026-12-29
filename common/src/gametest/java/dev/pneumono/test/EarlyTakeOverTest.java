@@ -2,6 +2,7 @@ package dev.pneumono.test;
 
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.early.EarlyServer;
+import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.test.server.CreateWorldScreenAccess;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -17,10 +18,13 @@ import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.fabric.impl.client.gametest.world.TestWorldSaveImpl;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -39,7 +43,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Small things that have to be as usual when the player presses Create and the early world becomes the real one, or closes the game instead. */
+/** Small things that have to be as usual when the player presses Create and the early world becomes the real one, or does something else instead. */
 public final class EarlyTakeOverTest implements FabricClientGameTest {
 	private static final String PACK = "left-off";
 	/** In ticks. Making a world takes a while on a slow computer. */
@@ -94,7 +98,7 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 				check(joined, "the test missed the moment when the player joined");
 				switchOnPack(context, world);
 			}
-			EarlyWorlds.left(context);
+			optimize(context);
 			context.runOnClient(minecraft -> CreateWorldScreen.openFresh(minecraft, () -> Game.setScreen(new TitleScreen())));
 			context.waitFor(minecraft -> EarlyWorlds.server() != null, TIMEOUT);
 			closing = true;
@@ -106,6 +110,27 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 			Modules.FAST_WORLD_LOAD.enabled.reset();
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** This uses up the data that was loaded on the list of worlds. Back there, whatever the player opens next needs some too. */
+	private static void optimize(ClientGameTestContext context) {
+		EarlyWorlds.left(context);
+		context.setScreen(() -> new SelectWorldScreen(new TitleScreen()));
+		context.waitFor(minecraft -> readyOnTheList(), TIMEOUT);
+		context.runOnClient(minecraft -> list().setSelected(list().children().stream().filter(WorldSelectionList.WorldListEntry.class::isInstance).findFirst().orElseThrow()));
+		context.clickScreenButton("selectWorld.edit");
+		context.clickScreenButton("selectWorld.edit.optimize");
+		context.clickScreenButton("selectWorld.backupJoinSkipButton");
+		context.waitFor(minecraft -> !(Game.screen() instanceof BackupConfirmScreen), TIMEOUT);
+		context.waitFor(minecraft -> readyOnTheList(), TIMEOUT);
+	}
+
+	private static boolean readyOnTheList() {
+		return Game.screen() instanceof SelectWorldScreen && EarlyWorld.screenIsReady();
+	}
+
+	private static WorldSelectionList list() {
+		return (WorldSelectionList) Game.screen().children().stream().filter(WorldSelectionList.class::isInstance).findFirst().orElseThrow();
 	}
 
 	/** The game places the bonus chest only once. If it dies now, a world that counts as made without that chest being saved will never have one. */
