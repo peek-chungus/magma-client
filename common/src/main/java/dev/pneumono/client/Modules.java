@@ -45,7 +45,7 @@ public final class Modules {
 
 	public static final class FastDrawing extends Module {
 		FastDrawing() {
-			super("fast_drawing", "Faster drawing", "Does less work for texts, items, mobs, particles and see-through things. Everything looks the same", Category.PERFORMANCE, true);
+			super("fast_drawing", "Faster drawing", "Does less work in each frame for what is in view, texts, items, mobs, particles and see-through things. Everything looks the same", Category.PERFORMANCE, true);
 		}
 	}
 

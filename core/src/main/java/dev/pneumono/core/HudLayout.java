@@ -44,14 +44,19 @@ public final class HudLayout {
 		private int room;
 
 		/** The full size is the most the box usually takes up. The layout goes by that, whatever the box shows right now. */
-		public void set(HudPosition position, boolean on, double scale, int width, int height, int fullWidth, int fullHeight) {
+		public void show(HudPosition position, double scale, int width, int height, int fullWidth, int fullHeight) {
+			on = true;
 			this.position = position;
-			this.on = on;
 			this.scale = scale;
 			across.size = scaled(width);
 			across.full = scaled(fullWidth);
 			down.size = scaled(height);
 			down.full = scaled(fullHeight);
+		}
+
+		/** For a box that is off. It has no place then. */
+		public void hide() {
+			on = false;
 		}
 
 		private int scaled(int size) {
@@ -174,9 +179,9 @@ public final class HudLayout {
 
 		for (Box b : boxes) {
 			b.placed = !b.on || !b.position.isDefault();
-			if (!b.placed) continue;
+			if (!b.on || !b.placed) continue;
 			asSet(b);
-			if (b.on && b != held) take(b);
+			if (b != held) take(b);
 		}
 		moved = count;
 		settle(Anchor.START, Anchor.START);

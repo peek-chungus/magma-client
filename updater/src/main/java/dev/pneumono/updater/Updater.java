@@ -62,11 +62,13 @@ public final class Updater {
 	}
 
 	/**
-	 * Java on Windows only gets the letters of its arguments that the system's old character set has. With others in the name of
-	 * the folder that Prism puts everything in, the jars are still there as seen from the game's folder, which is right inside it.
+	 * Java on Windows only gets the letters of its arguments that the system's old character set has, and it takes a ";" in the name
+	 * of a jar for the end of the name. If the folder that Prism puts everything in has such a letter in its name, the jars are
+	 * still there as seen from the game's folder, which is right inside it.
 	 */
 	private static String find(String argument) {
-		return argument.endsWith(".jar") && !new File(argument).exists() ? "../" + argument.substring(argument.lastIndexOf('/') + 1) : argument;
+		if (!argument.endsWith(".jar") || new File(argument).exists() && !argument.contains(File.pathSeparator)) return argument;
+		return "../" + argument.substring(argument.lastIndexOf('/') + 1);
 	}
 
 	/**

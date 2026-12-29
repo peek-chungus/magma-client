@@ -10,7 +10,9 @@ import dev.pneumono.client.WorldLoadTimer;
 import dev.pneumono.client.ZoomState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.server.IntegratedServer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
 	@Shadow @Final public GameRenderer gameRenderer;
+	@Shadow public LocalPlayer player;
+	@Shadow private IntegratedServer singleplayerServer;
 
 	@Inject(method = "runTick", at = @At("HEAD"))
 	private void pneumono$frame(boolean advanceGameTime, CallbackInfo info) {
@@ -49,6 +53,16 @@ abstract class MinecraftMixin {
 	@Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;setSelectedSlot(I)V"))
 	private void pneumono$slotPicked(CallbackInfo info) {
 		ZoomState.slotPicked((Minecraft) (Object) this);
+	}
+
+	/**
+	 * A world's server stops when it hears that the player has left. Whoever closes the window while the world is loading was never
+	 * in, so there was nothing to hear, and the game waited for its server forever. Newer versions of the game tell it to stop.
+	 */
+	@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
+	private void pneumono$stopServer(CallbackInfo info) {
+		IntegratedServer server = singleplayerServer;
+		if (server != null && player == null && !server.isStopped() && !PneumonoClient.BASELINE) server.execute(() -> server.halt(false));
 	}
 
 	/**

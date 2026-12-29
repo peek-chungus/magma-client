@@ -18,7 +18,8 @@ import java.util.List;
 public final class MobsTest implements FabricClientGameTest {
 	private static final int ROW = 9, ROWS = 3;
 	private static final String GEAR = "equipment:{head:{id:\"minecraft:diamond_helmet\",count:1,components:{\"minecraft:enchantment_glint_override\":true,\"minecraft:trim\":{material:\"minecraft:gold\",pattern:\"minecraft:eye\"}}},"
-			+ "chest:{id:\"minecraft:leather_chestplate\",count:1},legs:{id:\"minecraft:netherite_leggings\",count:1},feet:{id:\"minecraft:chainmail_boots\",count:1},"
+			+ "chest:{id:\"minecraft:leather_chestplate\",count:1,components:{\"minecraft:enchantment_glint_override\":true}},legs:{id:\"minecraft:netherite_leggings\",count:1},"
+			+ "feet:{id:\"minecraft:chainmail_boots\",count:1,components:{\"minecraft:enchantment_glint_override\":true}},"
 			+ "mainhand:{id:\"minecraft:trident\",count:1},offhand:{id:\"minecraft:shield\",count:1},saddle:{id:\"minecraft:saddle\",count:1}}";
 
 	@Override
@@ -34,6 +35,7 @@ public final class MobsTest implements FabricClientGameTest {
 			for (String c : new String[]{"difficulty hard", "gamemode spectator @a", "fill -20 99 -10 20 99 14 stone", "tick freeze"}) command(world, c);
 			context.runOnClient(Boxes::check);
 			context.waitTicks(40); // Until the view no longer gets wider from flying.
+			int glints = Boxes.glints();
 			for (int first = 0, page = 0; first < mobs.size(); first += ROW * ROWS, page++) {
 				for (int i = 0; i < ROW * ROWS && first + i < mobs.size(); i++) {
 					EntityType<?> mob = mobs.get(first + i);
@@ -52,6 +54,8 @@ public final class MobsTest implements FabricClientGameTest {
 				command(world, "tick step 25");
 				context.waitTicks(30);
 			}
+			PneumonoClient.LOGGER.info("Mobs: {} glints drawn with the corners of the armor", Boxes.glints() - glints);
+			if (glints >= 0 && Boxes.glints() == glints) throw new AssertionError("the glint of armor is still worked out again");
 		} finally {
 			for (Module m : Modules.ALL) m.enabled.reset();
 			context.runOnClient(mc -> mc.options.glintSpeed().set(0.5));

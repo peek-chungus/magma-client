@@ -2,12 +2,16 @@ package dev.pneumono.test;
 
 import dev.pneumono.client.PneumonoClient;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 
 final class Pictures {
 	private Pictures() {}
@@ -17,6 +21,32 @@ final class Pictures {
 		context.runOnClient(Overlay::clearPopups);
 		try {
 			return ImageIO.read(context.takeScreenshot(name).toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** What was drawn last, without letting the game go on. It arrives a few frames later. */
+	static CompletableFuture<BufferedImage> drawn(Minecraft minecraft) {
+		CompletableFuture<BufferedImage> drawn = new CompletableFuture<>();
+		Frames.picture(minecraft, image -> {
+			try (image) {
+				BufferedImage copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+				copy.setRGB(0, 0, image.getWidth(), image.getHeight(), image.getPixels(), 0, image.getWidth());
+				drawn.complete(copy);
+			} catch (Throwable e) {
+				drawn.completeExceptionally(e);
+			}
+		});
+		return drawn;
+	}
+
+	/** Puts a picture next to the screenshots of the other tests. */
+	static void save(BufferedImage picture, String name) {
+		try {
+			Path folder = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+			Files.createDirectories(folder);
+			ImageIO.write(picture, "png", folder.resolve(name + ".png").toFile());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
@@ -41,12 +71,13 @@ final class Pictures {
 	}
 
 	/**
-	 * Whether two pictures look the same. Where mobs are drawn without their far sides, single pixels may be different: at the very
-	 * edge of a box, the far side is as near as the front, and the normal game shows one of them by chance. Never two next to each other.
+	 * Whether two pictures look the same. Where things are drawn without their far sides, single pixels may be different: at the very edge
+	 * of a box, the far side is as near as the front. The normal game shows one of them by chance, and lets both shine if the thing is
+	 * enchanted. Never two next to each other.
 	 */
 	static boolean match(BufferedImage a, BufferedImage b) {
 		int different = differences(a, b);
-		if (different == 0 || Boxes.skipped() < 0 || different > 10) return different == 0;
+		if (different == 0 || Boxes.glints() < 0 || different > 10) return different == 0;
 		for (int y = 1; y < a.getHeight(); y++) {
 			for (int x = 1; x < a.getWidth(); x++) {
 				int count = 0;

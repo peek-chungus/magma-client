@@ -33,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -49,6 +50,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
 			terrainThreadHearsSignals(context);
+			fadedIn(context);
 			closedMenu(context);
 			fullUploadBuffer(context);
 			clearedTextures(context);
@@ -57,6 +59,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 			bannersInOneColor(context, world);
 			waterUnderIce(context, world);
 			spectatorInsideBlock(context, world);
+			betweenTwoWalls(context, world);
 			pictureOfAnotherSize(context);
 			spectatorView(context, world);
 			clouds(context, world);
@@ -358,9 +361,25 @@ public final class VulkanModTest implements FabricClientGameTest {
 	private static void spectatorInsideBlock(ClientGameTestContext context, TestSingleplayerContext world) {
 		for (String command : List.of("gamemode spectator @a", "setblock 40 151 40 stone", "setblock 40 151 43 lime_shulker_box", "tp @a 40.5 149.9 40.5 0 0")) world.getServer().runCommand(command);
 		context.waitTicks(20);
-		int lime = count(context.takeScreenshot("vulkan-spectator-inside-block"), rgb -> 4 * (rgb >> 8 & 255) > 5 * (rgb >> 16 & 255) && (rgb >> 8 & 255) > 2 * (rgb & 255));
+		int lime = count(context.takeScreenshot("vulkan-spectator-inside-block"), VulkanModTest::isLime);
 		if (lime < 5000) throw new AssertionError("a spectator inside a block does not see the shulker box: " + lime + " lime pixels");
 		world.getServer().runCommand("fill 40 151 40 40 151 43 air");
+	}
+	/**
+	 * The green wall is in view over a lower wall and under an upper one. VulkanMod came to the part of the world with the upper wall from
+	 * the side where that wall is in the way first, and then never thought of looking in from below.
+	 */
+	private static void betweenTwoWalls(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (String command : List.of("gamemode spectator @a", "fill 28 144 0 28 159 15 stone", "fill 20 160 0 20 175 15 stone", "fill 40 160 0 40 175 15 lime_concrete", "tp @a 8.5 150.4 8.5 -90 -28")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		int lime = count(context.takeScreenshot("vulkan-between-two-walls"), VulkanModTest::isLime);
+		if (lime < 5000) throw new AssertionError("a wall that is in view between two others is not drawn: " + lime + " green pixels");
+		for (String command : List.of("fill 28 144 0 28 159 15 air", "fill 20 160 0 20 175 15 air", "fill 40 160 0 40 175 15 air")) world.getServer().runCommand(command);
+	}
+
+	private static boolean isLime(int rgb) {
+		return 4 * (rgb >> 8 & 255) > 5 * (rgb >> 16 & 255) && (rgb >> 8 & 255) > 2 * (rgb & 255);
 	}
 
 	private static int count(Path screenshot, IntPredicate color) {
@@ -374,6 +393,32 @@ public final class VulkanModTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	/** New land fades in for most of a second. If nothing told VulkanMod in the end that it is all there, it would stay a bit too bright. */
+	private static void fadedIn(ClientGameTestContext context) {
+		context.waitTicks(40);
+		context.runOnClient(mc -> {
+			int parts = 0;
+			try {
+				Class<?> renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer");
+				Object graph = field(renderer, "sectionGraph").get(renderer.getMethod("getInstance").invoke(null));
+				Object areas = graph.getClass().getMethod("getChunkAreaQueue").invoke(graph);
+				for (Iterator<?> area = (Iterator<?>) areas.getClass().getMethod("iterator").invoke(areas); area.hasNext(); ) {
+					Object next = area.next(), buffers = field(next.getClass(), "drawBuffers").get(next);
+					if (field(buffers.getClass(), "lastFadeUpdate").getLong(buffers) < 0) continue;
+					Object values = field(buffers.getClass(), "sectionDataBuffer").get(buffers);
+					long address = (long) values.getClass().getMethod("getPointer").invoke(values) + 512 * Integer.BYTES;
+					for (int i = 0; i < 512; i++, parts++) {
+						float there = MemoryUtil.memGetFloat(address + i * Float.BYTES);
+						if (there != 1) throw new AssertionError("land that came into view two seconds ago is only " + there * 100 + "% there");
+					}
+				}
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("VulkanMod changed inside, so check that new land still fades in right", e);
+			}
+			if (parts == 0) throw new AssertionError("no land was drawn");
+		});
 	}
 
 	/** A spectator in powder snow sees no sky, and with our HUD and the command messages off nothing else either. This view was black. */

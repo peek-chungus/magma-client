@@ -61,7 +61,8 @@ class HudLayoutTest {
 	private void place(int on, boolean full) {
 		for (int i = 0; i < KINDS.size(); i++) {
 			Kind k = KINDS.get(i);
-			layout.box(i).set(positions[i], (on >> i & 1) == 1, scales[i], full ? k.fullWidth : k.width, full ? k.fullHeight : k.height, k.fullWidth, k.fullHeight);
+			if ((on >> i & 1) == 0) layout.box(i).hide();
+			else layout.box(i).show(positions[i], scales[i], full ? k.fullWidth : k.width, full ? k.fullHeight : k.height, k.fullWidth, k.fullHeight);
 		}
 		layout.place(width, height, unit, leftHanded, indicator);
 	}

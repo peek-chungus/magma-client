@@ -32,6 +32,8 @@ public final class EarlyStart implements PreLaunchEntrypoint {
 	private static boolean threads;
 	private static ExecutorService helper;
 	private static CompletableFuture<Void> libraries = CompletableFuture.completedFuture(null);
+	/** Whether the game loads all its libraries in one step. 1.21.11 loads each one when something needs it. */
+	private static boolean ownStep;
 
 	@Override
 	public void onPreLaunch() {
@@ -69,12 +71,18 @@ public final class EarlyStart implements PreLaunchEntrypoint {
 	 * next, does not use them. It waits for the data fixer before it opens the window, and with that for the libraries too.
 	 */
 	public static void loadLibraries(Runnable normal) {
-		if (threads && makeReady("start-libraries.txt")) libraries = CompletableFuture.runAsync(normal, helper);
-		else normal.run();
+		ownStep = true;
+		Runnable all = () -> {
+			normal.run();
+			if (quick) FullSpeed.start();
+		};
+		if (threads && makeReady("start-libraries.txt")) libraries = CompletableFuture.runAsync(all, helper);
+		else all.run();
 	}
 
 	/** Setting up the data fixer, which updates old worlds, takes the main thread half a second and nothing needs it until much later. */
 	public static CompletableFuture<?> setUpDataFixer(Supplier<CompletableFuture<?>> normal) {
+		if (quick && !ownStep) FullSpeed.start();
 		CompletableFuture<?> types = threads && !changedByMods(DataFixers.class.getName()) && makeReady("start-shared.txt")
 				? CompletableFuture.supplyAsync(normal, helper).thenCompose(future -> future) : normal.get();
 		return types.thenCombine(libraries, (result, loaded) -> result);

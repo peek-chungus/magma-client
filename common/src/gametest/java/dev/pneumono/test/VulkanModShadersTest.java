@@ -2,6 +2,7 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.platform.Pipelines;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -115,6 +116,8 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 		Packs.use(context, name);
 		// The loading screen fades out, and VulkanMod frees old pipelines a few frames later
 		context.waitTicks(60);
+		// Those for blur and outlines are made when the game runs smoothly, which takes longer on a busy computer
+		context.waitFor(mc -> Pipelines.done(), 1200);
 	}
 
 	private static int pink(ClientGameTestContext context, String name) {
