@@ -51,6 +51,8 @@
 		"ItemSizeMixin",
 		"KeptHudDrawMixin",
 		"KeptHudMixin",
+		"KeptHudPartsMixin",
+		"KeptHudToastsMixin",
 		"KeyboardHandlerMixin",
 		"LetterCornersMixin",
 		"LetterMixin",

@@ -25,6 +25,6 @@ abstract class GameRendererProbe {
 
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"))
 	private void pneumono$late(CallbackInfo info) {
-		if (LateHud.on) new GuiGraphicsExtractor(minecraft, gameRenderState.guiRenderState, 0, 0).fill(40, 40, 72, 72, LateHud.COLOR);
+		if (LateHud.place == LateHud.Place.BEFORE_DRAWING) new GuiGraphicsExtractor(minecraft, gameRenderState.guiRenderState, 0, 0).fill(40, 40, 72, 72, LateHud.COLOR);
 	}
 }

@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Proxy;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /** Checks that a frame that shows the last HUD again looks like one with a new HUD, and that everything that makes the last one wrong brings a new one. */
@@ -32,6 +33,7 @@ public final class KeptHudTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested() || PneumonoClient.BASELINE) return;
+		boolean edge = context.computeOnClient(mc -> mc.options.vignette().get());
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
 			for (String command : SETUP) world.getServer().runCommand(command);
@@ -73,10 +75,12 @@ public final class KeptHudTest implements FabricClientGameTest {
 				Modules.FAST_DRAWING.enabled.reset();
 			});
 			context.runOnClient(mc -> foundOnTheHud());
-			neverFlickers(context);
+			for (LateHud.Place place : LateHud.Place.values()) neverFlickers(context, place);
 		} finally {
 			context.runOnClient(mc -> {
-				Still.on = LateHud.on = false;
+				Still.on = false;
+				LateHud.place = null;
+				mc.options.vignette().set(edge);
 				OtherHuds.forget();
 				KeptHud.nanos = KeptHud.NANOS;
 				Modules.FAST_DRAWING.enabled.reset();
@@ -163,30 +167,33 @@ public final class KeptHudTest implements FabricClientGameTest {
 		if (!OtherHuds.look().isEmpty()) throw new AssertionError("It is gone, but still counts: " + OtherHuds.look());
 	}
 
-	/** What another mod adds after the game's HUD has to be there in every frame, also in the first one where that is noticed. */
-	private static void neverFlickers(ClientGameTestContext context) {
+	/** What another mod adds has to be there in every frame, also in the first one where that is noticed. */
+	private static void neverFlickers(ClientGameTestContext context, LateHud.Place place) {
 		record Shots(CompletableFuture<BufferedImage> without, CompletableFuture<BufferedImage> first, CompletableFuture<BufferedImage> second) {}
+		String name = "kept-hud-" + place.name().toLowerCase(Locale.ROOT).replace('_', '-');
 		Shots shots = context.computeOnClient(mc -> {
+			// It darkens the whole screen a bit, and so also what is added before it.
+			mc.options.vignette().set(false);
 			KeptHud.nanos = 0;
 			mustBeNew(mc, "it was not made just now");
-			CompletableFuture<BufferedImage> without = picture(mc, "kept-hud-late-without");
+			CompletableFuture<BufferedImage> without = picture(mc, name + "-without");
 			KeptHud.nanos = LONG;
 			mustBeOld(mc);
-			LateHud.on = true;
+			LateHud.place = place;
 			mustBeOld(mc);
-			CompletableFuture<BufferedImage> first = picture(mc, "kept-hud-late-first");
+			CompletableFuture<BufferedImage> first = picture(mc, name + "-first");
 			mustBeNew(mc, "another mod adds to it");
 			mustBeNew(mc, "another mod still adds to it");
-			CompletableFuture<BufferedImage> second = picture(mc, "kept-hud-late-second");
-			LateHud.on = false;
+			CompletableFuture<BufferedImage> second = picture(mc, name + "-second");
+			LateHud.place = null;
 			OtherHuds.forget();
 			return new Shots(without, first, second);
 		});
 		context.waitFor(mc -> shots.without.isDone() && shots.first.isDone() && shots.second.isDone(), 200);
 		int added = Pictures.differences(late(shots.without), late(shots.first)), wrong = Pictures.differences(late(shots.first), late(shots.second));
-		PneumonoClient.LOGGER.info("Kept HUD, something from another mod: {} pixels of it, {} pixels wrong", added, wrong);
-		if (added < 500) throw new AssertionError("What another mod adds is missing in the frame where it is noticed");
-		if (wrong > 0) throw new AssertionError("What another mod adds looks different in the frame where it is noticed");
+		PneumonoClient.LOGGER.info("Kept HUD, something from another mod, {}: {} pixels of it, {} pixels wrong", place, added, wrong);
+		if (added < 500) throw new AssertionError("What another mod adds is missing in the frame where it is noticed: " + place);
+		if (wrong > 0) throw new AssertionError("What another mod adds looks different in the frame where it is noticed: " + place);
 	}
 
 	/** Where {@link LateHud} draws. Elsewhere, a new HUD can show other numbers, like the FPS. */

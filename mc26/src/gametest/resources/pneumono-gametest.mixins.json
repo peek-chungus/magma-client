@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "dev.pneumono.test.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["DrawProbe", "GameRendererProbe", "HudProbe", "RenderSystemProbe", "ScreenProbe", "StatusProbe", "StillProbe"],
+	"client": ["DrawProbe", "GameRendererProbe", "GuiProbe", "HudProbe", "RenderSystemProbe", "ScreenProbe", "StatusProbe", "StillProbe"],
 	"injectors": {"defaultRequire": 1}
 }
