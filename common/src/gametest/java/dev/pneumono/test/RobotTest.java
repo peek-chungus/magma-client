@@ -300,6 +300,9 @@ public final class RobotTest implements FabricClientGameTest {
 	private void inWorld(TestServerContext server, Runnable waitForChunks, int until) {
 		this.server = server;
 		this.waitForChunks = () -> {
+			// Minecraft loads next to nothing of a world while its player is dead, and they still are if they died right before it was closed.
+			context.waitTicks(5);
+			if (context.computeOnClient(mc -> Game.screen() instanceof DeathScreen)) respawn();
 			try {
 				waitForChunks.run();
 			} catch (AssertionError e) {
