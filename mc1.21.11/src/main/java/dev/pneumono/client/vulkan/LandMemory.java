@@ -17,6 +17,7 @@ public final class LandMemory {
 
 	/** Gives back what a part has of one kind of faces, once no frame uses it any more. */
 	public static void free(DrawBuffers land, int part, TerrainRenderType kind) {
+		((KeptDraws.Land) land).pneumono$changed();
 		AreaBuffer faces = land.getAreaBuffer(kind), order = land.getIndexBuffer();
 		boolean found = false;
 		for (int side = 0; side < QuadFacing.COUNT; side++) {

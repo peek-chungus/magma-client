@@ -51,6 +51,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 		frameWhileResizing(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
+			set("KeptDraws", "checkAll", true);
 			terrainThreadHearsSignals(context);
 			fadedIn(context);
 			closedMenu(context);
@@ -68,6 +69,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 			anotherWorld(context, world);
 			landMemory(context, world);
 			changesWithoutSearch(context, world);
+			keptDraws(context, world);
 			pipelines(context, world);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("VulkanMod changed inside, so check that our fixes for it are still needed and still work", e);
@@ -640,6 +642,47 @@ public final class VulkanModTest implements FabricClientGameTest {
 		world.getServer().runCommand("fill 0 144 -8 15 159 -8 air");
 	}
 
+	/**
+	 * What to draw of the land is only written down again once it changed. This walks and flies over borders between parts of the world, and
+	 * puts up and removes stone and glass. All that this whole test drew from kept lists was compared with new ones. All pieces of land
+	 * also share one buffer, so the graphics card needs one description of it and not one for each piece.
+	 */
+	private static void keptDraws(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		world.getServer().runCommand("gamemode spectator @a");
+		for (int i = 0; i < 60; i++) {
+			world.getServer().runCommand("tp @a " + i * 0.9 + " " + (150 - i % 30) + " " + i * -0.7 + " " + i * 7 + " " + (i % 9 * 10 - 20));
+			if (i % 10 == 3) world.getServer().runCommand("fill " + i + " 145 -20 " + (i + 5) + " 147 -12 " + (i % 20 == 3 ? "stone" : "glass"));
+			if (i % 10 == 8) world.getServer().runCommand("fill 0 145 -20 60 147 -12 air");
+			context.waitTicks(2);
+		}
+		long before = (long) ours("KeptDraws", "written");
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		long still = (long) ours("KeptDraws", "written");
+		context.waitTicks(40);
+		long after = (long) ours("KeptDraws", "written"), again = (long) ours("KeptDraws", "again"), wrong = (long) ours("KeptDraws", "wrong");
+		int described = context.computeOnClient(mc -> descriptions());
+		System.out.println("Lists of what to draw: " + after + " written, " + again + " kept, " + wrong + " of them wrong. Descriptions for the land: " + described);
+		if (wrong > 0) throw new AssertionError(wrong + " of " + again + " kept lists of what to draw were wrong");
+		if (WideView.on() && (again < 1000 || before == 0 || after - still > 5)) {
+			throw new AssertionError("lists of what to draw are not kept: " + again + " kept, " + after + " written, " + (after - still) + " of them while nothing changed");
+		}
+		if (WideView.on() && described != 1) throw new AssertionError("the graphics card gets " + described + " descriptions of what is needed for the land");
+		set("KeptDraws", "checkAll", false);
+	}
+
+	/** How often a frame told the graphics card where to find the textures and buffers for the land. */
+	private static int descriptions() throws ReflectiveOperationException {
+		Class<?> type = Class.forName("net.vulkanmod.vulkan.shader.Pipeline");
+		int most = 0;
+		for (Object pipeline : (List<?>) field(type, "PIPELINES").get(null)) {
+			if (!((String) field(type, "name").get(pipeline)).endsWith("terrain")) continue;
+			for (Object sets : (Object[]) field(type, "descriptorSets").get(pipeline)) most = Math.max(most, field(sets.getClass(), "currentIdx").getInt(sets) + 1);
+		}
+		return most;
+	}
+
 	/** VulkanMod counts its searches. */
 	private static int searches() throws ReflectiveOperationException {
 		Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
@@ -705,6 +748,10 @@ public final class VulkanModTest implements FabricClientGameTest {
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
+	}
+
+	private static void set(String type, String name, Object value) throws ReflectiveOperationException {
+		Class.forName("dev.pneumono.client.vulkan." + type).getField(name).set(null, value);
 	}
 
 	/** The part of the picture, from 0 to 1, that anyone could see a difference in. */
