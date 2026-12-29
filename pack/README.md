@@ -67,5 +67,9 @@ It takes about two seconds even if nothing changed, so Prism does not run it bef
 for the internet either, the client looks at `pack.toml` while the game runs and leaves a note for the next start in
 `.pneumono/newest-pack.txt`. Without that note, for example because the client crashed, packwiz-installer runs.
 
+That program also looks after Java's class archive, which makes every start but the first one faster. The Java options name the
+archive, so Java opens it before the client can check anything. If the last game that used it ended badly, the program deletes
+it before the next start. `ClassArchive.java` says more.
+
 The Java options in the Prism files are set when someone imports them. The updater cannot change them later.
 A `.mrpack` cannot carry Java options at all.

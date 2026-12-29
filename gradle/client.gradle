@@ -72,7 +72,11 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 	property 'fabric.addMods', [project.findProperty('extraMods'), '@config/pneumono-shader-mod.txt'].findAll().join(File.pathSeparator)
 	// Otherwise Fabric Loader changes the order of the mods in every start, and no start could use what another one kept.
 	property 'fabric.debug.disableModShuffle', 'true'
+	// The class archive that the last game had made, as in our packs.
+	vmArgs '-XX:SharedArchiveFile=.pneumono/classes.jsa', '-Xlog:cds=off'
 	if (project.hasProperty('startTest')) property 'pneumono.startTest', project.property('startTest')
+	// Java writes down where it takes each class from.
+	if (project.findProperty('startTest') == 'again') vmArg '-Xlog:class+load:file=class-load.txt:none:filecount=0'
 	if (project.hasProperty('worldLoadSeeds')) property 'pneumono.worldLoadSeeds', project.property('worldLoadSeeds')
 	if (project.hasProperty('firstWorld')) property 'pneumono.firstWorld', project.property('firstWorld')
 	if (project.hasProperty('robot')) property 'pneumono.robot', project.property('robot')
@@ -84,8 +88,12 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 // Stands in for a shader mod that is there but not loaded. It stays an empty file, because no test leaves shaders on for the next start.
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 	def folder = file('build/run/clientGameTest/shader-mod')
+	def making = file('build/run/clientGameTest/.pneumono/new-classes.txt')
+	def again = project.findProperty('startTest') == 'again'
 	doFirst {
 		folder.mkdirs()
 		new File(folder, 'waiting.jar').createNewFile()
+		// After the last game is gone, its class archive is still being made.
+		for (int i = 0; again && making.exists() && i < 180; i++) sleep 1000
 	}
 }

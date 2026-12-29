@@ -34,6 +34,11 @@ start uses them instead of Mixin, unless a mod, the game or Java is not the same
 that, run the in-game tests and then the same command with `-PstartTest=again`. `-Dpneumono.keepClasses=false` turns it off,
 for example to look for the cause of a problem with a mixin.
 
+After that, `ArchiveMaker` runs for about ten seconds as a program of its own. It has Java put all classes that the game used,
+with the changes of mods, into one file, `.pneumono/classes.jsa`, from which Java takes them in the next start. That only
+happens if the Java options name the file, as the ones in our Prism packs do. Java checks by itself that a class is still the
+same, so nobody ever gets an old one. `.pneumono/classes.log` has what Java said while it made the file.
+
 **Before a pull request**
 
 ```

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.regex.Matcher;
@@ -12,12 +13,15 @@ import java.util.regex.Pattern;
 /**
  * Prism runs this before every start of the game, in the game's folder. packwiz-installer, which downloads the mods of a pack
  * and keeps them up to date, takes two seconds to find out that there is nothing to do, so this only starts it if there is.
+ * It also makes sure that Java's class archive, which makes starts faster, can't keep the game from starting.
  */
 public final class Updater {
 	/** packwiz-installer writes down what it has installed. */
 	private static final String INSTALLED = "packwiz.json";
 	/** The client writes it, see PackNote there. */
 	private static final String NOTE = ".pneumono/newest-pack.txt";
+	/** Java's class archive and the files next to it, see ClassArchive in the client. */
+	private static final String ARCHIVE = ".pneumono/classes.jsa", IN_USE = ".pneumono/classes.in-use", FAILED = ".pneumono/classes.failed";
 	private static final Pattern PACK = Pattern.compile("\"packFileHash\":\\{\"type\":\"sha256\",\"value\":\"([0-9a-f]{64})\"}");
 	private static final Pattern FILE = Pattern.compile("\"cachedLocation\":\"((?:[^\"\\\\]|\\\\.)*)\"");
 	private static final Pattern ESCAPED = Pattern.compile("\\\\(?:u([0-9a-f]{4})|(.))");
@@ -26,10 +30,35 @@ public final class Updater {
 
 	/** The first argument is the pack.toml that describes the newest version. The others start packwiz-installer. */
 	public static void main(String[] args) throws IOException, InterruptedException {
-		if (nothingToDo(Path.of(""), args[0])) return;
-		String[] command = args.clone();
+		int result = nothingToDo(Path.of(""), args[0]) ? 0 : install(args.clone());
+		// Otherwise Prism doesn't start the game.
+		if (result == 0) markArchive(Path.of(""));
+		System.exit(result);
+	}
+
+	private static int install(String[] command) throws IOException, InterruptedException {
 		command[0] = ProcessHandle.current().info().command().orElse("java");
-		System.exit(new ProcessBuilder(command).inheritIO().start().waitFor());
+		return new ProcessBuilder(command).inheritIO().start().waitFor();
+	}
+
+	/**
+	 * The coming start uses the archive if there is one, and the client takes the mark away when the game ends well. If the mark is
+	 * still there from the last time, the archive may have been the reason, so this start goes without it.
+	 */
+	static void markArchive(Path game) {
+		Path archive = game.resolve(ARCHIVE), inUse = game.resolve(IN_USE);
+		try {
+			if (!Files.exists(archive)) return;
+			if (Files.exists(inUse)) {
+				Files.delete(archive);
+				Files.write(game.resolve(FAILED), new byte[1], StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+				Files.delete(inUse);
+			} else {
+				Files.createFile(inUse);
+			}
+		} catch (IOException e) {
+			System.out.println("Could not check the class archive: " + e);
+		}
 	}
 
 	static boolean nothingToDo(Path game, String pack) {

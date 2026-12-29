@@ -56,6 +56,24 @@ class UpdaterTest {
 		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
 	}
 
+	@Test void archiveOfAGameThatEndedBadly() throws IOException {
+		Path folder = Files.createDirectories(game.resolve(".pneumono")), archive = folder.resolve("classes.jsa"), inUse = folder.resolve("classes.in-use"), failed = folder.resolve("classes.failed");
+		Updater.markArchive(game);
+		assertFalse(Files.exists(inUse), "there is no archive");
+		Files.writeString(archive, "");
+		Updater.markArchive(game);
+		assertTrue(Files.exists(archive) && Files.exists(inUse));
+		// The game crashes.
+		Updater.markArchive(game);
+		assertFalse(Files.exists(archive) || Files.exists(inUse));
+		assertEquals(1, Files.size(failed));
+		// The next one ends well and has an archive made again, but that crashes too.
+		Files.writeString(archive, "");
+		Updater.markArchive(game);
+		Updater.markArchive(game);
+		assertEquals(2, Files.size(failed));
+	}
+
 	/** The client looks on the website and leaves a note, which is good for one start. */
 	@Test void onAWebsite() throws IOException {
 		String pack = "https://example.com/pack.toml";

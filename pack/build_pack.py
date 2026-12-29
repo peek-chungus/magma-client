@@ -47,6 +47,9 @@ UPDATER = {
 
 # Java options for Prism, which ignores the ones Mojang recommends. ZGC cleans up memory without stopping the game.
 # 26.4.1 gets the ones from Mojang's version file. How much memory to use is left to Prism, which looks at the computer.
+# With the ones for both versions, Java opens its class archive, if the last game made one. See ClassArchive.java.
+JAVA_ARCHIVE = ("-XX:+IgnoreUnrecognizedVMOptions -XX:SharedArchiveFile=.pneumono/classes.jsa -XX:+UnlockDiagnosticVMOptions "
+                "-XX:ArchiveRelocationMode=0 -Xlog:cds=off")
 JAVA_OPTIONS = {
     "26.4.1": "-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication",
     "1.21.11": "-XX:+UseZGC -XX:+ZGenerational",
@@ -191,7 +194,7 @@ def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
                '--bootstrap-main-jar "$INST_DIR/packwiz-installer.jar" '
                f'--title "{NAME}" {pack_toml}')
     escaped = command.replace("\\", "\\\\").replace('"', '\\"')
-    options = f"{JAVA_OPTIONS[minecraft]} -Dfabric.addMods=@{SHADER_LIST}"
+    options = f"{JAVA_OPTIONS[minecraft]} {JAVA_ARCHIVE} -Dfabric.addMods=@{SHADER_LIST}"
     if not feed:
         # The client looks there for a new version while the game runs, so that the updater doesn't have to before every start.
         options += f" -Dpneumono.pack={pack_toml}"

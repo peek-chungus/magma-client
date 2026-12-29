@@ -15,10 +15,12 @@ import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
 import org.spongepowered.asm.mixin.transformer.ext.IExtension;
 import org.spongepowered.asm.mixin.transformer.ext.IExtensionRegistry;
 
+import javax.management.JMException;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,6 +36,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.zip.CRC32C;
@@ -53,6 +56,8 @@ public final class KeptClasses implements IMixinTransformer {
 	/** What the log says about the set. When it is made, the log is closed already. */
 	static final String NOTE = "note";
 	private static final int MAKE_SECONDS = 8;
+	/** For everything after the game. If it isn't gone 15 seconds after its last word, Minecraft thinks that it hangs. */
+	private static final int END_SECONDS = 11;
 
 	static KeptClasses installed;
 
@@ -61,6 +66,7 @@ public final class KeptClasses implements IMixinTransformer {
 	private final CompletableFuture<Long> jars;
 	private final CompletableFuture<Void> file;
 	private final AtomicBoolean stopping = new AtomicBoolean();
+	private final AtomicInteger loaded = new AtomicInteger();
 	/** The mixins of every class that mods change, in the order in which they are applied. */
 	final Map<String, List<IMixinInfo>> targets = new TreeMap<>();
 	private final Set<String> packages = new HashSet<>();
@@ -136,12 +142,16 @@ public final class KeptClasses implements IMixinTransformer {
 			EarlyStart.LOGGER.warn("Quick start can't use the classes it kept", e);
 			return;
 		}
+		findLeft();
+		used = true;
+		EarlyStart.LOGGER.info("Quick start: {}", text(NOTE));
+	}
+
+	private void findLeft() {
 		for (String target : targets.keySet()) {
 			if (set.has(target)) continue;
 			for (int at = target.length(); at > 0; at = target.lastIndexOf('$', at - 1)) left.add(target.substring(0, at));
 		}
-		used = true;
-		EarlyStart.LOGGER.info("Quick start: {}", text(NOTE));
 	}
 
 	/** Something that could make Mixin's results differ from one start to the next, or null. */
@@ -178,6 +188,7 @@ public final class KeptClasses implements IMixinTransformer {
 	@Override
 	public byte[] transformClassBytes(String name, String transformedName, byte[] bytes) {
 		if (!begun && name.equals(MAIN)) begin();
+		loaded.incrementAndGet();
 		if (!used) return mixin.transformClassBytes(name, transformedName, bytes);
 		ByteBuffer kept = set.get(name);
 		if (kept != null && kept.getInt() == check(bytes)) return kept.hasRemaining() ? copy(kept) : bytes;
@@ -187,6 +198,19 @@ public final class KeptClasses implements IMixinTransformer {
 		}
 		if (bytes == null && name.startsWith(REFS) && makeRef(name)) return new byte[0];
 		return bytes == null || left(name) ? mixin.transformClassBytes(name, transformedName, bytes) : bytes;
+	}
+
+	/** The class as the next start will define it, or null if that isn't known. For {@link ArchiveRequest}, after a game that ended well. */
+	byte[] nextTime(String name) throws IOException {
+		byte[] bytes = FabricLauncherBase.getLauncher().getClassByteArray(name, true);
+		ByteBuffer kept = set.get(name);
+		if (kept != null) return kept.getInt() != check(bytes) ? null : kept.hasRemaining() ? copy(kept) : bytes;
+		return left(name) ? null : bytes;
+	}
+
+	/** The kept classes that Mixin made up. The names of the ones in this start may be others. */
+	List<String> madeUp() {
+		return set.names().stream().filter(name -> !name.equals(REFS) && !name.equals(NOTE) && set.get(name).getInt() == 0).toList();
 	}
 
 	private boolean left(String name) {
@@ -261,11 +285,13 @@ public final class KeptClasses implements IMixinTransformer {
 
 	private void stopped() {
 		if (crashed) return;
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(END_SECONDS);
 		try {
 			if (broken) set.fail(fingerprint, "A class wasn't what it was when the changes to it were kept");
 			else if (used) set.giveBack();
 			else if (set.wanted(fingerprint)) make();
-		} catch (IOException | InterruptedException e) {
+			if (set.fits(fingerprint) && !broken) ArchiveRequest.send(this, loaded.get(), deadline);
+		} catch (IOException | InterruptedException | JMException | URISyntaxException | RuntimeException e) {
 			// The next start does without, and tries again when it stops.
 		}
 	}
@@ -274,6 +300,7 @@ public final class KeptClasses implements IMixinTransformer {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(MAKE_SECONDS);
 		try {
 			set.save(fingerprint, inBackground(() -> new KeptClassesMaker(mixin, targets).make(deadline)).get(MAKE_SECONDS + 1, TimeUnit.SECONDS));
+			findLeft();
 		} catch (ExecutionException | TimeoutException e) {
 			set.fail(fingerprint, "They could not be made: " + (e.getCause() == null ? e : e.getCause()));
 		}
