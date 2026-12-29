@@ -100,6 +100,11 @@ public final class VisualTest implements FabricClientGameTest {
 		context.waitTick();
 		MenuTest.click(context, "Fog editor", InputConstants.MOUSE_BUTTON_RIGHT);
 		MenuTest.settle(context);
+		check(shows(context, "Red"), "the settings of the fog have no color sliders");
+		Modules.FOG.color.set(false);
+		context.waitTick();
+		check(!shows(context, "Red"), "the settings of the fog have color sliders that do nothing");
+		Modules.FOG.color.set(true);
 		MenuTest.click(context, "Edit in world", InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitForScreen(FogEditorScreen.class);
 		context.takeScreenshot("fog-editor");
@@ -127,6 +132,10 @@ public final class VisualTest implements FabricClientGameTest {
 		context.clickScreenButton("Done");
 		context.waitForScreen(MenuScreen.class);
 		context.setScreen(() -> null);
+	}
+
+	private static boolean shows(ClientGameTestContext context, String text) {
+		return context.computeOnClient(mc -> Drawn.onScreen().stream().anyMatch(t -> t.text().equals(text)));
 	}
 
 	/** The fog editor may not help anyone see through these. */

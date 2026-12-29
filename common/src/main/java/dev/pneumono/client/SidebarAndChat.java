@@ -49,7 +49,8 @@ public final class SidebarAndChat extends Module {
 		draw.pop();
 	}
 
+	/** Another mod may already keep more. */
 	public int chatLines(int normal) {
-		return on() && history.get() ? LONG_HISTORY : normal;
+		return on() && history.get() ? Math.max(normal, LONG_HISTORY) : normal;
 	}
 }

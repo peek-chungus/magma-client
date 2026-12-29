@@ -22,7 +22,7 @@ jobs:
   play:
     name: play ${{ matrix.setup }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -78,6 +78,8 @@ jobs:
           if [ -n "$RENDERER" ]; then args+=("-PextraMods=$RUNNER_TEMP/mods"); fi
           if [ -n "$ROBOT" ]; then args+=("-Probot=$ROBOT" "-ProbotSteps=$STEPS"); fi
           play() { xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' ./gradlew ":$PROJECT:runClientGameTest" "${args[@]}" "$@"; }
+          # Baseline mode does not depend on the other mods. It goes first, because the next game deletes its pictures.
+          if [ -z "$RENDERER$ROBOT" ]; then play -Pbaseline; fi
           play
           # Players nearly always start with what the last start kept for them, so that has to work too.
           if [ -z "$ROBOT" ]; then play -PstartTest=again; fi

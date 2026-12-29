@@ -6,6 +6,8 @@ import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import net.minecraft.client.renderer.fog.FogData;
 
+import java.util.List;
+
 /**
  * The fog editor. It only changes the fog of open air: water, lava, powder snow, Blindness and Darkness have their own
  * fog in the game, which stays as it is.
@@ -23,6 +25,13 @@ public final class Fog extends Module {
 
 	public Fog() {
 		super("fog", "Fog editor", "Changes fog distance and color. Some servers do not allow thinner fog", Category.VISUAL, false);
+	}
+
+	/** The color sliders do nothing while the fog has its normal color. */
+	@Override
+	public List<Setting<?>> shownSettings() {
+		if (color.get()) return settings();
+		return settings().stream().filter(s -> s != red && s != green && s != blue).toList();
 	}
 
 	/** Whether the last half second had fog this module may change, and not that of water or Blindness. */

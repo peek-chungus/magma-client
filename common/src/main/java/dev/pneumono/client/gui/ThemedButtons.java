@@ -3,6 +3,7 @@ package dev.pneumono.client.gui;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Theme;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.components.SpriteIconButton;
@@ -50,12 +51,17 @@ public final class ThemedButtons {
 		return known.text;
 	}
 
+	/** Whether the player went to this button with the keyboard. A click also leaves it focused, but it must not stay lit then. */
+	static boolean byKeyboard(Button button) {
+		return button.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+	}
+
 	private static void paint(Draw draw, Theme theme, Button button, boolean hovered) {
 		int x = button.getX();
 		int y = button.getY();
 		int right = x + button.getWidth();
 		int bottom = y + button.getHeight();
-		boolean lit = button.active && (hovered || button.isFocused());
+		boolean lit = button.active && (hovered || byKeyboard(button));
 		draw.fill(x, y, right, bottom, lit ? theme.accent : button.active ? theme.hover : theme.panel);
 		draw.fill(x, bottom - 1, right, bottom, lit ? theme.lavaCool : button.active ? theme.dim : theme.hover);
 		Component label = button.active ? button.getMessage() : plain(button);

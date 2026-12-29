@@ -18,6 +18,7 @@
 		"DeltaTrackerTimerMixin",
 		"FolderRepositorySourceMixin",
 		"FramerateLimitTrackerMixin",
+		"GuiGraphicsExtractorMixin",
 		"ItemIconMixin",
 		"ItemRoomMixin",
 		"KeyboardHandlerMixin",

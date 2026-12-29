@@ -15,8 +15,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-import java.util.List;
-
 /** Drag boxes to move them, scroll over one to resize it, right-click to reset it. */
 public final class HudEditorScreen extends ClientScreen {
 	private static final int SNAP = 4;
@@ -57,24 +55,46 @@ public final class HudEditorScreen extends ClientScreen {
 		HudRenderer.OWN.draw(draw, width, height, true);
 	}
 
-	/** Outlines go over the buttons, so a box that lies under one can still be found. */
+	/**
+	 * Outlines go over the buttons, so a box that lies under one can still be found. They show the space that is kept free for
+	 * the most a box can show, because that is what the other boxes keep clear of.
+	 */
 	@Override
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
 		HudItem hovered = dragging != null ? dragging : at(mouseX, mouseY);
 		for (HudItem item : Modules.HUD) {
 			HudLayout.Box box = HudRenderer.OWN.box(item);
-			if (box.shown()) draw.outline(box.x() - 1, box.y() - 1, box.width() + 2, box.height() + 2, item == hovered ? theme.accent : 0x80FFFFFF);
+			if (box.shown()) outline(draw, box, item == hovered ? theme.accent : 0x80FFFFFF);
 		}
 	}
 
+	/** Around the content as well, because a fifth potion needs more than the usual space. */
+	private static void outline(Draw draw, HudLayout.Box box, int color) {
+		int left = Math.min(box.left(), box.x()) - 1;
+		int top = Math.min(box.top(), box.y()) - 1;
+		int right = Math.max(box.left() + box.fullWidth(), box.x() + box.width()) + 1;
+		int bottom = Math.max(box.top() + box.fullHeight(), box.y() + box.height()) + 1;
+		draw.outline(left, top, right - left, bottom - top, color);
+	}
+
+	/** The box whose content is under the mouse, or else the one whose free space is. */
 	private HudItem at(double x, double y) {
-		List<HudItem> items = Modules.HUD;
-		for (int i = items.size() - 1; i >= 0; i--) {
-			HudLayout.Box box = HudRenderer.OWN.box(items.get(i));
-			if (box.shown() && x >= box.x() && y >= box.y() && x < box.x() + box.width() && y < box.y() + box.height()) return items.get(i);
+		HudItem out = null;
+		for (HudItem item : Modules.HUD) {
+			HudLayout.Box box = HudRenderer.OWN.box(item);
+			if (box.shown() && inside(x - box.x(), y - box.y(), box.width(), box.height())) out = item;
 		}
-		return null;
+		if (out != null) return out;
+		for (HudItem item : Modules.HUD) {
+			HudLayout.Box box = HudRenderer.OWN.box(item);
+			if (box.shown() && inside(x - box.left(), y - box.top(), box.fullWidth(), box.fullHeight())) out = item;
+		}
+		return out;
+	}
+
+	private static boolean inside(double x, double y, int width, int height) {
+		return x >= 0 && y >= 0 && x < width && y < height;
 	}
 
 	@Override
@@ -88,8 +108,8 @@ public final class HudEditorScreen extends ClientScreen {
 			item.scale.reset();
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			dragging = item;
-			grabX = event.x() - HudRenderer.OWN.box(item).x();
-			grabY = event.y() - HudRenderer.OWN.box(item).y();
+			grabX = event.x() - HudRenderer.OWN.box(item).left();
+			grabY = event.y() - HudRenderer.OWN.box(item).top();
 		}
 		return true;
 	}
@@ -97,13 +117,13 @@ public final class HudEditorScreen extends ClientScreen {
 	@Override
 	protected boolean dragged(MouseButtonEvent event, double dx, double dy) {
 		if (dragging == null) return super.dragged(event, dx, dy);
-		HudRenderer.OWN.drag(dragging, (int) (event.x() - grabX), (int) (event.y() - grabY), width, height, SNAP);
+		HudRenderer.OWN.drag(dragging, (int) (event.x() - grabX), (int) (event.y() - grabY), SNAP);
 		return true;
 	}
 
 	@Override
 	protected boolean released(MouseButtonEvent event) {
-		dragging = null;
+		drop();
 		return super.released(event);
 	}
 
@@ -117,8 +137,14 @@ public final class HudEditorScreen extends ClientScreen {
 		return true;
 	}
 
+	private void drop() {
+		dragging = null;
+		HudRenderer.OWN.drop();
+	}
+
 	@Override
 	public void removed() {
+		drop();
 		PneumonoClient.save();
 	}
 }

@@ -12,8 +12,10 @@
 1. Make a `Module` in its own file, or a `HudItem` for a HUD box, and add one line to `Modules.java`. The menu, search,
    config and HUD editor pick it up by themselves.
 2. Turned off, a feature must leave the game exactly as it was. Every mixin checks `on()` first. Baseline mode depends on this.
-3. Prefer MixinExtras (`@ModifyReturnValue`, `@WrapOperation`, `@ModifyExpressionValue`) over `@Redirect`, and never use
-   `@Overwrite`, so other mods keep working. Prefix injected methods with `pneumono$`.
+   `LeftoverTest` checks it for every feature in one scene. If yours needs something there to show, add that to the scene.
+3. Prefer MixinExtras (`@ModifyReturnValue`, `@WrapOperation`, `@ModifyExpressionValue`) over `@Redirect` and
+   `@ModifyConstant`, and never use `@Overwrite`, so other mods keep working. The game does not start when two mods redirect
+   the same spot or change the same constant. Prefix injected methods with `pneumono$`.
 4. Nothing may allocate, search or format text every frame. Cache it.
 5. Add an in-game test class in `common/src/gametest` and list it in the gametest `fabric.mod.json`.
 
@@ -47,9 +49,9 @@ same, so nobody ever gets an old one. `.pneumono/classes.log` has what Java said
 ./gradlew :mc1.21.11:runClientGameTest
 ```
 
-Run the in-game tests again next to Sodium with `-PextraMods=/folder/of/jars`. Look at the screenshots in
-`build/run/clientGameTest/screenshots`: a passing test does not prove it looks right. Do not claim a speed-up without a
-measurement and how it was made.
+Run the in-game tests again next to Sodium with `-PextraMods=/folder/of/jars`, and once with `-Pbaseline`, which checks
+that nothing of the client acts in baseline mode. Look at the screenshots in `build/run/clientGameTest/screenshots`: a passing
+test does not prove it looks right. Do not claim a speed-up without a measurement and how it was made.
 
 **Finding bugs that nobody thought of**
 

@@ -19,8 +19,8 @@ import java.util.List;
 
 /** Checks that "Faster drawing" saves work for texts, and that they look exactly the same, also when a language runs from right to left. */
 public final class TextTest implements FabricClientGameTest {
-	/** The first letter decides where a text starts. Only one without letters, like the last, depends on the language. */
-	private static final String[] TEXTS = {"Plain text, 123!", "§cRed §lbold§r §nunder§r §mstruck§r §oslanted", "abc שלום 12!", "مرحبا 345 abc?", "漢字 かな 한글 ☺ Ωж", "", "(1) 23 > 4!"};
+	/** The first letter decides where a text starts. Only one without letters, like the last, depends on the language, and only if the client leaves it to the game. */
+	private static final String[] TEXTS = {"Plain text, 123!", "§cRed §lbold§r §nunder§r §mstruck§r §oslanted", "abc שלום 12!", "مرحبا 345 abc?", "漢字 かな 한글 ☺ Ωж", "", "(1) 23 > 4 ☺"};
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
