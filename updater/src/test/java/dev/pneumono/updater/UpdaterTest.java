@@ -125,6 +125,40 @@ class UpdaterTest {
 		}
 	}
 
+	/** For a newer Fabric Loader, packwiz-installer asks the player first. After "Continue anyways" the mods are new and the loader is not. */
+	@Test void asksAgainIfTheLoaderIsTooOld() throws IOException {
+		String pack = PACK + "\n[versions]\nfabric = \"0.21.0\"\nminecraft = \"1.21.11\"\n";
+		Files.writeString(dir.resolve("feed/pack.toml"), pack);
+		Files.writeString(game.resolve("packwiz.json"), Files.readString(game.resolve("packwiz.json")).replace(Updater.checksum(PACK.getBytes()), Updater.checksum(pack.getBytes())));
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"), "a launcher that has no such file");
+		loader("0.20.1");
+		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
+		loader("0.21.0");
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"));
+		loader("0.100.0");
+		assertTrue(Updater.nothingToDo(game, "../feed/pack.toml"), "the player wanted a newer one");
+	}
+
+	private void loader(String version) throws IOException {
+		Files.writeString(dir.resolve("mmc-pack.json"), """
+				{
+				    "components": [
+				        {
+				            "important": true,
+				            "uid": "net.minecraft",
+				            "version": "1.21.11"
+				        },
+				        {
+				            "cachedVersion": "%1$s",
+				            "uid": "net.fabricmc.fabric-loader",
+				            "version": "%1$s"
+				        }
+				    ],
+				    "formatVersion": 1
+				}
+				""".formatted(version));
+	}
+
 	/** packwiz-installer ends with an error then, and Prism doesn't start the game after that. */
 	@Test void withoutInternet() throws IOException {
 		String pack = "http://localhost:1/pack.toml";

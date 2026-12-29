@@ -80,6 +80,11 @@ fails, the game starts with what is installed, because packwiz-installer would e
 A mod of the pack that a player deletes comes back at the next start. One that they switch off in Prism stays off until there is a
 new version of that mod.
 
+If a new version of the pack has a newer Fabric Loader, packwiz-installer asks the player before it changes the instance. After **Continue
+anyways**, the mods are new and the loader is not. If the game does not start with that, the question comes back at the next start.
+Prism 9.3 and newer read the version of the loader before they run the program, so the first start after the change still has the old
+one. Raise `fabricloader` in our `fabric.mod.json` only after a version of the pack with that loader is out.
+
 That program also looks after Java's class archive, which makes every start but the first one faster. The Java options name the
 archive, so Java opens it before the client can check anything. If the last game that used it ended badly, the program deletes
 it before the next start. `ClassArchive.java` says more. Without the archive, Java also does without the small one that it comes

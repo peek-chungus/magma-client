@@ -3,6 +3,7 @@ package dev.pneumono.updater;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.module.ModuleDescriptor.Version;
 import java.math.BigInteger;
 import java.net.HttpURLConnection;
 import java.net.URI;
@@ -31,10 +32,14 @@ public final class Updater {
 	private static final String ARCHIVE = ".pneumono/classes.jsa", IN_USE = ".pneumono/classes.in-use", FAILED = ".pneumono/classes.failed";
 	/** Prism adds this to the name of a mod that the player switches off. */
 	private static final String OFF = ".disabled";
+	/** In the folder of the instance, Prism keeps the version of Fabric Loader there. */
+	private static final String INSTANCE = "../mmc-pack.json";
 	private static final int TIMEOUT_MILLIS = 10_000;
 	private static final Pattern PACK = Pattern.compile("\"packFileHash\":\\{\"type\":\"sha256\",\"value\":\"([0-9a-f]{64})\"}");
 	private static final Pattern FILE = Pattern.compile("\"cachedLocation\":\"((?:[^\"\\\\]|\\\\.)*)\"");
 	private static final Pattern ESCAPED = Pattern.compile("\\\\(?:u([0-9a-f]{4})|(.))");
+	private static final Pattern LOADER = Pattern.compile("\"uid\":\\s*\"net\\.fabricmc\\.fabric-loader\",\\s*\"version\":\\s*\"([^\"]+)\"");
+	private static final Pattern PACK_LOADER = Pattern.compile("(?m)^fabric = \"([^\"]+)\"");
 
 	private Updater() {}
 
@@ -88,7 +93,7 @@ public final class Updater {
 		try {
 			String installed = Files.readString(game.resolve(INSTALLED));
 			Matcher version = PACK.matcher(installed);
-			if (!version.find() || !version.group(1).equals(newest(game, pack, version.group(1)))) return false;
+			if (!version.find() || !isNewest(game, pack, version.group(1))) return false;
 			for (String file : files(installed)) if (!Files.exists(game.resolve(file)) && !Files.exists(game.resolve(file + OFF))) return false;
 			return true;
 		} catch (IOException | RuntimeException e) {
@@ -98,27 +103,43 @@ public final class Updater {
 	}
 
 	/**
-	 * The checksum of the newest pack.toml. If that is on a website, starts don't have to wait for it: the client looks there
-	 * while the player plays, and leaves a note for the next start. Only without a note, or if it says that there is a new
-	 * version, this looks there itself. If that fails, packwiz-installer would fail too and Prism would not start the game, but
-	 * what is installed works without the internet.
+	 * Whether the pack.toml with this checksum is still the newest. If that is on a website, starts don't have to wait for it: the
+	 * client looks there while the player plays, and leaves a note for the next start. Only without a note, or if it says that there
+	 * is a new version, this looks there itself. If that fails, packwiz-installer would fail too and Prism would not start the game,
+	 * but what is installed works without the internet.
 	 */
-	private static String newest(Path game, String pack, String installed) throws IOException {
-		if (!pack.startsWith("http")) return checksum(Files.readAllBytes(game.resolve(pack)));
-		Path note = game.resolve(NOTE);
-		boolean same = Files.exists(note) && Arrays.equals(Files.readAllBytes(note), installed.getBytes(StandardCharsets.UTF_8));
-		// It is good for one start. If the client never gets to leave another one, perhaps an update can repair it.
-		Files.deleteIfExists(note);
-		if (same) return installed;
-		HttpURLConnection connection = (HttpURLConnection) URI.create(pack).toURL().openConnection();
-		connection.setConnectTimeout(TIMEOUT_MILLIS);
-		connection.setReadTimeout(TIMEOUT_MILLIS);
-		try (InputStream in = connection.getInputStream()) {
-			return checksum(in.readAllBytes());
-		} catch (IOException e) {
-			System.out.println("Could not look for an update: " + e);
-			return installed;
+	private static boolean isNewest(Path game, String pack, String installed) throws IOException {
+		byte[] newest;
+		if (pack.startsWith("http")) {
+			Path note = game.resolve(NOTE);
+			boolean same = Files.exists(note) && Arrays.equals(Files.readAllBytes(note), installed.getBytes(StandardCharsets.UTF_8));
+			// It is good for one start. If the client never gets to leave another one, perhaps an update can repair it.
+			Files.deleteIfExists(note);
+			if (same) return true;
+			HttpURLConnection connection = (HttpURLConnection) URI.create(pack).toURL().openConnection();
+			connection.setConnectTimeout(TIMEOUT_MILLIS);
+			connection.setReadTimeout(TIMEOUT_MILLIS);
+			try (InputStream in = connection.getInputStream()) {
+				newest = in.readAllBytes();
+			} catch (IOException e) {
+				System.out.println("Could not look for an update: " + e);
+				return true;
+			}
+		} else {
+			newest = Files.readAllBytes(game.resolve(pack));
 		}
+		return checksum(newest).equals(installed) && !needsNewerLoader(game, new String(newest, StandardCharsets.UTF_8));
+	}
+
+	/**
+	 * packwiz-installer asks before it changes Fabric Loader, and installs the mods even if the player says no. They may not start
+	 * without the newer loader, so the question has to come back.
+	 */
+	private static boolean needsNewerLoader(Path game, String pack) throws IOException {
+		Path instance = game.resolve(INSTANCE);
+		if (!Files.exists(instance)) return false;
+		Matcher there = LOADER.matcher(Files.readString(instance)), needed = PACK_LOADER.matcher(pack);
+		return there.find() && needed.find() && Version.parse(there.group(1)).compareTo(Version.parse(needed.group(1))) < 0;
 	}
 
 	/** To packwiz-installer, a mod that the player switched off is missing, so it downloads it again. Only a new version of the mod is on again. */
