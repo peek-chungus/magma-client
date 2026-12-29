@@ -45,6 +45,7 @@
 		"ScreenEffectRendererMixin",
 		"ServerChunkCacheMixin",
 		"SidebarMixin",
+		"SodiumLostChangeMixin",
 		"StructureTemplateManagerMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
