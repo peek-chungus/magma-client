@@ -3,6 +3,7 @@ package dev.pneumono.core;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class FilterShaderTest {
@@ -57,6 +58,24 @@ class FilterShaderTest {
 		replaced("return mix(nearestColor, rgssColor, blendFactor);", "return mix(nearestColor, rgssColor, 0.5 * blendFactor);");
 		replaced("return mix(", "rgssColor *= 0.5; return mix(");
 		replaced("sampleNearest(source, uv, right, down);", "textureGrad(source, uv, right, down);");
+	}
+
+	/** The way out for near blocks comes before that code, so nothing that the plain color is made from may be new or different after it. */
+	@Test void leavesFiltersThatChangeThePlainColorAlone() {
+		for (String code : new String[] {"vec2 p = round(uv);", "vec2 a, p; p = uv;", "vec2 p; round(uv, p);"}) {
+			same(SHADER.replace("vec4 rgssColor = vec4(0.0);", code + " vec4 rgssColor = vec4(0.0);").replace("sampleNearest(source, uv, right, down);", "sampleNearest(source, p, right, down);"));
+		}
+		for (String code : new String[] {"uv = round(uv);", "uv += 0.1;", "uv.x *= 2.0;", "uv [0]= 0.5;", "right <<= 1;", "uv.y++;", "--down;", "vec2 uv = right;"}) {
+			replaced("vec4 rgssColor = vec4(0.0);", code + " vec4 rgssColor = vec4(0.0);");
+		}
+		same("void move(inout vec2 place) { place += 0.5; }\n" + SHADER);
+	}
+
+	@Test void onlyReadingIsFine() {
+		for (String code : new String[] {"bool far = uv == right || uv.x >= 0.5 || uv[0] <= down.y;", "vec2 other = uv, uv2 = right * down;"}) {
+			String shader = SHADER.replace("vec4 rgssColor = vec4(0.0);", code + " vec4 rgssColor = vec4(0.0);"), lighter = FilterShader.lighter(shader);
+			assertNotEquals(shader, lighter, code);
+		}
 	}
 
 	/** The card works out four pixels at a time. After a way out for some of them, the others must not compare themselves with their neighbors. */
