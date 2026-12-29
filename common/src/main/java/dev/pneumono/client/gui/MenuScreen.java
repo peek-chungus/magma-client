@@ -3,6 +3,7 @@ package dev.pneumono.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.ClientScreen;
@@ -13,6 +14,7 @@ import dev.pneumono.core.Search;
 import dev.pneumono.core.Setting;
 import dev.pneumono.core.Snapshot;
 import dev.pneumono.core.Theme;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -554,8 +556,10 @@ public final class MenuScreen extends ClientScreen {
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one in the game's Controls";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
-		if (ZoomState.taken()) return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
-		return "Hold " + key + " to look closer";
+		KeyMapping other = ZoomState.takenBy();
+		if (other == null) return "Hold " + key + " to look closer";
+		return (ZoomState.zooms(other) ? "Another mod already zooms with " + key : OwnKeys.taken(PneumonoClient.ZOOM_KEY, other))
+				+ ". To use this zoom, give one of them another key in the game's Controls";
 	}
 
 	/** One or two quiet lines. Wrapped once for each text and size, not for each frame. */

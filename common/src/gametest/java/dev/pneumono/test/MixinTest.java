@@ -178,11 +178,11 @@ public final class MixinTest implements FabricClientGameTest {
 		Modules.LOOK.enabled.set(true);
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(3);
-		OtherMod.drawnOver = null;
+		OtherMod.DRAWN_OVER.clear();
 		context.waitTicks(3);
 		Screen title = context.computeOnClient(mc -> Game.screen());
 		check(title instanceof ClientTitleScreen, "this is not our title screen, so this tests nothing: " + title);
-		check(OtherMod.drawnOver == title, "another mod draws something on every screen, but it is missing on our title screen");
+		check(OtherMod.DRAWN_OVER.contains(title), "another mod draws something on every screen, but it is missing on our title screen");
 		Modules.LOOK.enabled.set(false);
 		context.setScreen(TitleScreen::new);
 	}
