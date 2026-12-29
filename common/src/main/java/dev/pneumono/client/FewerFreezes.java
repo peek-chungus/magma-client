@@ -1,5 +1,6 @@
 package dev.pneumono.client;
 
+import dev.pneumono.client.mixin.CreativeModeTabAccess;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.FrameBudget;
@@ -9,11 +10,13 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.multiplayer.SessionSearchTrees;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -21,6 +24,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /** Does slow work before it is needed, or a bit of it in each frame, so that the picture does not have to wait for it. */
 public final class FewerFreezes extends Module {
@@ -30,6 +35,7 @@ public final class FewerFreezes extends Module {
 	private CreativeModeTab.ItemDisplayParameters tabContents;
 	private HolderLookup.Provider tabsDone;
 	private boolean searchWaits;
+	private CompletableFuture<Void> tabPractice;
 
 	FewerFreezes() {
 		super("fewer_freezes", "Fewer freezes", "Loads menus, mobs and clouds in the background and new chunks bit by bit, so the picture keeps moving", Category.PERFORMANCE, true);
@@ -69,6 +75,11 @@ public final class FewerFreezes extends Module {
 			for (CreativeModeTab tab : CreativeModeTabs.allTabs()) if (tab.getType() == CreativeModeTab.Type.CATEGORY) emptyTabs.add(tab);
 			for (CreativeModeTab tab : CreativeModeTabs.allTabs()) if (tab.getType() != CreativeModeTab.Type.CATEGORY) emptyTabs.add(tab);
 		}
+		if (tabPractice == null) {
+			CreativeModeTab.ItemDisplayParameters contents = tabContents;
+			tabPractice = CompletableFuture.runAsync(() -> practiceTabs(contents), Util.backgroundExecutor());
+		}
+		if (!tabPractice.isDone()) return;
 		long end = System.nanoTime() + 1_000_000;
 		try {
 			do {
@@ -84,6 +95,25 @@ public final class FewerFreezes extends Module {
 			PneumonoClient.LOGGER.debug("Could not fill the creative inventory ahead of time", e);
 		}
 		tabsDone = world;
+	}
+
+	/**
+	 * Java is slow with code that it has not run before. That made a single tab take up to 45 ms, in the first seconds after joining.
+	 * So another thread makes all items once and forgets them again. Only the game's own ones, because other mods may not expect that.
+	 */
+	private static void practiceTabs(CreativeModeTab.ItemDisplayParameters contents) {
+		try {
+			Set<ItemStack> all = ItemStackLinkedSet.createTypeAndComponentsSet();
+			for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+				if (tab.getType() != CreativeModeTab.Type.CATEGORY || !BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab).getNamespace().equals("minecraft")) continue;
+				((CreativeModeTabAccess) tab).pneumono$items().accept(contents, (item, where) -> {
+					if (!all.contains(item)) all.add(item);
+				});
+			}
+			ItemStackLinkedSet.createTypeAndComponentsSet().addAll(all);
+		} catch (RuntimeException | LinkageError e) {
+			PneumonoClient.LOGGER.debug("Could not practice the creative inventory", e);
+		}
 	}
 
 	/** Whether this tab has just been filled with the same, also if the inventory opens before the other tabs are done. */
