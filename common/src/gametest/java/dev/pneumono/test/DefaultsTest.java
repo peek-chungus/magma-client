@@ -7,6 +7,7 @@ import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.hud.TextHud;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.HudPreset;
@@ -98,6 +99,11 @@ public final class DefaultsTest implements FabricClientGameTest {
 		for (String effect : List.of("fire_resistance", "water_breathing", "regeneration")) world.getServer().runCommand("effect clear @a " + effect);
 		check((before[0] == after[0] || before[2] == after[2]) && (before[1] == after[1] || before[3] == after[3]), "the potion timers jumped from " + Arrays.toString(before) + " to " + Arrays.toString(after) + " at" + at);
 		check(shownApart(context), "the potion timers cover another box at" + at);
+		List<String> lines = context.computeOnClient(mc -> ((TextHud) effects).lines());
+		check(lines.size() == 5 && lines.stream().noneMatch(line -> line.contains("...")), "the name of a potion is cut off in " + lines + " at" + at);
+		int[] sidebar = context.computeOnClient(mc -> Modules.SIDEBAR_AND_CHAT.covered().clone());
+		float unit = context.computeOnClient(mc -> Game.uiScale());
+		check(after[2] * unit <= sidebar[0] || after[1] * unit >= sidebar[3], "five potion timers at " + Arrays.toString(after) + " cover the sidebar at " + Arrays.toString(sidebar) + " at" + at);
 	}
 
 	private static HudItem item(String id) {
