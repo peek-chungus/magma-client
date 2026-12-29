@@ -25,7 +25,8 @@ export class SettingsPage {
 			setting("Java options", "Only for people who know what they do. Leave it empty if you don't.", this.options(settings)),
 			setting("Your files", "Worlds, screenshots, settings and mods of every version.", button("Open the folder", () => call("open", { what: "games" }), "folder")),
 			setting("Prism Launcher", "It starts the game with your Microsoft account. This launcher never sees that account.", button("Use another one", () => call("pick_prism"))),
-			h("p", { class: "group" }, `Launcher ${version}. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.`),
+			h("p", { class: "group" }, `Launcher ${version}. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. `,
+				h("button", { class: "link", "data-key": "licenses", onclick: guard(() => call("open", { what: "licenses" })) }, "What it is made with")),
 		];
 	}
 

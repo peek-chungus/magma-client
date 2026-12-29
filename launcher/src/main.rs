@@ -44,7 +44,7 @@ fn main() {
 fn start() -> Result<()> {
 	let Some(data) = system::data_folder() else { return problem("Windows doesn't say where programs may save their files.") };
 	log::open(&data.join("logs/launcher.log"));
-	log::write(&format!("Launcher {}", env!("CARGO_PKG_VERSION")));
+	log::write(&format!("Launcher {}", env!("VERSION")));
 	let program = system::program_folder().doing("Could not find out where the launcher is installed")?;
 	let app = Arc::new(App::new(&program, &data)?);
 	let tidy = app.clone();

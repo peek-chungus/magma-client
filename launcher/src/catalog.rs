@@ -1,4 +1,4 @@
-//! What the client is made of: its mods for each version of Minecraft, and how to start them. pack/build_pack.py makes this file.
+//! What the client is made of: its mods for each version of Minecraft, and how to start them. package.py makes this file.
 
 use crate::files::safe_name;
 use crate::net::Remote;

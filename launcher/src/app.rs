@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 pub struct App {
 	pub catalog: Catalog,
 	/// Where the launcher itself is installed.
-	program: PathBuf,
+	pub program: PathBuf,
 	/// Where the games, the settings and everything else of the player is.
 	pub data: PathBuf,
 	pub store: Store,
@@ -153,7 +153,7 @@ impl App {
 		let pc = system::memory();
 		json!({
 			"number": state.number,
-			"version": env!("CARGO_PKG_VERSION"),
+			"version": env!("VERSION"),
 			"games": games,
 			"game": game,
 			"settings": {"memory": memory, "close": close, "theme": theme, "options": options},

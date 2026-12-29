@@ -154,6 +154,7 @@ fn open(app: &App, values: &Values) -> Result<()> {
 	match values.what.as_str() {
 		"folder" => library::open_folder(&app.own(&values.game)?.folder.join(values.kind.folder())),
 		"games" => library::open_folder(&app.data.join("games")),
+		"licenses" => system::open(app.program.join("licenses.txt")).doing("Could not open the list"),
 		"prism" => page(prism::DOWNLOAD),
 		"page" => page(&modrinth::address(&values.id, values.kind)),
 		// Anything else could start a program on this PC.

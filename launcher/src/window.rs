@@ -117,8 +117,11 @@ fn drop_files(app: &Arc<App>, event: DragDropEvent) {
 
 #[cfg(windows)]
 fn shape(window: WindowBuilder) -> WindowBuilder {
-	use tao::platform::windows::WindowBuilderExtWindows;
-	window.with_window_classname(CLASS).with_undecorated_shadow(true)
+	use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+	use tao::window::Icon;
+	// The only icon inside of the program has the number 1. Windows picks the size that fits this screen.
+	let icon = Icon::from_resource(1, None).ok();
+	window.with_window_classname(CLASS).with_undecorated_shadow(true).with_window_icon(icon.clone()).with_taskbar_icon(icon)
 }
 
 #[cfg(windows)]
