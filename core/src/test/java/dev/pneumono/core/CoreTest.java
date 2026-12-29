@@ -156,6 +156,20 @@ class CoreTest {
 		assertFalse(Files.exists(list));
 	}
 
+	@Test void onDemandModTakesThePlaceOfAnother(@TempDir Path game) throws Exception {
+		OnDemandMod mod = new OnDemandMod(game);
+		Path list = game.resolve(OnDemandMod.LIST);
+		Files.writeString(Files.createDirectories(game.resolve(OnDemandMod.FOLDER)).resolve("shaders.jar"), "");
+		Path renderer = Files.writeString(Files.createDirectories(game.resolve(OnDemandMod.OTHERWISE)).resolve("renderer.jar"), "");
+		assertEquals(List.of(renderer), mod.jarsOtherwise());
+		mod.loadNext(false);
+		assertEquals(OnDemandMod.OTHERWISE, Files.readString(list));
+		mod.loadNext(true);
+		assertEquals(OnDemandMod.FOLDER, Files.readString(list));
+		mod.loadNext(false);
+		assertEquals(OnDemandMod.OTHERWISE, Files.readString(list));
+	}
+
 	private static HudModule coordinates() {
 		return new HudModule("coordinates", "c", "c", false, HudPosition.Anchor.START, HudPosition.Anchor.START, 4, 55);
 	}
