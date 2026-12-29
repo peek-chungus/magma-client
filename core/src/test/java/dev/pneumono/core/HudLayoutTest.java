@@ -21,7 +21,7 @@ class HudLayoutTest {
 			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 56, 24, 80, 24),
 			new Kind("ping", Anchor.START, Anchor.START, 4, 38, 34, 14, 40, 14),
 			new Kind("clock", Anchor.END, Anchor.END, -4, -4, 32, 14, 32, 14),
-			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 120, 44),
+			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 116, 44),
 			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 64, 78, 64, 78),
 			new Kind("armor", Anchor.CENTER, Anchor.END, 168, -4, 50, 86, 50, 103),
 			new Kind("items", Anchor.CENTER, Anchor.END, -210, -32, 42, 20, 114, 20),
@@ -218,16 +218,17 @@ class HudLayoutTest {
 			place(on, true);
 			assertEquals(List.of(), problems(), where(on));
 		}
-		for (int on : new int[] {bits("fps", "cps", "ping", "coordinates"), bits("fps", "coordinates", "keystrokes", "clock"), bits("fps", "armor")}) {
+		for (int on : new int[] {bits("fps", "cps", "ping", "coordinates"), bits("fps", "coordinates", "keystrokes", "clock"), bits("fps", "armor", "effects", "clock")}) {
 			place(on, true);
 			assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar: " + where(on));
 		}
-		place(bits("fps", "armor", "effects"), true);
-		assertEquals(List.of(List.of(), List.of("effects")), List.of(over(others[0]), over(others[1])), "only the box that has no room is over one of them");
+		place(bits("fps", "keystrokes", "armor"), true);
+		assertEquals(List.of(List.of(), List.of("armor")), List.of(over(others[0]), over(others[1])), "only the box that has no room is over one of them");
 		layout.keepFree(HudLayout.MINIMAP, 1, 0, 0, 0, 0);
-		for (int on : new int[] {bits("fps", "armor", "effects"), bits("fps", "cps", "ping", "effects", "clock"), bits("fps", "armor", "food", "items", "sprint")}) {
+		for (int on = 0; on <= ALL; on++) {
+			if (Integer.bitCount(on) > 4) continue;
 			place(on, true);
-			assertEquals(List.of(), over(others[1]), "over the sidebar: " + where(on));
+			assertEquals(List.of(), over(others[1]), "over the sidebar, although any four boxes have room beside it: " + where(on));
 		}
 	}
 

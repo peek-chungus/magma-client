@@ -11,8 +11,8 @@ import java.util.List;
 
 /** The player's active effects and how long they last. */
 public final class EffectsHud extends TextHud {
-	/** One of the widest lines of the game in English. Wider ones get a shorter name where there is no room for them. */
-	private static final String WIDE = "Water Breathing  08:00";
+	/** A long line in English that still fits beside the hotbar in the launcher's small window. Wider ones get shorter there. */
+	private static final String WIDE = "Regeneration 2  08:00";
 	private static final int LINES = 4;
 	private int limit = Integer.MAX_VALUE;
 
@@ -29,20 +29,18 @@ public final class EffectsHud extends TextHud {
 			// Like in the inventory, the first level is not named.
 			String level = effect.getAmplifier() == 0 ? "" : " " + (effect.getAmplifier() + 1);
 			String time = MobEffectUtil.formatDuration(effect, 1, mc.level.tickRateManager().tickrate()).getString();
-			out.add(fit(effect.getEffect().value().getDisplayName().getString(), level + "  " + time));
+			out.add(fit(effect.getEffect().value().getDisplayName().getString(), level, time));
 		}
 		// The game keeps them in no fixed order, so without this they swap places.
 		Collections.sort(out);
 		return out;
 	}
 
-	private String fit(String name, String rest) {
-		String line = name + rest;
-		int end = name.length();
-		while (end > 0 && width(line) > limit) {
-			end = name.offsetByCodePoints(end, -1);
-			line = name.substring(0, end) + "..." + rest;
-		}
+	/** Without room for the whole line, one space less is often enough. */
+	private String fit(String name, String level, String time) {
+		String line = name + level + "  " + time, rest = level + " " + time;
+		if (width(line) > limit) line = name + rest;
+		for (int end = name.length(); end > 0 && width(line) > limit; line = name.substring(0, end) + "..." + rest) end = name.offsetByCodePoints(end, -1);
 		return line;
 	}
 

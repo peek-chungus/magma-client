@@ -46,6 +46,11 @@ public class TextHud extends HudItem {
 		return source.apply(mc);
 	}
 
+	/** For tests: what it shows right now. */
+	public List<String> lines() {
+		return lines;
+	}
+
 	private static int width(List<String> lines) {
 		int width = 0;
 		for (String line : lines) width = Math.max(width, width(line));
