@@ -37,11 +37,9 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
 /** Compares what the client tells the player with what the game really has. */
@@ -67,7 +65,7 @@ public final class TruthTest implements FabricClientGameTest {
 				interrupted(context);
 			}
 			hud("ping").enabled.set(true);
-			try (TestDedicatedServerContext server = context.worldBuilder().createServer(freePort()); var connection = server.connect()) {
+			try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 				newPing(context);
 				Chunks.waitFor(connection);
 				measuredPing(context, server);
@@ -178,17 +176,6 @@ public final class TruthTest implements FabricClientGameTest {
 	private static String tooltip(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> mc.player.getMainHandItem()
 				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList()).toString();
-	}
-
-	/** Another game on this PC may be using the normal port. */
-	private static Properties freePort() {
-		Properties properties = new Properties();
-		try (ServerSocket socket = new ServerSocket(0)) {
-			properties.setProperty("server-port", Integer.toString(socket.getLocalPort()));
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-		return properties;
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {
