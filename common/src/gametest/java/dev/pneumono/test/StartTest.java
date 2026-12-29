@@ -1,9 +1,12 @@
 package dev.pneumono.test;
 
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.start.ClassesAhead;
+import dev.pneumono.client.start.FullSpeed;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -15,6 +18,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,6 +38,7 @@ public final class StartTest implements FabricClientGameTest {
 			check(Integer.parseInt(m.group(2)) < 100, "many listed classes are gone, so make the lists again with tools/start_classes.py: " + result);
 		}
 		if ("again".equals(WorldLoadTest.START)) archive();
+		fullSpeed(context);
 		context.runOnClient(mc -> {
 			for (BlockState state : Block.BLOCK_STATE_REGISTRY) {
 				for (Direction side : Direction.values()) {
@@ -44,6 +49,16 @@ public final class StartTest implements FabricClientGameTest {
 				}
 			}
 		});
+	}
+
+	/** Windows is only asked for full speed while the game loads something, and loading the resource packs again brings the loading screen back. */
+	private static void fullSpeed(ClientGameTestContext context) {
+		context.waitFor(mc -> !Game.loading(), 1200);
+		context.waitTicks(2);
+		context.runOnClient(mc -> check(!FullSpeed.asked(), "the game is ready, but still asks for full speed"));
+		CompletableFuture<?> reload = context.computeOnClient(Minecraft::reloadResourcePacks);
+		context.waitFor(mc -> Game.loading() && FullSpeed.asked(), 100);
+		context.waitFor(mc -> reload.isDone() && !Game.loading() && !FullSpeed.asked(), 6000);
 	}
 
 	/** The first start had Java make an archive of all classes. This one has to get the game's classes from it. */

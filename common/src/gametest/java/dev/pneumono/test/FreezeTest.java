@@ -16,13 +16,16 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -31,6 +34,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +53,7 @@ public final class FreezeTest implements FabricClientGameTest {
 		int stops = Pipelines.stops();
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(s -> s.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE)).create()) {
 			Chunks.waitFor(world);
+			hashes(context);
 			creativeInventory(context);
 			mobs(context, world);
 			firstSights(context, world);
@@ -165,6 +170,25 @@ public final class FreezeTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.takeScreenshot("freeze-menu-after-reload");
 		context.setScreen(() -> null);
+	}
+
+	/** Sets of items need this number, and "Fewer freezes" remembers a part of it. It has to stay the one that the game computes. */
+	private static void hashes(ClientGameTestContext context) {
+		Modules.FEWER_FREEZES.enabled.set(false);
+		List<Integer> normal = context.computeOnClient(mc -> hashes());
+		Modules.FEWER_FREEZES.enabled.reset();
+		if (!context.computeOnClient(mc -> hashes()).equals(normal)) throw new AssertionError("items have another hash with \"Fewer freezes\"");
+	}
+
+	private static List<Integer> hashes() {
+		List<Integer> all = new ArrayList<>();
+		for (Item item : BuiltInRegistries.ITEM) {
+			ItemStack stack = new ItemStack(item);
+			all.add(ItemStack.hashItemAndComponents(stack));
+			stack.set(DataComponents.CUSTOM_NAME, Component.literal("not like the others"));
+			all.add(ItemStack.hashItemAndComponents(stack));
+		}
+		return all;
 	}
 
 	private static void creativeInventory(ClientGameTestContext context) {

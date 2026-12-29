@@ -37,13 +37,15 @@ public final class ItemFaces {
 		private final int tint, glow;
 		/** Whether Sodium has to draw it, because it only keeps pictures moving that it draws itself. */
 		private final boolean moves;
+		/** Whether every pixel of its picture is either there or not. */
+		private final boolean solid;
 		/** The way it points, and what that is multiplied with any place on it. */
 		private final float nx, ny, nz, at;
 		/** Which of the six directions it takes its light from, or -1 for {@link #light}. */
 		private final int side;
 		private final Vector3f light;
 
-		public Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, long[] spots, TextureAtlasSprite picture, Direction direction, int tint, int glow) {
+		public Face(Vector3fc a, Vector3fc b, Vector3fc c, Vector3fc d, long[] spots, TextureAtlasSprite picture, boolean solid, Direction direction, int tint, int glow) {
 			ax = a.x();
 			ay = a.y();
 			az = a.z();
@@ -62,6 +64,7 @@ public final class ItemFaces {
 			this.d = spots[3];
 			this.tint = tint;
 			this.glow = glow;
+			this.solid = solid;
 			moves = SODIUM && picture != null && picture.contents().isAnimated();
 			Vector3f normal = normal(a, b, c);
 			nx = normal.x;
@@ -123,9 +126,11 @@ public final class ItemFaces {
 		Matrix3f turn = pose.normal();
 		Corners.light(turn, LIGHT);
 		long to = room.pneumono$room(count * 4), rest = Corners.two(overlay, light);
+		boolean solid = true;
 		for (int i = 0; i < count; i++, to += 4 * Corners.WHOLE) {
 			Face f = faces[i];
 			int color = ARGB.toABGR(f.tint >= 0 && f.tint < tints.length ? tints[f.tint] : -1);
+			solid &= f.solid && color >>> 24 == 255;
 			long lit = f.glow == 0 ? rest : Corners.two(overlay, glowing(light, f.glow));
 			int normal = f.side >= 0 ? LIGHT[f.side] : turned(turn, f.light);
 			corner(to, m, f.ax, f.ay, f.az, f.a, color, lit, normal);
@@ -133,6 +138,7 @@ public final class ItemFaces {
 			corner(to + 2 * Corners.WHOLE, m, f.cx, f.cy, f.cz, f.c, color, lit, normal);
 			corner(to + 3 * Corners.WHOLE, m, f.dx, f.dy, f.dz, f.d, color, lit, normal);
 		}
+		if (solid) room.pneumono$solid(count * 4);
 		count = 0;
 	}
 
@@ -142,14 +148,14 @@ public final class ItemFaces {
 	}
 
 	private static void corner(long to, Matrix4f m, float x, float y, float z, long picture, int color, long lit, int normal) {
-		MemoryUtil.memPutLong(to, Corners.two(x(m, x, y, z), y(m, x, y, z)));
-		MemoryUtil.memPutLong(to + 8, Corners.two(Float.floatToRawIntBits(z(m, x, y, z)), color));
+		MemoryUtil.memPutLong(to, Corners.two(Corners.x(m, x, y, z), Corners.y(m, x, y, z)));
+		MemoryUtil.memPutLong(to + 8, Corners.two(Float.floatToRawIntBits(Corners.z(m, x, y, z)), color));
 		MemoryUtil.memPutLong(to + 16, picture);
 		MemoryUtil.memPutLong(to + 24, lit);
 		MemoryUtil.memPutInt(to + 32, normal);
 	}
 
-	/** The same for the enchantment glint, which 1.21.11 draws once more on top of the item. */
+	/** The same for the enchantment glint, which 1.21.11 draws once more on top of the item. The faces stay for {@link #write}. */
 	public static void writeGlint(Corners.Room room, Matrix4f m) {
 		long to = room.pneumono$room(count * 4);
 		for (int i = 0; i < count; i++, to += 4 * Corners.GLINT) {
@@ -159,25 +165,12 @@ public final class ItemFaces {
 			glint(to + 2 * Corners.GLINT, m, f.cx, f.cy, f.cz, f.c);
 			glint(to + 3 * Corners.GLINT, m, f.dx, f.dy, f.dz, f.d);
 		}
-		count = 0;
 	}
 
 	private static void glint(long to, Matrix4f m, float x, float y, float z, long picture) {
-		MemoryUtil.memPutLong(to, Corners.two(x(m, x, y, z), y(m, x, y, z)));
-		MemoryUtil.memPutFloat(to + 8, z(m, x, y, z));
+		MemoryUtil.memPutLong(to, Corners.two(Corners.x(m, x, y, z), Corners.y(m, x, y, z)));
+		MemoryUtil.memPutFloat(to + 8, Corners.z(m, x, y, z));
 		MemoryUtil.memPutLong(to + 12, picture);
-	}
-
-	private static float x(Matrix4f m, float x, float y, float z) {
-		return m.m00() * x + (m.m10() * y + (m.m20() * z + m.m30()));
-	}
-
-	private static float y(Matrix4f m, float x, float y, float z) {
-		return m.m01() * x + (m.m11() * y + (m.m21() * z + m.m31()));
-	}
-
-	private static float z(Matrix4f m, float x, float y, float z) {
-		return m.m02() * x + (m.m12() * y + (m.m22() * z + m.m32()));
 	}
 
 	private static int turned(Matrix3f turn, Vector3f light) {

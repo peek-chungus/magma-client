@@ -1,6 +1,7 @@
 package dev.pneumono.client;
 
 import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** The corners of mobs and items, as the game's own buffers hold them. Writing a whole corner at once is much faster than one number at a time. */
@@ -9,14 +10,19 @@ public final class Corners {
 	public static final int WHOLE = 36;
 	/** Bytes for one corner of the enchantment glint in 1.21.11: only its place, and the place in the picture. */
 	public static final int GLINT = 20;
+	/** Bytes for one corner of a letter in the world in 1.21.11: place, color, place in the picture and light. */
+	public static final int LETTER = 28;
 
 	/** The game's own buffer. */
 	public interface Room {
-		/** {@link #WHOLE} or {@link #GLINT} if the corners in here look like that and every four make a face, otherwise 0. */
+		/** {@link #WHOLE}, {@link #GLINT} or {@link #LETTER} if the corners in here look like that and every four make a face, otherwise 0. */
 		int pneumono$corner();
 
 		/** The address for that many corners. They have to be written right away. */
 		long pneumono$room(int corners);
+
+		/** Says that you can't see through that many of the corners. Only 1.21.11 needs to know. */
+		default void pneumono$solid(int corners) {}
 	}
 
 	private static final Vector3f COLUMN = new Vector3f();
@@ -48,5 +54,18 @@ public final class Corners {
 
 	public static long two(int first, int second) {
 		return Integer.toUnsignedLong(first) | (long) second << 32;
+	}
+
+	/** Where a place ends up, with the same steps as in the game. Another order could change the last digit. */
+	public static float x(Matrix4f m, float x, float y, float z) {
+		return m.m00() * x + (m.m10() * y + (m.m20() * z + m.m30()));
+	}
+
+	public static float y(Matrix4f m, float x, float y, float z) {
+		return m.m01() * x + (m.m11() * y + (m.m21() * z + m.m31()));
+	}
+
+	public static float z(Matrix4f m, float x, float y, float z) {
+		return m.m02() * x + (m.m12() * y + (m.m22() * z + m.m32()));
 	}
 }

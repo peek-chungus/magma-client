@@ -5,13 +5,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.jar.JarOutputStream;
@@ -172,19 +172,23 @@ class UpdaterTest {
 
 	/** Java on Windows reads a letter that the system's old character set doesn't have as "?", so it doesn't get the real name of a folder with one. */
 	@Test void findsTheInstallerInAFolderWithAnyName() throws IOException, InterruptedException {
+		installs("PvP", "PvP");
+		installs("PvP 2", "PvP ?");
+		// Between two jars, there is one of these.
+		installs("PvP" + File.pathSeparator + " 3", "PvP" + File.pathSeparator + " 3");
+	}
+
+	private void installs(String name, String asJavaReadsIt) throws IOException, InterruptedException {
+		Path inside = Files.createDirectories(dir.resolve(name).resolve("minecraft"));
 		Manifest manifest = new Manifest();
 		manifest.getMainAttributes().putValue("Manifest-Version", "1.0");
 		manifest.getMainAttributes().putValue("Main-Class", Installer.class.getName());
 		manifest.getMainAttributes().putValue("Class-Path", Installer.class.getProtectionDomain().getCodeSource().getLocation().toString());
-		new JarOutputStream(Files.newOutputStream(dir.resolve("installer.jar")), manifest).close();
-		Files.delete(game.resolve("packwiz.json"));
-		for (String folder : List.of(dir.toString(), dir.resolveSibling("PvP ?").toString())) {
-			Process updater = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"),
-					Updater.class.getName(), "../feed/pack.toml", "-jar", folder + "/installer.jar", "--title", "A pack").directory(game.toFile()).inheritIO().start();
-			assertEquals(0, updater.waitFor(), folder);
-			assertEquals("[--title, A pack]", Files.readString(game.resolve("installed")));
-			Files.delete(game.resolve("installed"));
-		}
+		new JarOutputStream(Files.newOutputStream(dir.resolve(name).resolve("installer.jar")), manifest).close();
+		Process updater = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"),
+				Updater.class.getName(), "../feed/pack.toml", "-jar", dir + "/" + asJavaReadsIt + "/installer.jar", "--title", "A pack").directory(inside.toFile()).inheritIO().start();
+		assertEquals(0, updater.waitFor(), name);
+		assertEquals("[--title, A pack]", Files.readString(inside.resolve("installed")));
 	}
 
 	/** Instead of packwiz-installer. */
