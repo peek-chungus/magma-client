@@ -46,5 +46,6 @@ measurement and how it was made.
 `-Probot=1,2,3` lets a robot play instead of the normal tests: random keys, clicks, settings, window sizes, worlds and
 servers. It checks that nothing crashes or logs an error, that no key stays stuck, that settings are saved, and that the
 game looks the same as before once every feature is off. Each number is always the same game, so a failure can be repeated.
-Numbers from 1000 on only use the client's own screens. Numbers from 2000 on make worlds with random settings instead.
+Numbers from 1000 on only use the client's own screens. Numbers from 2000 on make worlds with random settings instead. Numbers
+from 3000 on change many blocks while the player flies around, and check that the world looks as if it was drawn from scratch.
 On GitHub: Actions > game tests > Run workflow. Turn what it finds into a normal test together with the fix.

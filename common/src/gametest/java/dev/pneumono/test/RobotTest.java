@@ -95,13 +95,15 @@ public final class RobotTest implements FabricClientGameTest {
 	private static final String[] STEPS = System.getProperty("pneumono.robotSteps", "200").split("-");
 	private static final int LAST = Integer.parseInt(STEPS[STEPS.length - 1]);
 	private static final int FIRST = STEPS.length > 1 ? Integer.parseInt(STEPS[0]) : 1;
-	private static final boolean CONTROL = Boolean.getBoolean("pneumono.robotControl");
+	static final boolean CONTROL = Boolean.getBoolean("pneumono.robotControl");
 	/** After this many steps the robot puts everything back and checks that nothing is left over. */
 	private static final int ROUND = 40;
 	/** Games from this number on stay out of worlds and use only the client's own screens, which is much faster. */
 	private static final int SCREENS_ONLY = 1000;
 	/** Games from this number on make worlds with random settings, one for every twenty steps. */
 	private static final int WORLDS = 2000, WORLD_STEPS = 20;
+	/** Games from this number on change many blocks while flying around, and check how the world is drawn after every twenty steps. */
+	private static final int BUILDS = 3000;
 	private static final List<Supplier<Screen>> OWN_SCREENS = List.of(() -> new MenuScreen(null), () -> new HudEditorScreen(null), () -> new HudPresetScreen(null),
 			() -> new FogEditorScreen(null), () -> new TuneScreen(null));
 	/** The last steps before a world closes, without putting anything back. */
@@ -217,6 +219,19 @@ public final class RobotTest implements FabricClientGameTest {
 		Random taste = new Random(seed);
 		for (int i = 0; i < DEEDS; i++) never.set(i, taste.nextInt(4) == 0);
 		step = FIRST - 1;
+		if (seed >= BUILDS) {
+			try (TestSingleplayerContext world = context.worldBuilder().create()) {
+				RobotBuilds.prepare(context, world);
+				while (step < LAST) {
+					step += WORLD_STEPS;
+					RobotBuilds.play(context, world, seed, step / WORLD_STEPS, this::say);
+					check();
+				}
+			} finally {
+				RobotBuilds.end();
+			}
+			return;
+		}
 		if (seed >= WORLDS) {
 			while (step < LAST) {
 				step += WORLD_STEPS;
