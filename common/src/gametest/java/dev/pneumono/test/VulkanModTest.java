@@ -48,6 +48,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 			terrainThreadHearsSignals(context);
 			closedMenu(context);
 			fullUploadBuffer(context);
+			clearedTextures(context);
 			improvedTransparency(context);
 			glowOutline(context, world);
 			bannersInOneColor(context, world);
@@ -237,6 +238,20 @@ public final class VulkanModTest implements FabricClientGameTest {
 			}
 		});
 		context.waitTicks(3);
+	}
+
+	/** Clears a texture when the one that was cleared before it is gone, as FancyMenu does after the window changed its size. That crashed. */
+	private static void clearedTextures(ClientGameTestContext context) {
+		Object first = context.computeOnClient(mc -> Textures.clearOne());
+		context.waitFor(mc -> {
+			try {
+				Object image = first.getClass().getMethod("getVulkanImage").invoke(first);
+				return (long) image.getClass().getMethod("getId").invoke(image) == 0;
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("VulkanMod changed inside, so check that the fix for cleared textures is still needed and still works", e);
+			}
+		});
+		context.runOnClient(mc -> Textures.clearOne());
 	}
 
 	/** VulkanMod can't draw this, and the game crashed. It can be on when the settings come from another game folder. */

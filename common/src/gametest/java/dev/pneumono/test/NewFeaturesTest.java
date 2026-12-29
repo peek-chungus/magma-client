@@ -54,7 +54,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			sidebarAndChat(context, world);
 		}
 		reset();
-		try (TestDedicatedServerContext server = context.worldBuilder().createServer(); var connection = server.connect()) {
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 			Chunks.waitFor(connection);
 			toggle(context, server, "sprint", o -> o.keySprint, () -> context.getInput().holdKey(o -> o.keyUp));
 			hungry(context, server);

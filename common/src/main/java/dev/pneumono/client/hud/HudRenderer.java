@@ -63,6 +63,7 @@ public final class HudRenderer {
 
 	private void drawBoxes(Draw draw, int screenWidth, int screenHeight) {
 		Options options = Minecraft.getInstance().options;
+		Minimap.keepFree(layout, 1 / Game.uiScale());
 		layout.place(screenWidth, screenHeight, 1 / Game.uiScale(), options.mainHand().get() == HumanoidArm.LEFT, options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR);
 		for (int i = 0; i < backgrounds.length; i++) {
 			HudItem item = Modules.HUD.get(i);

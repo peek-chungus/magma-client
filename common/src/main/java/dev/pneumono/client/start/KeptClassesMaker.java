@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /** Has Mixin change all classes that it would change, whether this start of the game used them or not, for {@link KeptClasses}. */
 final class KeptClassesMaker {
@@ -192,25 +193,22 @@ final class KeptClassesMaker {
 	}
 
 	/** Whether a plugin does something of its own when Mixin changes a class. It would not get to do that for a kept class. */
-	private boolean hasCode(IMixinConfigPlugin plugin) {
+	boolean hasCode(IMixinConfigPlugin plugin) {
 		return plugin != null && plugins.computeIfAbsent(plugin.getClass().getName(), type -> hasCode(type, "preApply") || hasCode(type, "postApply"));
 	}
 
 	private boolean hasCode(String type, String method) {
-		for (String name = type; ; ) {
-			byte[] bytes = read(name);
-			if (bytes == null) return true;
-			ClassNode node = new ClassNode();
-			new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-			for (MethodNode candidate : node.methods) {
-				if (!candidate.name.equals(method)) continue;
-				boolean code = false;
-				for (AbstractInsnNode instruction : candidate.instructions) code |= instruction.getOpcode() >= 0 && instruction.getOpcode() != Opcodes.RETURN;
-				return code && !Integer.valueOf(checksum(node)).equals(HARMLESS_PLUGINS.get(name));
-			}
-			if (node.superName.equals("java/lang/Object")) return false;
-			name = dots(node.superName);
+		byte[] bytes = read(type);
+		if (bytes == null) return true;
+		ClassNode node = new ClassNode();
+		new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+		for (MethodNode candidate : node.methods) {
+			if (!candidate.name.equals(method)) continue;
+			boolean code = false;
+			for (AbstractInsnNode instruction : candidate.instructions) code |= instruction.getOpcode() >= 0 && instruction.getOpcode() != Opcodes.RETURN;
+			return code && !Integer.valueOf(checksum(node)).equals(HARMLESS_PLUGINS.get(type));
 		}
+		return Stream.concat(Stream.of(node.superName), node.interfaces.stream()).anyMatch(parent -> !parent.startsWith("java/") && hasCode(dots(parent), method));
 	}
 
 	/** Of what the class says and does, however the file is laid out. */
