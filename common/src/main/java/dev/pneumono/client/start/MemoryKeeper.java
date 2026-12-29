@@ -80,9 +80,12 @@ public final class MemoryKeeper {
 		return times;
 	}
 
-	/** Room for things that the game throws away. The more there is, the less often Java has to clean up, so it depends on the computer. */
+	/**
+	 * Room for things that the game throws away. The more there is, the less often Java has to clean up. Many far teleports in a row on
+	 * 1.21.11 had about 40% more stutters with 512 MB and 15% more with 1 GB, so only computers with little memory get less.
+	 */
 	private static long room() {
 		long computer = ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean system ? system.getTotalMemorySize() : 0;
-		return Math.clamp(computer / 32, 512 * MB, 1024 * MB);
+		return Math.clamp(computer / 16, 512 * MB, 1024 * MB);
 	}
 }
