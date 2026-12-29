@@ -88,6 +88,7 @@ public final class DrawingTest implements FabricClientGameTest {
 			changedWhileMoving(context, world);
 			turnedAround(context, world);
 			changedWhileLoading(context, world);
+			context.runOnClient(LandOrder::check);
 			context.runOnClient(Air::check);
 			context.runOnClient(AllItems::check);
 			context.runOnClient(AllBlocks::check);
