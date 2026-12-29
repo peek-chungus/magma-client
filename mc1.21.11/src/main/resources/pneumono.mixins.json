@@ -112,6 +112,7 @@
 		"ScreenEffectRendererMixin",
 		"SelectWorldScreenMixin",
 		"ServerChunkCacheMixin",
+		"ServerDistanceMixin",
 		"ServerPlayerMixin",
 		"ShaderManagerMixin",
 		"SidebarMixin",
