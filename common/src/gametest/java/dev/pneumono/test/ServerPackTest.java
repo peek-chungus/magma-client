@@ -36,6 +36,9 @@ import java.util.zip.ZipOutputStream;
 public final class ServerPackTest implements FabricClientGameTest {
 	private static final String[] FILES = {"texts/pneumono_one.txt", "texts/pneumono_two.txt"};
 	private static final List<String> HEARD = new CopyOnWriteArrayList<>();
+	/** When the server last heard that a pack is downloaded, and the shortest time from then until it is loaded, in milliseconds. */
+	private static volatile long downloaded;
+	private static volatile long shortest;
 
 	private record ServerPack(UUID id, String url, String checksum) {
 		void send(DownloadedPackSource packs, boolean checked) {
@@ -52,6 +55,9 @@ public final class ServerPackTest implements FabricClientGameTest {
 	}
 
 	public static void heard(UUID pack, ServerboundResourcePackPacket.Action answer) {
+		long now = System.nanoTime() / 1_000_000;
+		if (answer == ServerboundResourcePackPacket.Action.DOWNLOADED) downloaded = now;
+		if (answer == ServerboundResourcePackPacket.Action.SUCCESSFULLY_LOADED) shortest = Math.min(shortest, now - downloaded);
 		HEARD.add(pack.getMostSignificantBits() + " " + answer);
 	}
 
@@ -69,7 +75,12 @@ public final class ServerPackTest implements FabricClientGameTest {
 			Modules.FEWER_FREEZES.enabled.set(false);
 			List<Step> normal = play(context, web);
 			Modules.FEWER_FREEZES.enabled.reset();
+			shortest = Long.MAX_VALUE;
 			List<Step> ours = play(context, web);
+			// The normal game never needs less than a second, and some plugins kick players who are too quick to be true. The server here
+			// can be late to notice the first of the two.
+			PneumonoClient.LOGGER.info("Server pack test: a pack was loaded {} ms after it was downloaded, or later", shortest);
+			check(shortest > 800, "the server heard that a pack is loaded " + shortest + " ms after it was downloaded");
 			for (int i = 0; i < normal.size(); i++) {
 				check(normal.get(i).loaded, "the normal game did not load its resources in step " + i + ": " + normal.get(i));
 				check(ours.get(i).heard.equals(normal.get(i).heard), "in step " + i + " the server heard " + ours.get(i).heard + " and not " + normal.get(i).heard);
@@ -77,6 +88,7 @@ public final class ServerPackTest implements FabricClientGameTest {
 			}
 			List<Integer> kept = new ArrayList<>();
 			for (int i = 0; i < ours.size(); i++) if (!ours.get(i).loaded) kept.add(i);
+			// In steps 8 and 10 the pack stays at first, but then it has to go
 			check(kept.equals(List.of(1, 2, 4, 5)), "the packs stayed as they were in steps " + kept + ": " + ours);
 		} finally {
 			web.stop(0);
@@ -88,7 +100,7 @@ public final class ServerPackTest implements FabricClientGameTest {
 		ServerPack changed = pack(web, 1, "changed");
 		ServerPack second = pack(web, 2, "second");
 		ServerPack broken = pack(web, 3, null);
-		context.runOnClient(mc -> mc.getDownloadedPackSource().configureForServerControl(mc.getConnection().getConnection(), ServerPackManager.PackPromptStatus.ALLOWED));
+		context.runOnClient(ServerPackTest::join);
 		List<Step> steps = new ArrayList<>();
 		steps.add(step(context, 1, packs -> first.send(packs, true)));
 		steps.add(step(context, 1, packs -> first.send(packs, true)));
@@ -110,16 +122,45 @@ public final class ServerPackTest implements FabricClientGameTest {
 		// This puts it on top
 		steps.add(step(context, 1, packs -> changed.send(packs, true)));
 		steps.add(step(context, 1, packs -> broken.send(packs, true)));
-		steps.add(step(context, 0, DownloadedPackSource::popAll));
+		// The one on top again, but the player leaves for the next server while the game is still at it. That one may not hear about it.
+		steps.add(step(context, packs -> changed.send(packs, true), mc -> {
+			mc.getDownloadedPackSource().cleanupAfterDisconnect();
+			join(mc);
+		}));
+		steps.add(step(context, 1, packs -> first.send(packs, true)));
+		steps.add(step(context, packs -> first.send(packs, true), mc -> mc.getDownloadedPackSource().popAll()));
 		context.runOnClient(mc -> mc.getDownloadedPackSource().configureForLocalWorld());
 		return steps;
 	}
 
-	private static Step step(ClientGameTestContext context, int sent, Consumer<DownloadedPackSource> what) {
+	private static void join(Minecraft minecraft) {
+		minecraft.getDownloadedPackSource().configureForServerControl(minecraft.getConnection().getConnection(), ServerPackManager.PackPromptStatus.ALLOWED);
+	}
+
+	/** Does something about packs, and waits for the answers about this many. */
+	private static Step step(ClientGameTestContext context, int answers, Consumer<DownloadedPackSource> what) {
+		int loads = start(context, what);
+		context.waitFor(mc -> !Game.loading() && HEARD.stream().filter(answer -> answer.endsWith("SUCCESSFULLY_LOADED") || answer.contains("FAILED")).count() >= answers, 1200);
+		return end(context, loads);
+	}
+
+	/** Does something about packs, and something else as soon as they are downloaded, after which there are none left. */
+	private static Step step(ClientGameTestContext context, Consumer<DownloadedPackSource> what, Consumer<Minecraft> meanwhile) {
+		int loads = start(context, what);
+		context.waitFor(mc -> HEARD.stream().anyMatch(answer -> answer.endsWith("DOWNLOADED")), 1200);
+		context.runOnClient(meanwhile::accept);
+		context.waitFor(mc -> !Game.loading() && read(mc).isEmpty(), 1200);
+		return end(context, loads);
+	}
+
+	private static int start(ClientGameTestContext context, Consumer<DownloadedPackSource> what) {
 		int loads = context.computeOnClient(ServerPackTest::loads);
 		HEARD.clear();
 		context.runOnClient(mc -> what.accept(mc.getDownloadedPackSource()));
-		context.waitFor(mc -> !Game.loading() && (sent == 0 ? loads(mc) > loads : HEARD.stream().filter(answer -> answer.endsWith("SUCCESSFULLY_LOADED") || answer.contains("FAILED")).count() >= sent), 1200);
+		return loads;
+	}
+
+	private static Step end(ClientGameTestContext context, int loads) {
 		context.waitTicks(5);
 		return context.computeOnClient(mc -> {
 			Step step = new Step(List.copyOf(HEARD), read(mc), loads(mc) > loads);
