@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.WideView;
 import dev.pneumono.client.mixin.FrustumAccessor;
@@ -13,11 +14,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -26,16 +30,21 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Checks that Sodium on 26.4.1 and VulkanMod search the world for what is in view much less often than without us, and that nothing in
  * view is ever missing from what they found. Walks around among walls in thousands of made-up frames, and compares each with a search
- * for just the view.
+ * for just the view. Then it does the same with real pictures, taken in the middle of fast moves and turns.
  */
 public final class SearchTest implements FabricClientGameTest {
 	private static final int WALKS = 4, FRAMES = 3000;
+	/** How many pictures are taken on the way, and how many frames lead to each. */
+	private static final int PICTURES = 80, WAY = 10;
 	/** Where the walls are, in parts of the world, and how many of the parts have one. */
 	private static final int REACH = 4, BOTTOM = 6, TOP = 11, WALLS = 45;
+	/** In many colors, so that a missing wall doesn't look like the one behind it. */
+	private static final Block[] COLORS = {Blocks.STONE, Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK, Blocks.EMERALD_BLOCK, Blocks.REDSTONE_BLOCK, Blocks.LAPIS_BLOCK, Blocks.SNOW_BLOCK, Blocks.BRICKS};
 
 	/** A mod that draws the world. */
 	private interface Searcher {
@@ -67,9 +76,10 @@ public final class SearchTest implements FabricClientGameTest {
 			}
 			for (int i = 0; i < WALKS; i++) {
 				int walk = i;
-				context.runOnClient(mc -> walk(vulkanMod ? new VulkanMod() : new Sodium(), new Walk(walk)));
+				context.runOnClient(mc -> walk(vulkanMod ? new VulkanMod() : new Sodium(), new Walk(walk, -16, 32)));
 				context.waitTicks(5);
 			}
+			onTheWay(context, world);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("The mod that draws the world changed inside, so check that its search still works", e);
 		}
@@ -80,11 +90,12 @@ public final class SearchTest implements FabricClientGameTest {
 		for (int x = -REACH; x <= REACH; x++) for (int y = BOTTOM; y <= TOP; y++) for (int z = -REACH; z <= REACH; z++) {
 			if (random.nextInt(100) >= WALLS) continue;
 			int way = random.nextInt(3), deep = random.nextInt(16);
+			BlockState color = COLORS[random.nextInt(COLORS.length)].defaultBlockState();
 			BlockPos corner = new BlockPos(x * 16, y * 16, z * 16);
 			for (int i = 0; i < 256; i++) {
 				int a = i & 15, b = i >> 4;
 				BlockPos pos = way == 0 ? corner.offset(deep, a, b) : way == 1 ? corner.offset(a, deep, b) : corner.offset(a, b, deep);
-				mc.level.setBlock(pos, Blocks.STONE.defaultBlockState(), 18, 0);
+				mc.level.setBlock(pos, color, 18, 0);
 			}
 		}
 	}
@@ -103,6 +114,69 @@ public final class SearchTest implements FabricClientGameTest {
 		PneumonoClient.LOGGER.info("Search for what is in view: {} searches for {} frames, up to {} parts in view, {} looks", searches, FRAMES, most, looks);
 		if (searches == 0 || searches > FRAMES / 2) throw new AssertionError(searches + " searches for " + FRAMES + " frames");
 		if (most < 50 || looks < FRAMES / 4) throw new AssertionError("Not a good test: only " + most + " parts of the world were in view, and only " + looks + " frames were compared");
+	}
+
+	private record Shots(CompletableFuture<BufferedImage> without, CompletableFuture<BufferedImage> with, boolean kept) {}
+
+	/** Takes pictures without stopping, and compares each with one from the same place where the mods searched for themselves and had all the time they need. */
+	private static void onTheWay(ClientGameTestContext context, TestSingleplayerContext world) {
+		double fade = context.computeOnClient(mc -> {
+			double before = mc.options.chunkSectionFadeInTime().get();
+			mc.options.chunkSectionFadeInTime().set(0.0);
+			return before;
+		});
+		int kept = 0;
+		for (int i = 0; i < PICTURES; i++) {
+			// In the middle of the walls, without ever coming closer to other land, because that would have to be drawn first.
+			Walk walk = new Walk(100 + i, 0.5, 15.5);
+			for (int j = 0; j < 200; j++) walk.on();
+			double[][] way = new double[1 + i % WAY][];
+			for (int j = 0; j < way.length; j++) {
+				walk.on();
+				way[j] = new double[] {walk.x, walk.y, walk.z, walk.yaw, walk.pitch};
+			}
+			int wrong = 0;
+			// Land that comes into view for the first time can take longer than the test tool knows.
+			for (int tries = 0; tries < 3; tries++) {
+				context.runOnClient(mc -> stand(mc, way[way.length - 1]));
+				context.waitTicks(2 + 10 * tries);
+				Chunks.waitFor(world);
+				Shots shots = context.computeOnClient(mc -> {
+					Modules.FAST_DRAWING.enabled.set(false);
+					for (int j = 0; j < 10; j++) {
+						Frames.draw(mc);
+						Thread.sleep(2); // Sodium searches in the background.
+					}
+					CompletableFuture<BufferedImage> without = Pictures.drawn(mc);
+					Modules.FAST_DRAWING.enabled.reset();
+					int before = 0;
+					for (double[] place : way) {
+						before = WideView.count(Step.KEEP);
+						stand(mc, place);
+						Frames.draw(mc);
+					}
+					return new Shots(without, Pictures.drawn(mc), WideView.count(Step.KEEP) > before);
+				});
+				context.waitFor(mc -> shots.without.isDone() && shots.with.isDone(), 200);
+				wrong = Pictures.differences(shots.without.join(), shots.with.join());
+				if (wrong > 0) {
+					Pictures.save(shots.without.join(), "on-the-way-" + i + "-without");
+					Pictures.save(shots.with.join(), "on-the-way-" + i + "-with");
+				}
+				if (wrong == 0) {
+					if (shots.kept) kept++;
+					break;
+				}
+			}
+			if (wrong > 0) throw new AssertionError("Picture " + i + " on the way: " + wrong + " pixels are different");
+		}
+		context.runOnClient(mc -> mc.options.chunkSectionFadeInTime().set(fade));
+		PneumonoClient.LOGGER.info("Pictures on the way: all {} are right, {} of them without a new search", PICTURES, kept);
+		if (kept < PICTURES / 4) throw new AssertionError("Not a good test: only " + kept + " pictures were taken without a new search");
+	}
+
+	private static void stand(Minecraft mc, double[] place) {
+		mc.player.snapTo(place[0], place[1] - mc.player.getEyeHeight(), place[2], (float) place[3], (float) place[4]);
 	}
 
 	private static int searches() {
@@ -262,18 +336,22 @@ public final class SearchTest implements FabricClientGameTest {
 		private double x, y, z, speedX, speedY, speedZ, turnX, turnY, fov = 70;
 		private float yaw, pitch;
 		private Frustum view;
+		/** It stays in this area, from west to east and from north to south. */
+		private final double low, high;
 
-		Walk(int seed) {
+		Walk(int seed, double low, double high) {
 			this.seed = seed;
+			this.low = low;
+			this.high = high;
 			spectator = seed % 2 == 1;
 			random = new Random(seed);
 			jump();
 		}
 
 		private void jump() {
-			x = random.nextDouble() * 40 - 12;
+			x = low + 4 + random.nextDouble() * (high - low - 8);
 			y = 124 + random.nextDouble() * 24;
-			z = random.nextDouble() * 40 - 12;
+			z = low + 4 + random.nextDouble() * (high - low - 8);
 			yaw = random.nextInt(360);
 			pitch = random.nextInt(181) - 90;
 		}
@@ -288,9 +366,9 @@ public final class SearchTest implements FabricClientGameTest {
 				turnX = turn * random.nextGaussian();
 				turnY = turn * random.nextGaussian();
 			}
-			if (x + speedX < -16 || x + speedX > 32) speedX = -speedX;
+			if (x + speedX < low || x + speedX > high) speedX = -speedX;
 			if (y + speedY < 116 || y + speedY > 156) speedY = -speedY;
-			if (z + speedZ < -16 || z + speedZ > 32) speedZ = -speedZ;
+			if (z + speedZ < low || z + speedZ > high) speedZ = -speedZ;
 			x += speedX;
 			y += speedY;
 			z += speedZ;
