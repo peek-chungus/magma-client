@@ -76,7 +76,12 @@ memory after each. `--jvm -Dbenchmark.longPlayServer=host:port` also joins a ser
 ## Why it is fair
 
 - Every setup gets the same worlds (seeds 1, 2, 3, 4, 5), settings, window size, camera route, Java and memory limits.
-  Settings that are not about the test stay at Minecraft's defaults. Java options are the official launcher's.
+  Settings that are not about the test stay at Minecraft's defaults.
+- Java options are the official launcher's, except for our client and its mods without ours on 1.21.11. Those get the ones our packs
+  come with, which clean up memory another way (ZGC), so the test shows what players of our packs get. Part of the difference to the
+  other setups comes from that. `--same-java` gives everyone the launcher's options instead, as in results that have no line about Java options.
+- Windows can run a program on slow processor cores while its window is not in front. The test asks Windows for full speed for
+  every setup, and `results.md` says if that worked. The FPS rows also get a warning if the game was not in front.
 - Fabulously Optimized keeps its own mods, mod settings and resource packs, but not its video settings. It ships with a render
   distance of 8 and fewer effects, so it would draw a simpler picture than the others. Players who keep its settings get more
   FPS than this test shows. All setups use the same Fabric Loader version, also where the pack names an older one.
@@ -100,5 +105,5 @@ java Bench.java --client 26.4.1=../mc26/build/libs/<jar> --client 1.21.11=../mc1
 ```
 
 Other options: `--versions 26.4.1`, `--setups normal,sodium,vulkanmod,fabulously-optimized,mods,client,client-vulkanmod`, `--rounds 5`,
-`--render-distance 12`, `--size 1280x720`, `--load-only` (skips FPS and memory), `--long-play <rounds>`, `--skip-first` (no uncounted launches), `--jvm <option>`, `--note <text>`,
+`--render-distance 12`, `--size 1280x720`, `--load-only` (skips FPS and memory), `--long-play <rounds>`, `--skip-first` (no uncounted launches), `--same-java`, `--jvm <option>`, `--note <text>`,
 `--cache <folder>`. Without a graphics card, add `--jvm -Drenderpearl.vulkan.allowcpudevice=true`.
