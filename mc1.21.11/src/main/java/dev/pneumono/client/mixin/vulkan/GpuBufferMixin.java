@@ -32,7 +32,7 @@ abstract class GpuBufferMixin extends GpuBuffer implements BufferMemory.Access {
 	/** The game allows a buffer without a name, but this crashed. */
 	@WrapOperation(method = "<init>(Lnet/vulkanmod/render/engine/VkDebugLabel;Ljava/util/function/Supplier;IJ)V", at = @At(value = "INVOKE", target = "Ljava/util/function/Supplier;get()Ljava/lang/Object;"))
 	private Object pneumono$noName(Supplier<?> name, Operation<Object> get) {
-		return name == null ? null : get.call(name);
+		return name == null && !PneumonoClient.BASELINE ? null : get.call(name);
 	}
 
 	/** Memory that the processor reads or writes itself has to stay, because a mod may hold on to its place. */
