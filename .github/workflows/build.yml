@@ -1,5 +1,8 @@
 name: build
-on: [push, pull_request]
+on:
+  push:
+    branches: [main] # Pull requests are built below, and once is enough
+  pull_request:
 permissions:
   contents: read
 jobs:
