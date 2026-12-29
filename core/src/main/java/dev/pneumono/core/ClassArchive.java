@@ -28,7 +28,7 @@ public final class ClassArchive {
 
 	/** What Java reads to make an archive: a list of classes, and the ones that don't come with Java. */
 	public final Path newList, newClasses;
-	final Path archive, newArchive, log;
+	final Path archive, newArchive, log, maker;
 	private final Path about, inUse, failed;
 
 	public ClassArchive(Path folder) {
@@ -40,6 +40,7 @@ public final class ClassArchive {
 		newList = folder.resolve("new-classes.txt");
 		newClasses = folder.resolve("new-classes.jar");
 		log = folder.resolve("classes.log");
+		maker = folder.resolve("archive-maker.jar");
 	}
 
 	/** Whether this Java uses an archive. */

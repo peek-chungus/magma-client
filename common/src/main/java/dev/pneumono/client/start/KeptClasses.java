@@ -20,7 +20,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
-import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -291,7 +290,7 @@ public final class KeptClasses implements IMixinTransformer {
 			else if (used) set.giveBack();
 			else if (set.wanted(fingerprint)) make();
 			if (set.fits(fingerprint) && !broken) ArchiveRequest.send(this, loaded.get(), deadline);
-		} catch (IOException | InterruptedException | JMException | URISyntaxException | RuntimeException e) {
+		} catch (IOException | InterruptedException | JMException | RuntimeException e) {
 			// The next start does without, and tries again when it stops.
 		}
 	}

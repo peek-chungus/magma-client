@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -106,7 +107,9 @@ class ClassArchiveTest {
 	/** Has Java really make one, and then lets a program use it. */
 	@Test void realArchive() throws Exception {
 		writeSample("java/lang/Object id: 0\n%s id: 1 super: 0 source: %s\n");
-		assertEquals("", run(true, "-cp", classPath(ArchiveMaker.class), ArchiveMaker.class.getName(), "0", MODS, "1", "-Xmx100m"));
+		assertEquals("", run(true, "-cp", classPath(ArchiveMaker.class) + File.pathSeparator + classPath(Ask.class), Ask.class.getName()));
+		// It deletes this one last.
+		for (int i = 0; i < 600 && Files.exists(archive.newClasses); i++) Thread.sleep(100);
 		assertEquals(MODS + " 1", Files.readString(archive.archive.resolveSibling("classes.txt")), () -> log());
 		assertTrue(Files.exists(archive.archive), () -> log());
 		assertFalse(Files.exists(archive.newList) || Files.exists(archive.newClasses) || Files.exists(archive.newArchive));
@@ -163,6 +166,13 @@ class ClassArchiveTest {
 	public static final class Sample {
 		public static int answer() {
 			return 42;
+		}
+	}
+
+	/** Like the game, this ends right after it asked for an archive. */
+	public static final class Ask {
+		public static void main(String[] args) throws IOException {
+			ArchiveMaker.start(new ClassArchive(ClassArchive.FOLDER), MODS, 1, List.of("-Xmx100m"));
 		}
 	}
 

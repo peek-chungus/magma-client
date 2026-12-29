@@ -12,7 +12,6 @@ import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -34,6 +33,8 @@ final class ArchiveRequest {
 	private static final Pattern NEEDED = Pattern.compile("--.*|-XX:[+-](Use|Unlock|ZGen|Compact|Bytecode|EnableJVMCI).*|-XX:ObjectAlignmentInBytes=.*|-Xmx.*|-Xverify.*");
 	/** Making an archive, Java takes half a minute to read through 4 MB of signatures, which is what the game's own jar has. */
 	private static final int MAX_SIGNATURES = 500_000;
+	/** An archive has up to 200 MB, and the old one is still there while a new one is made. With less space than this there is none. */
+	private static final long MIN_SPACE = 1L << 30;
 
 	private final KeptClasses kept;
 	private final long deadline;
@@ -49,25 +50,25 @@ final class ArchiveRequest {
 	}
 
 	/** The game ended well, and its window is gone. */
-	static void send(KeptClasses kept, int classes, long deadline) throws IOException, JMException, URISyntaxException {
+	static void send(KeptClasses kept, int classes, long deadline) throws IOException, JMException {
 		List<String> options = ManagementFactory.getRuntimeMXBean().getInputArguments();
 		ClassArchive archive = new ClassArchive(ClassArchive.FOLDER);
 		if (!archive.isIn(options) || !Files.isSameFile(FabricLoader.getInstance().getGameDir(), Path.of(""))) return;
 		new ArchiveRequest(kept, deadline).send(archive, options, classes);
 	}
 
-	private void send(ClassArchive archive, List<String> options, int classes) throws IOException, JMException, URISyntaxException {
+	private void send(ClassArchive archive, List<String> options, int classes) throws IOException, JMException {
 		List<String> needed = new ArrayList<>(options.stream().filter(NEEDED.asMatchPredicate()).toList());
 		String path = classPath();
 		if (!path.isEmpty()) needed.addAll(List.of("-cp", path));
 		Fingerprint reason = new Fingerprint().add(kept.fingerprint);
 		needed.forEach(reason::add);
 		String text = Long.toHexString(reason.value());
-		if (!archive.wanted(text, ClassArchive.used(), classes)) return;
+		if (!archive.wanted(text, ClassArchive.used(), classes) || Files.getFileStore(ClassArchive.FOLDER).getUsableSpace() < MIN_SPACE) return;
 		boolean done = false;
 		try {
 			write(archive);
-			ArchiveMaker.start(Path.of(ArchiveMaker.class.getProtectionDomain().getCodeSource().getLocation().toURI()), text, classes, needed);
+			ArchiveMaker.start(archive, text, classes, needed);
 			done = true;
 		} finally {
 			if (!done) archive.cleanUp();
