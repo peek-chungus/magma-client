@@ -1,0 +1,92 @@
+package dev.pneumono.client.hud;
+
+import dev.pneumono.client.platform.Draw;
+import dev.pneumono.core.HudPosition.Anchor;
+import dev.pneumono.core.Setting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/** How many of the items that run out in a fight are left in the player's own inventory. */
+public final class ItemsHud extends HudItem {
+	private static final long REFRESH = 100_000_000L;
+	private static final int STEP = 20;
+
+	private record Kind(Setting.Bool shown, Predicate<ItemStack> is) {}
+
+	private record Count(ItemStack icon, String label) {}
+
+	private final List<Kind> kinds = List.of(
+			kind("totems", "Totems", stack -> stack.is(Items.TOTEM_OF_UNDYING)),
+			kind("golden_apples", "Golden apples", stack -> stack.is(Items.GOLDEN_APPLE) || stack.is(Items.ENCHANTED_GOLDEN_APPLE)),
+			kind("pearls", "Ender pearls", stack -> stack.is(Items.ENDER_PEARL)),
+			kind("arrows", "Arrows", stack -> stack.is(ItemTags.ARROWS)));
+	private List<Count> counts = List.of();
+	/** True when the editor has nothing to show but the box's name. */
+	private boolean nameOnly;
+	private long next;
+
+	public ItemsHud() {
+		super("items", "Item counter", "How many totems, golden apples, ender pearls and arrows you have left", false, Anchor.CENTER, Anchor.END, -210, -32);
+	}
+
+	private Kind kind(String id, String name, Predicate<ItemStack> is) {
+		return new Kind(add(new Setting.Bool(id, name, true)), is);
+	}
+
+	@Override
+	public void prepare(boolean editing) {
+		long now = System.nanoTime();
+		if (!editing && next != 0 && now - next < 0) return;
+		next = now + REFRESH;
+		Minecraft mc = Minecraft.getInstance();
+		counts = mc.player == null ? List.of() : count(mc.player.getInventory());
+		nameOnly = editing && counts.isEmpty();
+		// Before the first world, the game can't make items yet.
+		if (nameOnly && mc.level != null) {
+			counts = List.of(new Count(new ItemStack(Items.TOTEM_OF_UNDYING), "2"), new Count(new ItemStack(Items.ARROW), "64"));
+			nameOnly = false;
+		}
+	}
+
+	private List<Count> count(Inventory inventory) {
+		List<Count> out = new ArrayList<>();
+		for (Kind kind : kinds) {
+			if (!kind.shown.get()) continue;
+			ItemStack icon = null;
+			int total = 0;
+			for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+				ItemStack stack = inventory.getItem(slot);
+				if (stack.isEmpty() || !kind.is.test(stack)) continue;
+				if (icon == null) icon = stack;
+				total += stack.getCount();
+			}
+			if (icon != null) out.add(new Count(icon, Integer.toString(total)));
+		}
+		return out;
+	}
+
+	@Override public int width() {
+		return nameOnly ? 70 : counts.isEmpty() ? 0 : counts.size() * STEP + 2;
+	}
+
+	@Override public int height() {
+		return 20;
+	}
+
+	@Override
+	public void draw(Draw draw) {
+		if (nameOnly) draw.text(name, 4, 6, TEXT);
+		for (int i = 0; i < counts.size(); i++) {
+			Count count = counts.get(i);
+			draw.item(count.icon, 2 + i * STEP, 2);
+			draw.text(count.label, 2 + i * STEP + 18 - draw.textWidth(count.label), 11, TEXT);
+		}
+	}
+}

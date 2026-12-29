@@ -1,0 +1,46 @@
+package dev.pneumono.test;
+
+import dev.pneumono.client.PneumonoClient;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
+final class Pictures {
+	private Pictures() {}
+
+	/** Without popups and chat, because a line from an earlier test may fade away between two pictures. */
+	static BufferedImage take(ClientGameTestContext context, String name) {
+		context.runOnClient(Overlay::clearPopups);
+		try {
+			return ImageIO.read(context.takeScreenshot(name).toFile());
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	/** Counts pixels that are clearly different. The brightness of the sky drifts by an invisible amount. */
+	static int differences(BufferedImage a, BufferedImage b) {
+		int count = 0, left = a.getWidth(), top = a.getHeight(), right = 0, bottom = 0;
+		for (int y = 0; y < a.getHeight(); y++) {
+			for (int x = 0; x < a.getWidth(); x++) {
+				int p = a.getRGB(x, y), q = b.getRGB(x, y);
+				for (int shift = 0; shift < 24; shift += 8) {
+					if (Math.abs((p >> shift & 255) - (q >> shift & 255)) > 16) {
+						count++;
+						left = Math.min(left, x);
+						top = Math.min(top, y);
+						right = Math.max(right, x);
+						bottom = Math.max(bottom, y);
+						break;
+					}
+				}
+			}
+		}
+		// Helps where only the log can be read, not the pictures.
+		if (count > 0) PneumonoClient.LOGGER.info("{} pixels are different, from {},{} to {},{}", count, left, top, right, bottom);
+		return count;
+	}
+}

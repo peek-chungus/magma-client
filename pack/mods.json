@@ -1,0 +1,5 @@
+{
+	"26.4.1": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations"],
+	"1.21.11": ["fabric-api", "vulkanmod", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations"],
+	"1.21.11-sodium": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations"]
+}

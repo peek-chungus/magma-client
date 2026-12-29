@@ -1,0 +1,39 @@
+package dev.pneumono.client.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Clicks;
+import dev.pneumono.client.ZoomState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.player.LocalPlayer;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(MouseHandler.class)
+abstract class MouseHandlerMixin {
+	@Shadow @Final private Minecraft minecraft;
+
+	@Inject(method = "onButton", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;click(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V"))
+	private void pneumono$countClick(long handle, MouseButtonInfo button, int action, CallbackInfo info, @Local InputConstants.Key key) {
+		Clicks.pressed(key);
+	}
+
+	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+	private void pneumono$scrollZoom(long handle, double x, double y, CallbackInfo info) {
+		if (handle == minecraft.getWindow().handle() && ZoomState.scroll(y)) info.cancel();
+	}
+
+	@WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
+	private void pneumono$slowWhileZoomed(LocalPlayer player, double x, double y, Operation<Void> turn) {
+		double scale = ZoomState.turnScale();
+		turn.call(player, x * scale, y * scale);
+	}
+}

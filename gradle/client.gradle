@@ -1,0 +1,76 @@
+// Shared by every Minecraft version. Code in common/ is compiled once per version against that version's own
+// dev.pneumono.client.platform classes, which hide the differences between them.
+base {
+	archivesName = 'pneumono'
+}
+version = "${rootProject.version}+mc${minecraft_version}"
+
+repositories {
+	mavenCentral()
+}
+
+sourceSets {
+	main {
+		java.srcDir rootProject.file('common/src/main/java')
+		resources.srcDir rootProject.file('common/src/main/resources')
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'pneumono-gametest'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+sourceSets.gametest {
+	java.srcDir rootProject.file('common/src/gametest/java')
+	resources.srcDir rootProject.file('common/src/gametest/resources')
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+	implementation project(':core')
+}
+
+loom.mods {
+	pneumono {
+		sourceSet sourceSets.main
+		sourceSet project(':core').sourceSets.main
+	}
+}
+
+processResources {
+	def properties = [version: project.version, minecraft_version: minecraft_version, java_version: java_version]
+	inputs.properties properties
+	filesMatching('fabric.mod.json') {
+		expand properties
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = java_version as int
+	options.encoding = 'UTF-8'
+}
+
+jar {
+	from project(':core').sourceSets.main.output
+}
+
+// ./gradlew :mc26:runClientGameTest -PextraMods=/folder/of/jars tests the client next to other mods.
+// -PworldLoadSeeds=1,2,3 times new-world loading instead, with our loading features off and on for every seed.
+// -PworldLoadSeeds=1 -PfirstWorld=on (or off) times only the first world after launch.
+// -Probot=1,2,3 lets a robot play instead, one game per seed. -ProbotSteps=200 is how long, and 180-200 plays only those steps.
+loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+	property 'pneumono.askToTune', 'false'
+	if (project.hasProperty('extraMods')) property 'fabric.addMods', project.property('extraMods')
+	if (project.hasProperty('worldLoadSeeds')) property 'pneumono.worldLoadSeeds', project.property('worldLoadSeeds')
+	if (project.hasProperty('firstWorld')) property 'pneumono.firstWorld', project.property('firstWorld')
+	if (project.hasProperty('robot')) property 'pneumono.robot', project.property('robot')
+	if (project.hasProperty('robotSteps')) property 'pneumono.robotSteps', project.property('robotSteps')
+	if (project.hasProperty('robotControl')) property 'pneumono.robotControl', 'true'
+	if (project.hasProperty('worldLoadControl')) property 'pneumono.worldLoadControl', 'true'
+}

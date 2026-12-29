@@ -1,0 +1,49 @@
+# Install files
+
+`build_pack.py` makes what people install. It needs Python 3 and nothing else.
+
+| File | What it is |
+|---|---|
+| `mods.json` | Which mods go in, for each Minecraft version. Edit this one |
+| `lock.json` | The exact files and their fingerprints. Made by `build_pack.py update` |
+| `config/<mod>/` | Settings a mod starts with. A player's own changes are never overwritten |
+
+EntityCulling starts with `tickCulling` off. When it is on, hidden mobs and minecarts update less often, so one can briefly be in an old
+position when you turn around. Turning it off costs some speed near big mob farms.
+
+## Change or update the mods
+
+Edit `mods.json` if needed, then run `python3 pack/build_pack.py update`. It picks the newest stable version of each mod
+and adds any mod they need. Commit both files. Make the same change in
+`.github/game-test-mods.txt`, so the game tests run next to the same mods. The pack only links to mods on Modrinth, it never contains them.
+
+Each entry in `mods.json` is one pack. Its name starts with the Minecraft version. `1.21.11` draws with VulkanMod.
+`1.21.11-sodium` draws with Sodium instead, for PCs where Vulkan has trouble and for shaders, because Iris needs Sodium.
+
+## Try it without publishing
+
+```
+./gradlew build
+python3 pack/build_pack.py build --private --version 0.1.0 \
+  --jar 26.4.1=mc26/build/libs/pneumono-0.1.0+mc26.4.1.jar --jar 1.21.11=mc1.21.11/build/libs/pneumono-0.1.0+mc1.21.11.jar
+```
+
+The `.zip` files in `pack/build/release/` have our jar inside. Import one in Prism Launcher. It downloads the other mods when
+you click Launch, and it does not update itself.
+
+## Publish a version
+
+1. Raise `version` in `gradle.properties` and get it onto `main`.
+2. On GitHub: **Actions**, **release**, **Run workflow**.
+
+That makes a GitHub release and updates the `pack` branch, which installed copies check each time they start.
+A version can only be published once.
+
+## How updating works
+
+The Prism file has no mods in it. It has [packwiz-installer](https://github.com/packwiz/packwiz-installer) (MIT), which Prism
+runs before the game. It reads `pack.toml` from the `pack` branch, downloads what changed and checks each file's fingerprint.
+Its version is pinned in `build_pack.py`, and it is told not to update itself.
+
+The Java options in the Prism files are set when someone imports them. The updater cannot change them later.
+A `.mrpack` cannot carry Java options at all.

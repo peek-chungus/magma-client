@@ -1,0 +1,42 @@
+# Working on the client
+
+**Where code goes**
+
+- `core/`: plain Java 21, no Minecraft. Anything that can be unit tested goes here, with a test.
+- `common/`: features, screens and in-game tests. It is compiled once per version, so use only what both versions have.
+- `mc26/` and `mc1.21.11/`: mixins, and the `platform` classes (`Game`, `Draw`, `ClientScreen`) that hide version differences.
+  If the versions differ, add a method with the same signature to both `platform` classes. Do not check the version in `common/`.
+
+**Adding a feature**
+
+1. Make a `Module` in its own file, or a `HudItem` for a HUD box, and add one line to `Modules.java`. The menu, search,
+   config and HUD editor pick it up by themselves.
+2. Turned off, a feature must leave the game exactly as it was. Every mixin checks `on()` first. Baseline mode depends on this.
+3. Prefer MixinExtras (`@ModifyReturnValue`, `@WrapOperation`, `@ModifyExpressionValue`) over `@Redirect`, and never use
+   `@Overwrite`, so other mods keep working. Prefix injected methods with `pneumono$`.
+4. Nothing may allocate, search or format text every frame. Cache it.
+5. Add an in-game test class in `common/src/gametest` and list it in the gametest `fabric.mod.json`.
+
+**Multiplayer**
+
+Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
+the tick. Do not add anything that plays for the user or shows what the game hides.
+
+**Before a pull request**
+
+```
+./gradlew build
+./gradlew :mc26:runClientGameTest
+./gradlew :mc1.21.11:runClientGameTest
+```
+
+Run the in-game tests again next to Sodium with `-PextraMods=/folder/of/jars`. Look at the screenshots in
+`build/run/clientGameTest/screenshots`: a passing test does not prove it looks right. Do not claim a speed-up without a
+measurement and how it was made.
+
+**Finding bugs that nobody thought of**
+
+`-Probot=1,2,3` lets a robot play instead of the normal tests: random keys, clicks, settings, window sizes, worlds and
+servers. It checks that nothing crashes or logs an error, that no key stays stuck, that settings are saved, and that the
+game looks the same as before once every feature is off. Each number is always the same game, so a failure can be repeated.
+On GitHub: Actions > game tests > Run workflow. Turn what it finds into a normal test together with the fix.

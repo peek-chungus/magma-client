@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "dev.pneumono.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["FrameProbe", "IconProbe", "PlayerListProbe", "SidebarProbe"],
+	"injectors": {"defaultRequire": 1}
+}

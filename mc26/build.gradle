@@ -1,0 +1,15 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+apply from: rootProject.file('gradle/client.gradle')
+
+dependencies {
+	implementation "net.fabricmc:fabric-loader:${loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+	// Lets the tests run on machines without a graphics card.
+	property 'renderpearl.vulkan.allowcpudevice', 'true'
+}

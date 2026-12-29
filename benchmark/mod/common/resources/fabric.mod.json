@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "client-benchmark",
+	"version": "1.3.0",
+	"name": "Client benchmark",
+	"description": "Plays the same scripted test in every setup and writes down how long things took. It changes nothing about how the game runs.",
+	"environment": "client",
+	"mixins": ["benchmark.mixins.json"],
+	"depends": {"fabricloader": ">=0.18.0"}
+}

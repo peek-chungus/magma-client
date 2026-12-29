@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "bench.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["CreateWorldScreenAccess", "MinecraftMixin"],
+	"injectors": {"defaultRequire": 1}
+}

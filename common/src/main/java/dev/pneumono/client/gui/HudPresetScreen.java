@@ -1,0 +1,375 @@
+package dev.pneumono.client.gui;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.hud.HudItem;
+import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.platform.ClientScreen;
+import dev.pneumono.client.platform.Draw;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.HudPosition;
+import dev.pneumono.core.HudPosition.Anchor;
+import dev.pneumono.core.HudPreset;
+import dev.pneumono.core.PresetStore;
+import dev.pneumono.core.Theme;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Pick a HUD layout, or share one as text. A pasted layout is shown first and only used when the player says so. */
+public final class HudPresetScreen extends ClientScreen {
+	private static final int TOP = 32;
+	private static final int ROW = 15;
+	private static final int LIST = 104;
+
+	private record Entry(String name, HudPreset preset, boolean saved) {}
+
+	private static final PresetStore STORE = new PresetStore(FabricLoader.getInstance().getConfigDir().resolve("pneumono-presets.json"));
+
+	private final List<Entry> entries = new ArrayList<>();
+	/** Stays in the list until the game closes, so a friend's code is not lost by leaving the screen. */
+	private static Entry pasted;
+	private Entry selected;
+	private EditBox name;
+	private Button delete;
+	private Button use;
+	private Button undo;
+	/** Whether the selected layout is already the player's HUD. */
+	private boolean inUse = true;
+	/** What Delete or Save asked about. Pressing the same button again does it. */
+	private String confirming = "";
+	private String typed = "";
+	private double scroll;
+	private String message = "";
+
+	public HudPresetScreen(Screen parent) {
+		super(Component.literal("HUD presets"), parent);
+		try {
+			STORE.load();
+		} catch (IOException e) {
+			PneumonoClient.LOGGER.warn("HUD presets", e);
+			message = "Your saved presets could not be read";
+		}
+		fill();
+		selected = entries.getFirst();
+	}
+
+	/** The ready-made layouts. Their boxes stay apart even in the launcher's small window. */
+	public static Map<String, HudPreset> builtIn() {
+		Map<String, HudPreset> presets = new LinkedHashMap<>();
+		presets.put("Starter", HudPreset.defaults(Modules.HUD));
+		presets.put("Clean", HudPreset.defaults(Modules.HUD, "fps", "sprint_status").with("fps", Anchor.START, Anchor.START, 4, 4, 100, false));
+		presets.put("PvP", HudPreset.defaults(Modules.HUD, "fps", "cps", "ping", "keystrokes", "armor", "effects", "sprint_status")
+				.with("keystrokes", Anchor.START, Anchor.START, 4, 57, 100, false)
+				.with("effects", Anchor.START, Anchor.START, 4, 139, 100, true));
+		presets.put("Explorer", HudPreset.defaults(Modules.HUD, "coordinates", "clock", "effects", "armor", "sprint_status")
+				.with("coordinates", Anchor.START, Anchor.START, 4, 4, 100, true)
+				.with("clock", Anchor.START, Anchor.START, 4, 31, 100, true)
+				.with("effects", Anchor.START, Anchor.START, 4, 48, 100, true));
+		return presets;
+	}
+
+	private void fill() {
+		entries.clear();
+		entries.add(new Entry("Your HUD now", HudPreset.of(Modules.HUD), false));
+		builtIn().forEach((name, preset) -> entries.add(new Entry(name, preset, false)));
+		for (Map.Entry<String, HudPreset> e : STORE.all().entrySet()) entries.add(new Entry(e.getKey(), e.getValue(), true));
+		if (pasted != null) entries.add(pasted);
+	}
+
+	private int left() {
+		return Math.max(8, width / 2 - 200);
+	}
+
+	private int right() {
+		return Math.min(width - 8, width / 2 + 200);
+	}
+
+	private int bottom() {
+		return height - 56;
+	}
+
+	@Override
+	public boolean hidesHud() {
+		return true;
+	}
+
+	@Override
+	protected void build() {
+		int y = height - 50;
+		name = new EditBox(font, left() + 1, y + 1, LIST - 2, 18, Component.literal("Preset name"));
+		name.setHint(Component.literal("Name"));
+		name.setMaxLength(24);
+		name.setValue(typed);
+		name.setResponder(text -> {
+			typed = text;
+			confirming = "";
+		});
+		addRenderableWidget(name);
+		int x = left() + LIST + 4;
+		int w = (right() - x + 4) / 3 - 4;
+		button("Save", x, y, w, this::save);
+		button("Copy code", x + w + 4, y, w, this::copy);
+		button("Paste code", x + 2 * (w + 4), y, w, this::paste);
+		y += 23;
+		delete = button("Delete", left(), y, LIST, this::delete);
+		use = button("Use this", x, y, w, this::use);
+		undo = button("Undo", x + w + 4, y, w, this::undo);
+		button("Done", x + 2 * (w + 4), y, w, this::onClose);
+		refreshButtons();
+	}
+
+	/** A new window size makes new widgets. Typing goes on where it was. */
+	@Override
+	protected void repositionElements() {
+		boolean typing = name != null && getFocused() == name;
+		int cursor = typing ? name.getCursorPosition() : 0;
+		super.repositionElements();
+		if (!typing) return;
+		setFocused(name);
+		name.moveCursorTo(cursor, false);
+	}
+
+	private void refreshButtons() {
+		HudPreset now = HudPreset.of(Modules.HUD);
+		inUse = selected.preset.equals(now);
+		delete.active = selected.saved;
+		use.active = !inUse;
+		undo.active = STORE.canUndo(now);
+	}
+
+	private Button button(String label, int x, int y, int w, Runnable action) {
+		return addRenderableWidget(Button.builder(Component.literal(label), b -> action.run()).bounds(x, y, w, 20).build());
+	}
+
+	private void select(Entry entry) {
+		selected = entry;
+		message = "";
+		confirming = "";
+		refreshButtons();
+	}
+
+	private void use() {
+		HudPreset before = HudPreset.of(Modules.HUD);
+		if (selected.preset.equals(before)) return;
+		try {
+			STORE.remember(before);
+		} catch (IOException e) {
+			PneumonoClient.LOGGER.error("Could not save the HUD to go back to", e);
+		}
+		selected.preset.apply(Modules.HUD);
+		PneumonoClient.save();
+		message = "Now using " + selected.name;
+		refreshCurrent();
+	}
+
+	private void undo() {
+		try {
+			HudPreset back = STORE.undo(HudPreset.of(Modules.HUD));
+			if (back == null) return;
+			back.apply(Modules.HUD);
+		} catch (IOException e) {
+			PneumonoClient.LOGGER.error("Could not save HUD presets", e);
+			message = "Could not save the file";
+			return;
+		}
+		PneumonoClient.save();
+		refreshCurrent();
+		select(entries.getFirst());
+		message = "Back to the HUD you had";
+	}
+
+	private void refreshCurrent() {
+		boolean onCurrent = selected == entries.getFirst();
+		entries.set(0, new Entry("Your HUD now", HudPreset.of(Modules.HUD), false));
+		if (onCurrent) selected = entries.getFirst();
+		refreshButtons();
+	}
+
+	private void copy() {
+		minecraft.keyboardHandler.setClipboard(selected.preset.code());
+		message = "Copied. Send it to a friend";
+	}
+
+	private void paste() {
+		try {
+			HudPreset preset = HudPreset.parse(minecraft.keyboardHandler.getClipboard());
+			long unknown = preset.boxes().stream().filter(b -> Modules.HUD.stream().noneMatch(m -> m.id.equals(b.id()))).count();
+			pasted = new Entry("Pasted HUD", preset.over(HudPreset.of(Modules.HUD)), false);
+			fill();
+			scroll = entries.size() * ROW;
+			select(pasted);
+			message = unknown == 0 ? "Only a preview. Press Use this to get it" : "Only a preview. Some boxes need a newer client";
+		} catch (IllegalArgumentException e) {
+			message = e.getMessage();
+		}
+	}
+
+	private void save() {
+		String wanted = typed.strip();
+		if (wanted.isEmpty()) {
+			message = "Type a name first";
+			setFocused(name);
+			return;
+		}
+		HudPreset shown = selected.preset;
+		HudPreset old = STORE.all().get(wanted);
+		if (old != null && !old.equals(shown) && !confirming.equals("save " + wanted)) {
+			confirming = "save " + wanted;
+			message = "Press Save again to replace it";
+			return;
+		}
+		store(() -> STORE.put(wanted, shown), "Saved " + wanted);
+		entries.stream().filter(e -> e.saved && e.name.equals(wanted)).findFirst().ifPresent(e -> {
+			String done = message;
+			select(e);
+			message = done;
+			int top = entries.indexOf(e) * ROW;
+			scroll = Math.clamp(scroll, Math.max(0, top + ROW - (bottom() - TOP)), top);
+		});
+	}
+
+	private void delete() {
+		String gone = selected.name;
+		if (!confirming.equals("delete " + gone)) {
+			confirming = "delete " + gone;
+			message = "Press Delete again to delete it";
+			return;
+		}
+		store(() -> STORE.remove(gone), "Deleted " + gone);
+		String done = message;
+		select(entries.getFirst());
+		message = done;
+	}
+
+	private interface Change {
+		void run() throws IOException;
+	}
+
+	private void store(Change change, String done) {
+		try {
+			change.run();
+			message = done;
+		} catch (IOException e) {
+			PneumonoClient.LOGGER.error("Could not save HUD presets", e);
+			message = "Could not save the file";
+		}
+		fill();
+	}
+
+	@Override
+	protected boolean drawBackground(Draw draw) {
+		return Backdrop.draw(draw);
+	}
+
+	@Override
+	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
+		Backdrop.window(draw, left() - 6, 5, right() + 6, height - 3);
+	}
+
+	private void clampScroll() {
+		scroll = Math.clamp(scroll, 0.0, Math.max(0, entries.size() * ROW - (bottom() - TOP)));
+	}
+
+	@Override
+	protected void drawOver(Draw draw, int mouseX, int mouseY) {
+		Theme theme = Theme.current();
+		draw.plainText("HUD presets", left(), 14, theme.accent);
+		clampScroll();
+		draw.clip(left(), TOP, left() + LIST, bottom());
+		for (int i = 0; i < entries.size(); i++) {
+			Entry entry = entries.get(i);
+			int y = TOP + i * ROW - (int) scroll;
+			if (entry == selected) draw.fill(left(), y, left() + LIST, y + ROW - 1, theme.accent);
+			else if (entry == at(mouseX, mouseY)) draw.fill(left(), y, left() + LIST, y + ROW - 1, theme.hover);
+			draw.plainText(fit(entry.name), left() + 5, y + 3, entry == selected ? theme.onAccent : theme.text);
+		}
+		draw.unclip();
+		int track = bottom() - TOP;
+		int content = entries.size() * ROW;
+		if (content > track) {
+			int bar = Math.max(8, track * track / content);
+			int at = TOP + (int) (scroll / (content - track) * (track - bar));
+			draw.fill(left() + LIST + 1, at, left() + LIST + 3, at + bar, theme.accent);
+		}
+		drawPreview(draw, theme);
+		if (!inUse) draw.outline(use.getX() - 1, use.getY() - 1, use.getWidth() + 2, use.getHeight() + 2, theme.accent);
+		if (message.isEmpty()) return;
+		// Next to the title, so that it covers nothing. In a very narrow window it does not fit there.
+		int half = draw.textWidth(message) / 2 + 6;
+		if (2 * half <= right() - left() - draw.textWidth("HUD presets") - 8) Backdrop.banner(draw, message, right() - half, 14);
+		else Backdrop.banner(draw, message, width / 2, bottom() - 16);
+	}
+
+	private String fit(String text) {
+		int max = LIST - 10;
+		return font.width(text) <= max ? text : font.plainSubstrByWidth(text, max - font.width("...")) + "...";
+	}
+
+	/** The real HUD boxes, shrunk, in the places this preset would put them. */
+	private void drawPreview(Draw draw, Theme theme) {
+		int areaLeft = left() + LIST + 4;
+		float shrink = Math.min((right() - areaLeft) / (float) width, (bottom() - TOP) / (float) height);
+		int w = (int) (width * shrink);
+		int h = (int) (height * shrink);
+		int x = areaLeft + (right() - areaLeft - w) / 2;
+		int y = TOP + (bottom() - TOP - h) / 2;
+		draw.fill(x, y, x + w, y + h, theme.skyMiddle);
+		draw.fill(x, y + h * 3 / 5, x + w, y + h, theme.ridge);
+		draw.outline(x - 1, y - 1, w + 2, h + 2, theme.dim);
+		draw.clip(x, y, x + w, y + h);
+		draw.push(x, y, shrink);
+		// The hotbar, so it is clear what a box would cover.
+		int hotbar = Math.round(91 / Game.uiScale());
+		draw.fill(width / 2 - hotbar, height - Math.round(22 / Game.uiScale()), width / 2 + hotbar, height, 0x90000000);
+		for (HudItem item : Modules.HUD) {
+			HudPreset.Box box = selected.preset.box(item.id);
+			if (box == null || !box.on()) continue;
+			item.prepare(true);
+			float scale = box.scale() / 100f;
+			int boxWidth = (int) Math.ceil(item.width() * scale);
+			int boxHeight = (int) Math.ceil(item.height() * scale);
+			HudPosition p = box.position();
+			draw.push(p.x(width, boxWidth), p.y(height, boxHeight), scale);
+			if (box.background()) draw.fill(0, 0, item.width(), item.height(), HudRenderer.BACKGROUND);
+			item.draw(draw);
+			draw.pop();
+		}
+		draw.pop();
+		draw.unclip();
+	}
+
+	private Entry at(double x, double y) {
+		if (x < left() || x >= left() + LIST || y < TOP || y >= bottom()) return null;
+		int i = (int) (y - TOP + scroll) / ROW;
+		return i < entries.size() ? entries.get(i) : null;
+	}
+
+	@Override
+	protected boolean clicked(MouseButtonEvent event, boolean doubleClick) {
+		Entry entry = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? at(event.x(), event.y()) : null;
+		if (entry == null) return super.clicked(event, doubleClick);
+		// The game also calls two quick clicks on different rows a double click.
+		boolean again = entry.equals(selected);
+		select(entry);
+		if (doubleClick && again) use();
+		return true;
+	}
+
+	@Override
+	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
+		scroll -= scrollY * ROW;
+		clampScroll();
+		return true;
+	}
+}

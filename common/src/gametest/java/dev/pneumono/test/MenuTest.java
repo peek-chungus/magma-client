@@ -1,0 +1,370 @@
+package dev.pneumono.test;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Benchmark;
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.gui.HudEditorScreen;
+import dev.pneumono.client.gui.HudPresetScreen;
+import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.TuneScreen;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.Module;
+import dev.pneumono.core.Setting;
+import dev.pneumono.core.Theme;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Uses the Right Shift menu with the mouse and keyboard, the way a player does. */
+public final class MenuTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (WorldLoadTest.requested()) return;
+		int width = context.computeOnClient(mc -> mc.getWindow().getScreenWidth());
+		int height = context.computeOnClient(mc -> mc.getWindow().getScreenHeight());
+		int scale = context.computeOnClient(mc -> mc.options.guiScale().get());
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			Chunks.waitFor(world);
+			context.getInput().resizeWindow(2560, 1440);
+			scale(context, 0);
+			context.getInput().pressKey(PneumonoClient.MENU_KEY);
+			context.waitForScreen(MenuScreen.class);
+			tabs(context);
+			switching(context);
+			locked(context);
+			keyboard(context);
+			settings(context);
+			searching(context);
+			everything(context);
+			closing(context);
+			benchmark(context);
+			sizes(context);
+		} finally {
+			context.getInput().resizeWindow(width, height);
+			scale(context, scale);
+			for (Module m : Modules.ALL) {
+				m.enabled.reset();
+				m.settings().forEach(Setting::reset);
+			}
+		}
+	}
+
+	/** Every feature has a tile on exactly one tab. */
+	private static void tabs(ClientGameTestContext context) {
+		int found = 0;
+		for (String tab : List.of("HUD", "Game", "Boost")) {
+			context.clickScreenButton(tab);
+			context.getInput().setCursorPos(0, 0);
+			context.waitTick();
+			context.takeScreenshot("menu-tab-" + tab.toLowerCase());
+			Set<String> tiles = new HashSet<>();
+			context.getInput().setCursorPos(1280, 720);
+			// More rows than this do not exist, and scrolling past the end does nothing.
+			for (int row = 0; row < 5; row++) {
+				for (Module m : Modules.TILES) if (exists(context, m.name)) tiles.add(m.name);
+				context.getInput().scroll(-1);
+				context.waitTick();
+			}
+			context.takeScreenshot("menu-tab-" + tab.toLowerCase() + "-end");
+			found += tiles.size();
+		}
+		check(found == Modules.TILES.size(), found + " tiles for " + Modules.TILES.size() + " features");
+	}
+
+	private static void switching(ClientGameTestContext context) {
+		context.clickScreenButton("Game");
+		boolean before = Modules.LOW_FIRE.on();
+		click(context, "Low fire", InputConstants.MOUSE_BUTTON_LEFT);
+		check(Modules.LOW_FIRE.on() != before, "clicking a tile did not switch it");
+		context.takeScreenshot("menu-hover");
+		click(context, "Low fire", InputConstants.MOUSE_BUTTON_LEFT);
+		check(Modules.LOW_FIRE.on() == before, "clicking a tile again did not switch it back");
+		context.getInput().pressKey(InputConstants.KEY_SPACE);
+		context.waitTick();
+		check(Modules.LOW_FIRE.on() == before, "Space switched the tile that was clicked last");
+	}
+
+	/** A feature that the server does not allow keeps its name and what the player picked. */
+	private static void locked(ClientGameTestContext context) {
+		boolean before = Modules.FOG.enabled.get();
+		Modules.FOG.enabled.set(true);
+		Modules.FOG.lock("Hypixel");
+		click(context, "Fog editor", InputConstants.MOUSE_BUTTON_LEFT);
+		context.takeScreenshot("menu-locked");
+		check(Modules.FOG.enabled.get(), "a click on a locked feature changed it for other servers");
+		context.getInput().typeChars("fog");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitTick();
+		check(Modules.FOG.enabled.get(), "Enter on a locked feature changed it for other servers");
+		Modules.FOG.lock(null);
+		Modules.FOG.enabled.set(before);
+		context.clickScreenButton("HUD");
+	}
+
+	/** Tab goes from a tile to its dots, and typing searches from anywhere. */
+	private static void keyboard(ClientGameTestContext context) {
+		click(context, "CPS", InputConstants.MOUSE_BUTTON_MIDDLE);
+		context.takeScreenshot("menu-hover-column-2");
+		context.getInput().setCursorPos(0, 0);
+		for (String expected : new String[] {"FPS", "FPS settings"}) {
+			context.getInput().pressKey(InputConstants.KEY_TAB);
+			context.waitTick();
+			String chosen = context.computeOnClient(mc -> Game.screen().getFocused() instanceof Button b ? b.getMessage().getString() : "nothing");
+			check(chosen.equals(expected), "Tab went to " + chosen + " instead of " + expected);
+			context.takeScreenshot("menu-tab-key-" + expected.toLowerCase().replace(' ', '-'));
+		}
+		context.getInput().typeChars("zoom");
+		context.waitTick();
+		check(exists(context, "Zoom") && !exists(context, "CPS"), "typing did not search after Tab");
+		context.clickScreenButton("Game");
+	}
+
+	private static void settings(ClientGameTestContext context) {
+		boolean before = Modules.ZOOM.on();
+		click(context, "Zoom", InputConstants.MOUSE_BUTTON_RIGHT);
+		check(Modules.ZOOM.on() == before, "a right click switched the tile");
+		check(exists(context, "< Back"), "a right click did not open the settings");
+		context.takeScreenshot("menu-settings");
+		settle(context);
+		Modules.ZOOM.factor.set(10.0);
+		context.clickScreenButton("Reset");
+		check(Modules.ZOOM.factor.get().equals(Modules.ZOOM.factor.defaultValue), "reset did nothing");
+		context.clickScreenButton("< Back");
+		settle(context);
+		click(context, "Block outline settings", InputConstants.MOUSE_BUTTON_LEFT);
+		check(exists(context, "< Back"), "the dots did not open the settings");
+		context.takeScreenshot("menu-settings-colors");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTick();
+		check(exists(context, "Zoom"), "Escape in the settings should go back to the tiles");
+		settle(context);
+		Modules.LOOK.theme.set(Theme.PUMICE);
+		doubleClick(context, "Theme");
+		context.waitTick();
+		check(Modules.LOOK.theme.get() == Theme.PUMICE, "a double click on Theme changed the theme");
+		Modules.LOOK.theme.reset();
+		context.takeScreenshot("menu-settings-theme");
+		settle(context);
+		doubleClick(context, "< Back");
+		context.waitTick();
+		check(exists(context, "Zoom"), "a double click on Back changed the tab");
+		settle(context);
+	}
+
+	/** Both clicks in one go, because drawing 1440p without a graphics card takes too long between real ones. */
+	private static void doubleClick(ClientGameTestContext context, String label) {
+		context.runOnClient(mc -> {
+			Button b = button(label);
+			double x = (b.getX() + b.getWidth() / 2.0) * Game.uiScale();
+			double y = (b.getY() + b.getHeight() / 2.0) * Game.uiScale();
+			for (int i = 0; i < 2; i++) {
+				Game.screen().mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), i == 1);
+			}
+		});
+	}
+
+	/** Longer than the menu ignores clicks for after its page changed. */
+	static void settle(ClientGameTestContext context) {
+		try {
+			Thread.sleep(450);
+		} catch (InterruptedException e) {
+			throw new IllegalStateException(e);
+		}
+		context.waitTick();
+	}
+
+	private static void searching(ClientGameTestContext context) {
+		boolean before = Modules.PARTICLES.on();
+		context.getInput().typeChars("particle");
+		context.waitTick();
+		check(!exists(context, "Fullbright"), "typing did not search");
+		context.takeScreenshot("menu-search");
+		context.getInput().pressKey(InputConstants.KEY_RETURN);
+		context.waitTick();
+		check(Modules.PARTICLES.on() != before, "Enter did not switch the first result");
+		context.getInput().holdKeyFor(InputConstants.KEY_RETURN, 20);
+		context.waitTick();
+		check(Modules.PARTICLES.on() == before, "holding Enter must switch once");
+		finds(context, "idle", "Background FPS limit");
+		finds(context, "night", "Fullbright");
+		finds(context, "wasd", "Keystrokes");
+		finds(context, "more fps", "Particle reducer");
+		finds(context, "scoreboard", "Sidebar and chat");
+		finds(context, "auto sprint", "Sprint toggle");
+		finds(context, "saturation", "Food");
+		finds(context, "auto tune", "Auto-tune");
+		finds(context, "low end", "Auto-tune");
+		finds(context, "potion effects", "Potion timers");
+		finds(context, "fps counter", "FPS");
+		finds(context, "edit hud", "Move things");
+		finds(context, "items", "Item counter");
+		finds(context, "friend", "Presets");
+		finds(context, "reset", "Reset all");
+		context.takeScreenshot("menu-search-reset");
+		context.clickScreenButton("HUD");
+		check(exists(context, "Clock"), "a tab did not end the search");
+	}
+
+	private static void finds(ClientGameTestContext context, String query, String label) {
+		context.clickScreenButton("HUD");
+		context.getInput().typeChars(query);
+		context.waitTick();
+		check(exists(context, label), "searching " + query + " did not find " + label);
+	}
+
+	private static void everything(ClientGameTestContext context) {
+		context.clickScreenButton("Game");
+		Modules.ZOOM.factor.set(10.0);
+		Modules.HUD.getFirst().scale.set(2.0);
+		List<Boolean> before = Modules.ALL.stream().map(Module::on).toList();
+		context.clickScreenButton("All off");
+		check(Modules.TILES.stream().allMatch(m -> m.enabled.get() == (m == Modules.SERVER_LOCK)), "All off must leave only Server lock on");
+		context.takeScreenshot("menu-all-off");
+		context.clickScreenButton("Undo");
+		check(Modules.ALL.stream().map(Module::on).toList().equals(before), "Undo did not bring the switches back");
+		check(!exists(context, "Undo"), "nothing is left to undo");
+		context.clickScreenButton("All off");
+		context.setScreen(() -> null);
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("Game");
+		context.clickScreenButton("Undo");
+		check(Modules.ALL.stream().map(Module::on).toList().equals(before), "Undo was gone after the menu closed");
+		context.clickScreenButton("Reset all");
+		check(Modules.ZOOM.factor.get().equals(Modules.ZOOM.factor.defaultValue) && Modules.HUD.getFirst().scale.get() == 1, "Reset all left a setting");
+		context.clickScreenButton("Undo");
+		check(Modules.ZOOM.factor.get() == 10 && Modules.HUD.getFirst().scale.get() == 2, "Undo did not bring the settings back");
+		Modules.ZOOM.factor.reset();
+		Modules.HUD.getFirst().scale.reset();
+	}
+
+	private static void closing(ClientGameTestContext context) {
+		opens(context, "HUD", "Move things", HudEditorScreen.class);
+		opens(context, "HUD", "Presets", HudPresetScreen.class);
+		opens(context, "Boost", "Auto-tune", TuneScreen.class);
+		context.setScreen(() -> null);
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitForScreen(MenuScreen.class);
+		context.getInput().typeChars("zoom");
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitTick();
+		check(context.computeOnClient(mc -> Game.screen() == null), "the menu key did not close the menu");
+		// A letter types instead, also as the first one of a word. The press that opens the menu does not.
+		bindMenu(context, InputConstants.getKey("key.keyboard.m"));
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitForScreen(MenuScreen.class);
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.getInput().typeChars("motion");
+		context.waitTick();
+		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "typing the letter of the menu key closed the menu");
+		check(exists(context, "Motion blur") && !exists(context, "Clock"), "a word that starts with the menu key was not searched");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTick();
+		check(context.computeOnClient(mc -> Game.screen() == null), "Escape did not close the menu");
+		// It can be a mouse button too.
+		bindMenu(context, InputConstants.getKey("key.mouse.4"));
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitForScreen(MenuScreen.class);
+		context.getInput().pressKey(PneumonoClient.MENU_KEY);
+		context.waitTick();
+		check(context.computeOnClient(mc -> Game.screen() == null), "a mouse button as the menu key did not close the menu");
+		bindMenu(context, PneumonoClient.MENU_KEY.getDefaultKey());
+	}
+
+	/** It says how long it still takes, all the time that it runs. */
+	private static void benchmark(ClientGameTestContext context) {
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("Boost");
+		context.clickScreenButton("Benchmark");
+		context.waitTicks(10);
+		check(context.computeOnClient(mc -> Benchmark.running()), "the benchmark did not start");
+		context.takeScreenshot("menu-benchmark-running");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> !Benchmark.running()), "Escape did not stop the benchmark");
+		context.setScreen(() -> null);
+	}
+
+	private static void bindMenu(ClientGameTestContext context, InputConstants.Key key) {
+		context.runOnClient(mc -> {
+			PneumonoClient.MENU_KEY.setKey(key);
+			KeyMapping.resetMapping();
+		});
+	}
+
+	private static void opens(ClientGameTestContext context, String tab, String button, Class<? extends Screen> screen) {
+		context.clickScreenButton(tab);
+		context.clickScreenButton(button);
+		context.waitForScreen(screen);
+		context.setScreen(() -> new MenuScreen(null));
+	}
+
+	private static void sizes(ClientGameTestContext context) {
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("Game");
+		scale(context, 4);
+		for (Theme theme : Theme.values()) {
+			Modules.LOOK.theme.set(theme);
+			context.waitTick();
+			context.takeScreenshot("menu-theme-" + theme.name().toLowerCase());
+		}
+		Modules.LOOK.theme.reset();
+		scale(context, 0);
+		for (int[] size : new int[][] {{640, 480}, {854, 480}, {1920, 1080}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.waitTicks(3);
+			context.takeScreenshot("menu-" + size[0] + "x" + size[1]);
+			context.runOnClient(mc -> {
+				Screen screen = Game.screen();
+				for (var child : screen.children()) {
+					if (!(child instanceof AbstractWidget w)) continue;
+					check(w.getX() >= 0 && w.getY() >= 0 && w.getRight() <= screen.width && w.getBottom() <= screen.height,
+							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
+				}
+			});
+		}
+		context.setScreen(() -> null);
+	}
+
+	private static void scale(ClientGameTestContext context, int scale) {
+		context.runOnClient(mc -> mc.options.guiScale().set(scale));
+		context.waitTicks(3);
+	}
+
+	private static Button button(String label) {
+		return Game.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+				.filter(b -> b.getMessage().getString().equals(label)).findFirst().orElse(null);
+	}
+
+	private static boolean exists(ClientGameTestContext context, String label) {
+		return context.computeOnClient(mc -> button(label) != null);
+	}
+
+	/** Moves the real mouse there, so that this also checks what is under it. */
+	static void click(ClientGameTestContext context, String label, int mouseButton) {
+		double[] at = context.computeOnClient(mc -> {
+			Button b = button(label);
+			if (b == null) throw new AssertionError("no button " + label);
+			double scale = (double) mc.getWindow().getGuiScale() * Game.uiScale();
+			return new double[] {(b.getX() + b.getWidth() / 2.0) * scale, (b.getY() + b.getHeight() / 2.0) * scale};
+		});
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTick();
+		context.getInput().pressMouse(mouseButton);
+		context.waitTick();
+	}
+
+	private static void check(boolean ok, String problem) {
+		if (!ok) throw new AssertionError(problem);
+	}
+}

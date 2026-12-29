@@ -1,0 +1,86 @@
+name: packet test
+# Checks that servers get the same packets from our client as from normal Minecraft. packet-test/README.md explains it.
+# Pull requests from strangers run here too, so this workflow must never use a secret.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'common/src/main/**'
+      - 'core/src/main/**'
+      - 'mc*/src/main/**'
+      - '**/build.gradle'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'settings.gradle'
+      - 'pack/**'
+      - 'packet-test/**'
+      - '.github/game-test-mods.txt'
+      - '.github/workflows/packet-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: packet-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  packets:
+    name: packets ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {version: 26.4.1, project: mc26, setup: 26.4.1-sodium}
+          - {version: 1.21.11, project: mc1.21.11, setup: 1.21.11-vulkanmod}
+    env:
+      VERSION: ${{ matrix.version }}
+      PROJECT: ${{ matrix.project }}
+      SETUP: ${{ matrix.setup }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+          cache: gradle
+      - name: Install a screen, a graphics card made of software, and a keyboard and mouse
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xdotool x11-utils imagemagick mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1
+      - name: Build the client
+        run: ./gradlew ":$PROJECT:assemble"
+      - name: Download the other mods of the pack, the game and its server
+        run: |
+          mkdir -p "$RUNNER_TEMP/mods"
+          cd "$RUNNER_TEMP/mods"
+          grep "^$SETUP " "$GITHUB_WORKSPACE/.github/game-test-mods.txt" | while read -r _ sha url; do
+            curl -fsSL --retry 5 -O "$url"
+            echo "$sha  ${url##*/}" | sha512sum -c -
+          done
+          cd "$GITHUB_WORKSPACE"
+          python3 packet-test/setup.py "$VERSION" "$RUNNER_TEMP/lab" --mod "$PROJECT"/build/libs/pneumono-*+mc*[0-9].jar "$RUNNER_TEMP"/mods/*.jar
+      - name: Play and compare
+        run: |
+          XDG_RUNTIME_DIR="$(mktemp -d)"
+          export XDG_RUNTIME_DIR
+          lab="$RUNNER_TEMP/lab"
+          play() {
+            python3 packet-test/run.py --mc "$lab/mc-$VERSION" --packets "$lab/packets-$VERSION.json" --size 320x180 --more --pack --duel --out "$lab/$1.jsonl" "${@:2}"
+          }
+          # Fabric alone is one of the normal clients, because every Fabric player joins a server that way
+          play normal-1 & first=$!
+          play ours-1 --slot 1 --launch "$lab/launch-ours-$VERSION.json"
+          wait "$first"
+          play normal-2 & first=$!
+          play fabric --slot 1 --launch "$lab/launch-fabric-$VERSION.json"
+          wait "$first"
+          compare() { python3 packet-test/compare.py "$lab/$1.jsonl" "$lab"/normal-[12].jsonl "$lab/fabric.jsonl"; }
+          # This machine stumbles now and then. A real difference shows up every time, so it gets a second try.
+          if ! compare ours-1; then
+            play ours-2 --launch "$lab/launch-ours-$VERSION.json"
+            compare ours-2
+          fi

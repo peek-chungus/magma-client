@@ -1,0 +1,94 @@
+package dev.pneumono.test;
+
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.WorldLoadTimer;
+import dev.pneumono.client.gui.HudEditorScreen;
+import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.Module;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.Screen;
+
+/** Drives the real game: a singleplayer world, then a separate multiplayer server. */
+public final class ClientTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (WorldLoadTest.requested()) return;
+		for (Module m : Modules.ALL) m.enabled.set(true);
+		Modules.PARTICLES.enabled.set(false);
+
+		try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
+				.adjustSettings(s -> {
+					s.setSeed("8675309");
+					cancelledWorld();
+				}).create()) {
+			Chunks.waitFor(world);
+			check(backgroundFps(context) == 5, "the background FPS limit does not work");
+			check(WorldLoadTimer.lastSeconds() > 0, "the world load was not timed");
+			world.getServer().runCommand("give @a diamond_chestplate");
+			world.getServer().runCommand("effect give @a speed 120 1");
+			context.waitTicks(20);
+			context.takeScreenshot("1-hud");
+
+			float normal = fov(context);
+			context.getInput().holdKey(PneumonoClient.ZOOM_KEY);
+			context.waitTicks(20);
+			float zoomed = fov(context);
+			check(Math.abs(normal / 4 - zoomed) < 0.5, "zoom: " + normal + " -> " + zoomed);
+			context.takeScreenshot("2-zoom");
+			context.getInput().releaseKey(PneumonoClient.ZOOM_KEY);
+			context.waitTicks(20);
+			check(Math.abs(fov(context) - normal) < 0.5, "zoom did not go back");
+
+			context.getInput().pressKey(PneumonoClient.MENU_KEY);
+			context.waitForScreen(MenuScreen.class);
+			context.takeScreenshot("3-menu");
+			context.setScreen(() -> new HudEditorScreen(null));
+			context.takeScreenshot("4-hud-editor");
+			context.setScreen(() -> null);
+		}
+		check(context.computeOnClient(mc -> Game.cameraEntity() == null), "the camera holds on to the old world");
+
+		try (TestDedicatedServerContext server = context.worldBuilder().createServer(); var connection = server.connect()) {
+			Chunks.waitFor(connection);
+			check(backgroundFps(context) == 30, "background FPS below 30 on a server");
+			check(server.computeOnServer(s -> s.getPlayerList().getPlayers().size()) == 1, "not connected to the server");
+			context.waitTicks(20);
+			context.takeScreenshot("5-multiplayer");
+		}
+	}
+
+	/** Saying no to a warning after pressing Create brings the Create World screen back. */
+	private static void cancelledWorld() {
+		Screen create = Game.screen();
+		WorldLoadTimer.clickedCreate();
+		Game.setScreen(new MenuScreen(null));
+		Game.setScreen(create);
+		check(!WorldLoadTimer.running(), "the world load is still timed after going back");
+	}
+
+	/** The game's FPS limit without window focus, with our setting at its lowest. */
+	private static int backgroundFps(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			boolean active = mc.isWindowActive();
+			Focus.set(mc, false);
+			Modules.BACKGROUND_FPS.limit.set(5.0);
+			int fps = mc.getFramerateLimitTracker().getFramerateLimit();
+			Modules.BACKGROUND_FPS.limit.reset();
+			Focus.set(mc, active);
+			return fps;
+		});
+	}
+
+	private static float fov(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Game.fov());
+	}
+
+	private static void check(boolean ok, String problem) {
+		if (!ok) throw new AssertionError(problem);
+	}
+}

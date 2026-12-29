@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "pneumono",
+	"version": "${version}",
+	"name": "Pneumonoultramicroscopicsilicovolcanoconiosis Client",
+	"description": "A fast Minecraft client with a HUD editor, zoom and world-load timing.",
+	"authors": ["peek-chungus"],
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {"client": ["dev.pneumono.client.PneumonoClient"]},
+	"mixins": ["pneumono.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	},
+	"custom": {
+		"badoptimizations:cache_hooks": {"lightmap": "dev.pneumono.client.visual.FullbrightChanged"}
+	}
+}

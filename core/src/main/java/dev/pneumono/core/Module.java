@@ -1,0 +1,58 @@
+package dev.pneumono.core;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** A feature the player can switch on or off, with its settings. */
+public class Module {
+	public enum Category { PERFORMANCE, HUD, VISUAL, GAMEPLAY }
+
+	public final String id;
+	public final String name;
+	public final String description;
+	public final Category category;
+	public final Setting.Bool enabled;
+	private final List<Setting<?>> settings = new ArrayList<>();
+	/** The server that does not allow this feature, or null. The player's own choice in {@link #enabled} stays as it is. */
+	private volatile String lockedBy;
+
+	public Module(String id, String name, String description, Category category, boolean enabledByDefault) {
+		this.id = id;
+		this.name = name;
+		this.description = description;
+		this.category = category;
+		this.enabled = new Setting.Bool("enabled", "Enabled", enabledByDefault);
+	}
+
+	protected final <S extends Setting<?>> S add(S setting) {
+		for (Setting<?> s : settings) {
+			if (s.id.equals(setting.id)) throw new IllegalArgumentException("duplicate setting " + id + "." + setting.id);
+		}
+		settings.add(setting);
+		return setting;
+	}
+
+	/** Whether the feature should do anything right now. */
+	public final boolean on() {
+		return enabled.get() && lockedBy == null;
+	}
+
+	/** The name of the server that keeps this feature off, or null. */
+	public final String lockedBy() {
+		return lockedBy;
+	}
+
+	public final void lock(String server) {
+		lockedBy = server;
+	}
+
+	/** False for a part of another feature, which does not need its own tile in the menu. */
+	public boolean hasTile() {
+		return true;
+	}
+
+	public final List<Setting<?>> settings() {
+		return Collections.unmodifiableList(settings);
+	}
+}

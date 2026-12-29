@@ -1,0 +1,9 @@
+apply plugin: 'net.fabricmc.fabric-loom'
+
+dependencies {
+	minecraft 'com.mojang:minecraft:26.4.1'
+	implementation "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+ext.java_release = 25
+apply from: '../common.gradle'

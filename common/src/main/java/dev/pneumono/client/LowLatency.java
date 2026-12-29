@@ -1,0 +1,23 @@
+package dev.pneumono.client;
+
+import dev.pneumono.client.platform.FrameQueue;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.Module;
+import net.minecraft.client.Minecraft;
+
+/**
+ * Turns the camera with the newest mouse movement. Minecraft reads the mouse, then may wait for the graphics card or run a
+ * tick, and only then draws. This reads it once more after that wait. Clicks and keys still take effect on the next tick.
+ */
+public final class LowLatency extends Module {
+	LowLatency() {
+		super("low_latency", "Less input delay", "Reads the mouse right before drawing and keeps fewer finished frames waiting", Category.PERFORMANCE, true);
+		if (FrameQueue.AVAILABLE) add(FrameQueue.SETTING);
+	}
+
+	/** Only while playing: a menu may close or open another one when it gets input, and that is not safe halfway a frame. */
+	public boolean shouldReadMouse() {
+		Minecraft minecraft = Minecraft.getInstance();
+		return on() && minecraft.level != null && minecraft.player != null && Game.screen() == null && minecraft.mouseHandler.isMouseGrabbed();
+	}
+}

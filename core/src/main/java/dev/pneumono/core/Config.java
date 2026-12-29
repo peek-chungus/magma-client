@@ -1,0 +1,117 @@
+package dev.pneumono.core;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Saves what the player changed as JSON. Values at their default are left out, so a better default reaches everyone who did
+ * not pick their own. A bad value is skipped on its own, and an unreadable file is kept as a backup.
+ */
+public final class Config {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final String VERSION = "version";
+	private static final int CURRENT = 2;
+	private final Path file;
+	/** What the file held when it was read, so that entries only another version of the client knows are written back. */
+	private JsonObject read = new JsonObject();
+
+	public Config(Path file) {
+		this.file = file;
+	}
+
+	/** Returns the problems found, for the log. Never throws. */
+	public List<String> load(List<? extends Module> modules) {
+		List<String> problems = new ArrayList<>();
+		if (!Files.exists(file)) return problems;
+		JsonObject root;
+		try {
+			root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		} catch (IOException | RuntimeException e) {
+			problems.add("config unreadable, using defaults: " + e);
+			try {
+				Files.copy(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException copyFailed) {
+				problems.add("could not back up config: " + copyFailed);
+			}
+			return problems;
+		}
+		if (!root.has(VERSION)) dropOldDefaults(root);
+		read = root;
+		for (Module m : modules) {
+			if (!(root.get(m.id) instanceof JsonObject saved)) continue;
+			read(problems, m, m.enabled, saved.get("enabled"));
+			for (Setting<?> s : m.settings()) read(problems, m, s, saved.get(s.id));
+			if (m instanceof HudModule hud && saved.get("position") instanceof JsonObject p) {
+				try {
+					hud.position.load(HudPosition.Anchor.valueOf(p.get("h").getAsString()), HudPosition.Anchor.valueOf(p.get("v").getAsString()),
+							p.get("dx").getAsInt(), p.get("dy").getAsInt());
+				} catch (RuntimeException e) {
+					problems.add(m.id + ".position: " + e);
+				}
+			}
+		}
+		return problems;
+	}
+
+	private static void dropOldDefaults(JsonObject root) {
+		for (String module : root.keySet()) {
+			if (!(root.get(module) instanceof JsonObject saved)) continue;
+			for (String key : List.copyOf(saved.keySet())) if (OldDefaults.matches(module, key, saved.get(key))) saved.remove(key);
+		}
+	}
+
+	private static void read(List<String> problems, Module m, Setting<?> s, JsonElement json) {
+		if (json == null) return;
+		try {
+			s.load(json);
+		} catch (RuntimeException e) {
+			problems.add(m.id + "." + s.id + ": " + e);
+		}
+	}
+
+	private static void put(JsonObject out, String key, Setting<?> setting) {
+		if (setting.isDefault()) out.remove(key);
+		else out.add(key, setting.save());
+	}
+
+	/** Writes to a temporary file and then swaps it in, so a crash cannot leave half a config. */
+	public void save(List<? extends Module> modules) throws IOException {
+		JsonObject root = read.deepCopy();
+		root.addProperty(VERSION, CURRENT);
+		for (Module m : modules) {
+			JsonObject out = root.remove(m.id) instanceof JsonObject known ? known : new JsonObject();
+			put(out, "enabled", m.enabled);
+			for (Setting<?> s : m.settings()) put(out, s.id, s);
+			if (m instanceof HudModule) out.remove("position");
+			if (m instanceof HudModule hud && !hud.position.isDefault()) {
+				JsonObject p = new JsonObject();
+				p.addProperty("h", hud.position.h().name());
+				p.addProperty("v", hud.position.v().name());
+				p.addProperty("dx", hud.position.dx());
+				p.addProperty("dy", hud.position.dy());
+				out.add("position", p);
+			}
+			if (!out.isEmpty()) root.add(m.id, out);
+		}
+		Files.createDirectories(file.toAbsolutePath().getParent());
+		Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+		Files.write(tmp, GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
+		try {
+			Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+		} catch (AtomicMoveNotSupportedException e) {
+			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+		}
+	}
+}

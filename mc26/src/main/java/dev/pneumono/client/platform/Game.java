@@ -1,0 +1,138 @@
+package dev.pneumono.client.platform;
+
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import com.mojang.blaze3d.platform.Window;
+import dev.pneumono.core.UiScale;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.Entity;
+
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+/** Game calls that are named differently between Minecraft versions. */
+public final class Game {
+	private Game() {}
+
+	public static Screen screen() {
+		return Minecraft.getInstance().gui.screen();
+	}
+
+	public static void setScreen(Screen screen) {
+		Minecraft.getInstance().gui.setScreen(screen);
+	}
+
+	public static ChatComponent chat() {
+		return Minecraft.getInstance().gui.hud.getChat();
+	}
+
+	/** Whether the loading screen with the logo is still up. */
+	public static boolean loading() {
+		return Minecraft.getInstance().gui.overlay() != null;
+	}
+
+	/** Shows a line in chat to this player only. Nothing is sent. */
+	public static void showMessage(String text) {
+		chat().addClientSystemMessage(Component.literal(text));
+	}
+
+	/** Shows a line above the hotbar for a moment. An empty one takes it away. */
+	public static void showStatus(String text) {
+		Minecraft.getInstance().gui.hud.setOverlayMessage(Component.literal(text), false);
+	}
+
+	/** Lets the player type for a text box that is not chosen right now. This version only sends letters when asked to. */
+	public static void typing(EditBox box, boolean on) {
+		Minecraft.getInstance().onTextInputFocusChange(box, on);
+	}
+
+	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. */
+	public static boolean debugScreen() {
+		return Minecraft.getInstance().gui.hud.getDebugOverlay().showDebugScreen();
+	}
+
+	/** The size of the client's menus and HUD next to the game's own GUI. */
+	public static float uiScale() {
+		Window window = Minecraft.getInstance().getWindow();
+		return UiScale.of(window.getGuiScale(), window.getWidth(), window.getHeight());
+	}
+
+	/** Adds a widget to a screen that isn't the client's. */
+	public static void addWidget(Screen screen, AbstractWidget widget) {
+		Screens.getWidgets(screen).add(widget);
+	}
+
+	/** Items get their components from the first world or server. Making a stack before that crashes the game. */
+	public static boolean itemsReady() {
+		return Items.DIAMOND_CHESTPLATE.builtInRegistryHolder().areComponentsBound();
+	}
+
+	public static boolean visible(AbstractWidget widget) {
+		return widget.isVisible();
+	}
+
+	/** What the camera is attached to, or null outside a world. */
+	public static Entity cameraEntity() {
+		return Minecraft.getInstance().gameRenderer.mainCamera().entity();
+	}
+
+	public static float fov() {
+		return Minecraft.getInstance().gameRenderer.mainCamera().getFov();
+	}
+
+	/** The key or mouse button the player put this on. */
+	public static InputConstants.Key boundKey(KeyMapping mapping) {
+		return KeyMappingHelper.getBoundKeyOf(mapping);
+	}
+
+	/** Whether a boss is thickening the fog. */
+	public static boolean bossFog() {
+		return Minecraft.getInstance().gui.hud.getBossOverlay().shouldCreateWorldFog();
+	}
+
+	public static void registerKey(KeyMapping key) {
+		KeyMappingHelper.registerKeyMapping(key);
+	}
+
+	public static void registerHud(Identifier id, Consumer<Draw> hud) {
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id, graphics -> hud.accept(new Draw(graphics)));
+	}
+
+	/** The wrapper decides how, and whether, the game's sidebar is drawn. */
+	public static void wrapSidebar(BiConsumer<Draw, Runnable> wrapper) {
+		wrap(VanillaHudElements.SCOREBOARD, wrapper);
+	}
+
+	/** Like {@link #wrapSidebar}, for the chat while the chat box is closed. */
+	public static void wrapChat(BiConsumer<Draw, Runnable> wrapper) {
+		wrap(VanillaHudElements.CHAT, wrapper);
+	}
+
+	private static void wrap(Identifier element, BiConsumer<Draw, Runnable> wrapper) {
+		HudElementRegistry.replaceElement(element, original -> new HudElement() {
+			@Override
+			public void update(DeltaTracker delta) {
+				original.update(delta);
+			}
+
+			@Override
+			public void extractRenderState(GuiGraphicsExtractor graphics) {
+				wrapper.accept(new Draw(graphics), () -> original.extractRenderState(graphics));
+			}
+		});
+	}
+}

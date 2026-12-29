@@ -1,0 +1,93 @@
+package dev.pneumono.client.platform;
+
+import dev.pneumono.core.UiScale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/** The 2D drawing the client needs, in one shape for every Minecraft version. */
+public final class Draw {
+	private final GuiGraphics graphics;
+	private final Font font = Minecraft.getInstance().font;
+
+	private final float scale;
+
+	public Draw(GuiGraphics graphics) {
+		this(graphics, 1);
+	}
+
+	private Draw(GuiGraphics graphics, float scale) {
+		this.graphics = graphics;
+		this.scale = scale;
+	}
+
+	/** Everything drawn through the result is resized, and its screen size grows to match. Call {@link #pop} when done. */
+	public Draw scaled(float scale) {
+		push(0, 0, scale);
+		return new Draw(graphics, scale);
+	}
+
+	public int screenWidth() {
+		return UiScale.units(graphics.guiWidth(), scale);
+	}
+
+	public int screenHeight() {
+		return UiScale.units(graphics.guiHeight(), scale);
+	}
+
+	public int textWidth(String text) {
+		return font.width(text);
+	}
+
+	public void text(String text, int x, int y, int color) {
+		graphics.drawString(font, text, x, y, color);
+	}
+
+	public void plainText(String text, int x, int y, int color) {
+		graphics.drawString(font, text, x, y, color, false);
+	}
+
+	public int textWidth(Component text) {
+		return font.width(text);
+	}
+
+	public void plainText(Component text, int x, int y, int color) {
+		graphics.drawString(font, text, x, y, color, false);
+	}
+
+	public void centeredText(String text, int x, int y, int color) {
+		graphics.drawCenteredString(font, text, x, y, color);
+	}
+
+	public void fill(int x1, int y1, int x2, int y2, int color) {
+		graphics.fill(x1, y1, x2, y2, color);
+	}
+
+	public void outline(int x, int y, int width, int height, int color) {
+		graphics.renderOutline(x, y, width, height, color);
+	}
+
+	public void item(ItemStack stack, int x, int y) {
+		graphics.renderItem(stack, x, y);
+	}
+
+	public void clip(int x1, int y1, int x2, int y2) {
+		graphics.enableScissor(x1, y1, x2, y2);
+	}
+
+	public void unclip() {
+		graphics.disableScissor();
+	}
+
+	public void push(int x, int y, float scale) {
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y);
+		graphics.pose().scale(scale, scale);
+	}
+
+	public void pop() {
+		graphics.pose().popMatrix();
+	}
+}

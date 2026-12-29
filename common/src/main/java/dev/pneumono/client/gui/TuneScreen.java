@@ -1,0 +1,175 @@
+package dev.pneumono.client.gui;
+
+import dev.pneumono.client.platform.ClientScreen;
+import dev.pneumono.client.platform.Draw;
+import dev.pneumono.client.tune.AutoTune;
+import dev.pneumono.core.Theme;
+import dev.pneumono.core.tune.Hardware;
+import dev.pneumono.core.tune.Tuner;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Says in a few words what suits this PC, with the full list behind a button. Undo has its own corner, so that a double
+ * click on another button cannot press it.
+ */
+public final class TuneScreen extends ClientScreen {
+	private static final int ROW = 12;
+	/** Height of the window without the list. */
+	private static final int SMALL = 108;
+
+	private final Tuner.Pick pick;
+	private final String gpu;
+	private final String rest;
+	private final String reasons;
+	private final String suggested;
+	private boolean details;
+	private String heading = "";
+	private String gpuLine = "";
+	private String restLine = "";
+	private String reasonsLine = "";
+	private List<AutoTune.Line> lines = List.of();
+	private double scroll;
+
+	public TuneScreen(Screen parent) {
+		super(Component.literal("Auto-tune"), parent);
+		Hardware pc = AutoTune.readHardware();
+		pick = Tuner.pick(pc);
+		gpu = pc.gpu();
+		rest = pc.graphicsApi() + ", " + pc.threads() + " threads, " + (pc.ramMb() == 0 ? "" : gb(pc.ramMb()) + " GB memory, ") + gb(pc.gameMemoryMb()) + " GB for Minecraft";
+		suggested = "Suits this PC: " + pick.level().label + " settings";
+		reasons = String.join(", and ", pick.reasons()) + ".";
+	}
+
+	private static String gb(int mb) {
+		return String.format(Locale.ROOT, "%.0f", Math.max(1, mb / 1024.0));
+	}
+
+	private int left() {
+		return Math.max(8, width / 2 - 170);
+	}
+
+	private int right() {
+		return Math.min(width - 8, width / 2 + 170);
+	}
+
+	private int top() {
+		return details ? 5 : Math.max(5, (height - SMALL) / 2);
+	}
+
+	/** Where the text under the card's name starts. The other hardware sits above it while the list is open. */
+	private int textTop() {
+		return top() + (details ? 46 : 36);
+	}
+
+	private int listTop() {
+		return textTop() + 40;
+	}
+
+	private int buttonTop() {
+		return details ? height - 28 : top() + SMALL - 25;
+	}
+
+	private int bottom() {
+		return buttonTop() - 6;
+	}
+
+	@Override
+	protected void build() {
+		boolean tuned = AutoTune.tuned();
+		boolean lowEnd = AutoTune.lowEnd();
+		boolean changed = tuned || lowEnd;
+		lines = changed ? AutoTune.changed() : AutoTune.planned(pick.level());
+		String count = lines.size() + (lines.size() == 1 ? " setting" : " settings");
+		if (lowEnd) heading = "Low-end mode turned down " + count + ".";
+		else if (tuned) heading = "Auto-tune turned down " + count + ".";
+		else if (lines.isEmpty()) heading = "Your settings already suit it.";
+		else heading = "It would turn down " + count + ".";
+		clampScroll();
+		gpuLine = fit(gpu);
+		restLine = fit(rest);
+		reasonsLine = fit(reasons);
+
+		int y = buttonTop();
+		button("Low-end mode: " + (lowEnd ? "On" : "Off"), left(), y, 108, 20, () -> AutoTune.setLowEnd(!lowEnd));
+		if (!changed && !lines.isEmpty()) button("Use these settings", left() + 112, y, 108, 20, () -> AutoTune.tune(pick.level()));
+		addRenderableWidget(Button.builder(Component.literal(changed || lines.isEmpty() ? "Done" : "Not now"), b -> onClose()).bounds(right() - 80, y, 80, 20).build());
+		button(details ? "Hide details" : "Details", right() - 72, top() + 4, 72, 16, () -> details = !details);
+		if (changed) button("Undo everything", right() - 96, textTop() + 20, 96, 16, AutoTune::undoAll);
+	}
+
+	private void button(String label, int x, int y, int width, int height, Runnable action) {
+		addRenderableWidget(Button.builder(Component.literal(label), b -> {
+			action.run();
+			scroll = 0;
+			rebuildWidgets();
+		}).bounds(x, y, width, height).build());
+	}
+
+	/** The HUD would show around the window and through its text. */
+	@Override
+	public boolean hidesHud() {
+		return true;
+	}
+
+	@Override
+	protected boolean drawBackground(Draw draw) {
+		return Backdrop.draw(draw);
+	}
+
+	@Override
+	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
+		Backdrop.window(draw, left() - 6, top(), right() + 6, buttonTop() + 25);
+	}
+
+	@Override
+	protected void drawOver(Draw draw, int mouseX, int mouseY) {
+		Theme theme = Theme.current();
+		draw.plainText("Auto-tune", left(), top() + 8, theme.accent);
+		draw.plainText(gpuLine, left(), top() + 22, theme.text);
+		if (details) draw.plainText(restLine, left(), top() + 33, theme.dim);
+		draw.plainText(suggested, left(), textTop(), theme.accent);
+		draw.plainText(reasonsLine, left(), textTop() + 11, theme.dim);
+		draw.plainText(heading, left(), textTop() + 24, theme.text);
+		if (!details) return;
+		draw.clip(left(), listTop(), right(), bottom());
+		int y = listTop() - (int) scroll;
+		for (AutoTune.Line line : lines) {
+			draw.fill(left(), y, right(), y + ROW - 1, Theme.mix(theme.panel, theme.hover, 0.45));
+			draw.plainText(line.name(), left() + 4, y + 2, theme.text);
+			draw.plainText(line.after(), right() - 4 - draw.textWidth(line.after()), y + 2, theme.text);
+			draw.plainText(line.before(), left() + 170, y + 2, theme.dim);
+			y += ROW;
+		}
+		draw.unclip();
+		if (maxScroll() == 0) return;
+		int track = bottom() - listTop();
+		int bar = track * track / (lines.size() * ROW);
+		int at = listTop() + (int) (scroll / maxScroll() * (track - bar));
+		draw.fill(right() + 2, at, right() + 4, at + bar, theme.accent);
+	}
+
+	private int maxScroll() {
+		return Math.max(0, lines.size() * ROW - (bottom() - listTop()));
+	}
+
+	private void clampScroll() {
+		scroll = Math.clamp(scroll, 0.0, (double) maxScroll());
+	}
+
+	private String fit(String text) {
+		int max = right() - left();
+		return font.width(text) <= max ? text : font.plainSubstrByWidth(text, max - font.width("...")) + "...";
+	}
+
+	@Override
+	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
+		scroll -= scrollY * ROW;
+		clampScroll();
+		return true;
+	}
+}

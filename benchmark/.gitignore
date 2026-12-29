@@ -1,0 +1,7 @@
+cache/
+client/
+mods/
+# Only the table and the raw numbers are kept in the repository.
+results/*/*
+!results/*/results.md
+!results/*/results.json

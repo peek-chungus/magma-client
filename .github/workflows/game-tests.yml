@@ -1,0 +1,94 @@
+name: game tests
+# Plays the real game with every feature on, once per version and setup that people install.
+# Pull requests from strangers run here too, so this workflow must never use a secret.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # By hand, a robot can play instead of the normal tests, to find bugs that nobody thought of. See RobotTest.
+  workflow_dispatch:
+    inputs:
+      robot:
+        description: 'Robot games to play, such as 1,2,3. The same number is always the same game'
+      steps:
+        description: 'How many things the robot does in each game'
+        default: '200'
+permissions:
+  contents: read
+concurrency:
+  group: game-tests-${{ github.ref }}-${{ inputs.robot }}
+  cancel-in-progress: true
+jobs:
+  play:
+    name: play ${{ matrix.setup }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {setup: 26.4.1-plain, project: mc26}
+          - {setup: 26.4.1-sodium, project: mc26, renderer: sodium}
+          - {setup: 1.21.11-plain, project: mc1.21.11}
+          - {setup: 1.21.11-sodium, project: mc1.21.11, renderer: sodium}
+          - {setup: 1.21.11-vulkanmod, project: mc1.21.11, renderer: vulkanmod}
+    env:
+      SETUP: ${{ matrix.setup }}
+      PROJECT: ${{ matrix.project }}
+      RENDERER: ${{ matrix.renderer }}
+      ROBOT: ${{ inputs.robot }}
+      STEPS: ${{ inputs.steps }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+          cache: gradle
+      - name: Install a screen and a graphics card made of software
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1
+      - name: Download the other mods of this setup
+        run: |
+          mkdir -p "$RUNNER_TEMP/mods"
+          cd "$RUNNER_TEMP/mods"
+          { grep "^$SETUP " "$GITHUB_WORKSPACE/.github/game-test-mods.txt" || true; } | while read -r _ sha url; do
+            curl -fsSL --retry 5 -O "$url"
+            echo "$sha  ${url##*/}" | sha512sum -c -
+          done
+          # The tests run with readable names inside the game, and this jar does not say that its hooks need them too. Most of
+          # them would silently not attach, which hides every chest, sign and banner. Players' games do not have this problem.
+          echo 'Fabric-Loom-Mixin-Remap-Type: static' > ../manifest
+          for jar in BadOptimizations-*1.21*.jar; do
+            if [ -f "$jar" ]; then jar ufm "$jar" ../manifest; fi
+          done
+          if [ -n "$RENDERER" ]; then ls ./*.jar; fi
+      - name: Play
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          args=()
+          if [ -n "$RENDERER" ]; then args+=("-PextraMods=$RUNNER_TEMP/mods"); fi
+          if [ -n "$ROBOT" ]; then args+=("-Probot=$ROBOT" "-ProbotSteps=$STEPS"); fi
+          xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' ./gradlew ":$PROJECT:runClientGameTest" "${args[@]}"
+      - name: Check that the test really ran, with the right renderer
+        run: |
+          run="$PROJECT/build/run/clientGameTest"
+          test -n "$(find "$run/screenshots" -name '*.png')"
+          if [ -n "$RENDERER" ]; then grep -E "^\s+- $RENDERER " "$run/logs/latest.log"; fi
+      - name: Show the crash report if Java itself crashed
+        if: failure()
+        run: |
+          find "$PROJECT/build/run/clientGameTest" -name 'hs_err_pid*.log' -exec head -c 60000 {} +
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: game-${{ matrix.setup }}
+          path: |
+            ${{ matrix.project }}/build/run/clientGameTest/screenshots/
+            ${{ matrix.project }}/build/run/clientGameTest/logs/
+            ${{ matrix.project }}/build/run/clientGameTest/crash-reports/
+            ${{ matrix.project }}/build/run/clientGameTest/hs_err_pid*.log
+          if-no-files-found: ignore

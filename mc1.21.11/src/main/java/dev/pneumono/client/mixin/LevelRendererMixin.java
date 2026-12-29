@@ -1,0 +1,21 @@
+package dev.pneumono.client.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import dev.pneumono.client.Modules;
+import net.minecraft.client.renderer.LevelRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(LevelRenderer.class)
+abstract class LevelRendererMixin {
+	@ModifyExpressionValue(method = "renderBlockOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;black(I)I"))
+	private int pneumono$outline(int color) {
+		return Modules.BLOCK_OUTLINE.on() ? Modules.BLOCK_OUTLINE.argb() : color;
+	}
+
+	/** The game's high contrast outline has its own color. The black border around it stays. */
+	@ModifyExpressionValue(method = "renderBlockOutline", at = @At(value = "CONSTANT", args = "intValue=-11010079"))
+	private int pneumono$highContrastOutline(int color) {
+		return pneumono$outline(color);
+	}
+}

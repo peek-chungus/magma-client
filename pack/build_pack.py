@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Makes the files people install the client with. See pack/README.md.
+
+  build_pack.py update                      pick the newest stable mods and write lock.json
+  build_pack.py build --version 0.1.0 --jar 26.4.1=path/to.jar [--jar 1.21.11=...]
+
+Each entry in mods.json is one pack, named after its Minecraft version, plus "-something" for a variant.
+Add --private to get Prism files with our jar inside, for testing without publishing anything.
+"""
+import argparse
+import hashlib
+import json
+import shutil
+import sys
+import urllib.parse
+import urllib.request
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = "peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis"
+NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis Client"
+# Prism names the installed game after the file, so the file gets the big word.
+SHORT_NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis"
+PACK_URL = f"https://raw.githubusercontent.com/{REPO}/pack"
+RELEASE_URL = f"https://github.com/{REPO}/releases/download"
+
+# The updater that Prism runs before the game: packwiz-installer (MIT) and the small program that starts it.
+# Both are pinned: a different file fails the build, and the updater never updates itself.
+UPDATER = {
+    "packwiz-installer-bootstrap.jar": (
+        "https://github.com/packwiz/packwiz-installer-bootstrap/releases/download/v0.0.3/packwiz-installer-bootstrap.jar",
+        "a8fbb24dc604278e97f4688e82d3d91a318b98efc08d5dbfcbcbcab6443d116c"),
+    "packwiz-installer.jar": (
+        "https://github.com/packwiz/packwiz-installer/releases/download/v0.5.14/packwiz-installer.jar",
+        "c9f646908d340d84773948a9a7d98bc1dae250d35e1016dc6e2b8459760b5598"),
+    "packwiz-installer-bootstrap-LICENSE.txt": (
+        "https://raw.githubusercontent.com/packwiz/packwiz-installer-bootstrap/v0.0.3/LICENSE", "feb87a2e0c305de3464cc44077da5393c52d8ca6362d37427157d04ec6f4510d"),
+    "packwiz-installer-LICENSE.txt": (
+        "https://raw.githubusercontent.com/packwiz/packwiz-installer/v0.5.14/LICENSE", "a15b722afd9d249a079c7e462ce96d20b401349e911860ca1853eaf7680e8a94"),
+}
+
+
+# Java options for Prism, which ignores the ones Mojang recommends. ZGC cleans up memory without stopping the game.
+# 26.4.1 gets the ones from Mojang's version file. How much memory to use is left to Prism, which looks at the computer.
+JAVA_OPTIONS = {
+    "26.4.1": "-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication",
+    "1.21.11": "-XX:+UseZGC -XX:+ZGenerational",
+}
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "pneumono-pack-builder"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+
+def modrinth(path, **query):
+    query = {k: json.dumps(v) for k, v in query.items()}
+    return json.loads(fetch(f"https://api.modrinth.com/v2/{path}?{urllib.parse.urlencode(query)}"))
+
+
+def update():
+    lock = {}
+    for pack, slugs in json.loads((HERE / "mods.json").read_text()).items():
+        minecraft = pack.split("-")[0]
+        loaders = json.loads(fetch(f"https://meta.fabricmc.net/v2/versions/loader/{minecraft}"))
+        mods = {}
+        todo = list(slugs)
+        while todo:
+            project = modrinth(f"project/{todo.pop(0)}")
+            slug = project["slug"]
+            if slug in mods:
+                continue
+            versions = modrinth(f"project/{slug}/version", game_versions=[minecraft], loaders=["fabric"])
+            stable = [v for v in versions if v["version_type"] == "release"]
+            if not stable:
+                sys.exit(f"{slug} has no stable version for Minecraft {minecraft}")
+            version = max(stable, key=lambda v: v["date_published"])
+            file = next((f for f in version["files"] if f["primary"]), version["files"][0])
+            mods[slug] = {
+                "name": project["title"],
+                "license": project["license"]["id"],
+                "version": version["version_number"],
+                "filename": file["filename"],
+                "url": file["url"],
+                "size": file["size"],
+                "sha1": file["hashes"]["sha1"],
+                "sha512": file["hashes"]["sha512"],
+            }
+            todo += [d["project_id"] for d in version["dependencies"]
+                     if d["dependency_type"] == "required" and d["project_id"]]
+        lock[pack] = {
+            "fabric_loader": next(l["loader"]["version"] for l in loaders if l["loader"]["stable"]),
+            "mods": dict(sorted(mods.items())),
+        }
+    (HERE / "lock.json").write_text(json.dumps(lock, indent="\t") + "\n")
+    for pack, entry in lock.items():
+        print(f"{pack}, Fabric Loader {entry['fabric_loader']}")
+        for mod in entry["mods"].values():
+            print(f"  {mod['name']} {mod['version']} ({mod['license']})")
+
+
+def q(text):
+    return json.dumps(text)  # a JSON string is also a valid TOML string
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def own_jar(minecraft, version, path, release_url):
+    """Describes our jar like a lock.json entry, after checking it is the right one."""
+    data = path.read_bytes()
+    with zipfile.ZipFile(path) as jar:
+        meta = json.loads(jar.read("fabric.mod.json"))
+    wants = meta["depends"]["minecraft"]
+    if meta["id"] != "pneumono" or minecraft not in wants:
+        sys.exit(f"{path} is {meta['id']} for Minecraft {wants}, not pneumono for {minecraft}")
+    if meta["version"].split("+")[0] != version:
+        sys.exit(f"{path} is version {meta['version']}, not {version}")
+    filename = f"pneumono-{version}+mc{minecraft}.jar"
+    return data, {
+        "name": NAME,
+        "version": version,
+        "filename": filename,
+        # GitHub turns some characters in file names into dots, but keeps "+".
+        "url": f"{release_url}/v{version}/{urllib.parse.quote(filename)}",
+        "size": len(data),
+        "sha1": hashlib.sha1(data).hexdigest(),
+        "sha512": hashlib.sha512(data).hexdigest(),
+    }
+
+
+def configs(mods):
+    """Our starting settings for the mods in a pack: config/<mod>/<file> here becomes config/<file> in the game."""
+    return {f"config/{file.name}": file.read_bytes()
+            for slug in mods for file in sorted((HERE / "config" / slug).glob("*"))}
+
+
+def write_update_feed(folder, minecraft, version, loader, mods, inside=None):
+    """The packwiz files that installed copies read to update themselves.
+
+    File names carry versions, so a cached file from an older release never mixes with newer ones.
+    """
+    (folder / "mods").mkdir(parents=True)
+    index = 'hash-format = "sha256"\n'
+    for slug, mod in mods.items():
+        text = (f'name = {q(mod["name"])}\nfilename = {q(mod["filename"])}\nside = "client"\n\n'
+                f'[download]\nurl = {q(mod["url"])}\nhash-format = "sha512"\nhash = {q(mod["sha512"])}\n')
+        name = f"mods/{slug}-{mod['sha512'][:12]}.pw.toml"
+        (folder / name).write_text(text)
+        index += f'\n[[files]]\nfile = {q(name)}\nhash = {q(sha256(text.encode()))}\nmetafile = true\n'
+    for filename, data in (inside or {}).items():
+        (folder / "mods" / filename).write_bytes(data)
+        index += f'\n[[files]]\nfile = {q("mods/" + filename)}\nhash = {q(sha256(data))}\n'
+    for name, data in configs(mods).items():
+        (folder / "config").mkdir(exist_ok=True)
+        (folder / name).write_bytes(data)
+        # "preserve" keeps the player's own file if there is one.
+        index += f'\n[[files]]\nfile = {q(name)}\nhash = {q(sha256(data))}\npreserve = true\n'
+    index_name = f"index-{sha256(index.encode())[:12]}.toml"
+    (folder / index_name).write_text(index)
+    (folder / "pack.toml").write_text(
+        f'name = {q(NAME)}\nversion = {q(version)}\npack-format = "packwiz:1.1.0"\n\n'
+        f'[index]\nfile = {q(index_name)}\nhash-format = "sha256"\nhash = {q(sha256(index.encode()))}\n\n'
+        f'[versions]\nfabric = {q(loader)}\nminecraft = {q(minecraft)}\n')
+
+
+def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
+    command = ('"$INST_JAVA" -jar "$INST_DIR/packwiz-installer-bootstrap.jar" --bootstrap-no-update '
+               '--bootstrap-main-jar "$INST_DIR/packwiz-installer.jar" '
+               f'--title "{NAME}" {pack_toml}')
+    escaped = command.replace("\\", "\\\\").replace('"', '\\"')
+    config = ("[General]\nConfigVersion=1.3\nInstanceType=OneSix\n"
+              f"name={NAME} {pack}\n"
+              f'OverrideCommands=true\nPreLaunchCommand="{escaped}"\n'
+              f"OverrideJavaArgs=true\nJvmArgs={JAVA_OPTIONS[minecraft]}\n")
+    components = {"formatVersion": 1, "components": [
+        {"uid": "net.minecraft", "version": minecraft, "important": True},
+        {"uid": "net.fabricmc.fabric-loader", "version": loader},
+    ]}
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("instance.cfg", config)
+        z.writestr("mmc-pack.json", json.dumps(components, indent=4))
+        for name, data in updater.items():
+            z.writestr(name, data)
+        z.writestr("minecraft/", "")
+        for file in sorted(feed.rglob("*")) if feed else []:
+            if file.is_file():
+                z.write(file, Path("feed", file.relative_to(feed)).as_posix())
+
+
+def write_mrpack(path, pack, minecraft, version, loader, mods):
+    index = {
+        "formatVersion": 1,
+        "game": "minecraft",
+        "versionId": version,
+        "name": f"{NAME} {pack}",
+        "files": [{
+            "path": f"mods/{mod['filename']}",
+            "hashes": {"sha1": mod["sha1"], "sha512": mod["sha512"]},
+            "env": {"client": "required", "server": "unsupported"},
+            "downloads": [mod["url"]],
+            "fileSize": mod["size"],
+        } for mod in mods.values()],
+        "dependencies": {"minecraft": minecraft, "fabric-loader": loader},
+    }
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("modrinth.index.json", json.dumps(index, indent="\t"))
+        for name, data in configs(mods).items():
+            z.writestr(f"overrides/{name}", data)
+
+
+def build(version, jars, out, pack_url, release_url, private):
+    lock = json.loads((HERE / "lock.json").read_text())
+    updater = {name: fetch(url) for name, (url, _) in UPDATER.items()}
+    for name, data in updater.items():
+        if sha256(data) != UPDATER[name][1]:
+            sys.exit(f"{name} is not the pinned file, stopping")
+
+    shutil.rmtree(out, ignore_errors=True)
+    release = out / "release"
+    release.mkdir(parents=True)
+    for pack, entry in lock.items():
+        minecraft = pack.split("-")[0]
+        if minecraft not in jars:
+            continue
+        loader = entry["fabric_loader"]
+        data, own = own_jar(minecraft, version, jars[minecraft], release_url)
+        prism = release / f"{SHORT_NAME}-{pack}.zip"
+        feed = out / "feed" / pack
+        if private:
+            # Relative to the game folder, so it works wherever Prism keeps the game.
+            write_update_feed(feed, minecraft, version, loader, entry["mods"], {own["filename"]: data})
+            write_prism(prism, pack, minecraft, loader, updater, "../feed/pack.toml", feed)
+            continue
+        (release / own["filename"]).write_bytes(data)
+        mods = {"pneumono": own, **entry["mods"]}
+        write_update_feed(feed, minecraft, version, loader, mods)
+        write_prism(prism, pack, minecraft, loader, updater, f"{pack_url}/{pack}/pack.toml")
+        write_mrpack(release / f"{SHORT_NAME}-{pack}.mrpack", pack, minecraft, version, loader, mods)
+    sums = "".join(f"{sha256(f.read_bytes())}  {f.name}\n" for f in sorted(release.iterdir()))
+    (release / "SHA256SUMS.txt").write_text(sums)
+    print(sums, end="")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("update")
+    b = commands.add_parser("build")
+    b.add_argument("--version", required=True)
+    b.add_argument("--jar", action="append", required=True, metavar="MINECRAFT=JAR")
+    b.add_argument("--out", type=Path, default=HERE / "build")
+    b.add_argument("--pack-url", default=PACK_URL, help="where installed copies look for updates (for tests)")
+    b.add_argument("--release-url", default=RELEASE_URL, help="where our own jar is downloaded from (for tests)")
+    b.add_argument("--private", action="store_true", help="only make Prism files, with our jar inside")
+    args = parser.parse_args()
+    if args.command == "update":
+        update()
+    else:
+        jars = {k: Path(v) for k, v in (j.split("=", 1) for j in args.jar)}
+        build(args.version, jars, args.out, args.pack_url, args.release_url, args.private)
+
+
+if __name__ == "__main__":
+    main()

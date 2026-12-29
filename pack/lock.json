@@ -1,0 +1,227 @@
+{
+	"26.4.1": {
+		"fabric_loader": "0.20.1",
+		"mods": {
+			"badoptimizations": {
+				"name": "BadOptimizations",
+				"license": "ISC",
+				"version": "3.0.2",
+				"filename": "BadOptimizations-3.0.2-26.1-4.jar",
+				"url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar",
+				"size": 75769,
+				"sha1": "074b20e416206e11713fd98ede0e770bf3530146",
+				"sha512": "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"
+			},
+			"entityculling": {
+				"name": "Entity Culling",
+				"license": "LicenseRef-tr7zw-Protective-License",
+				"version": "1.12.3",
+				"filename": "entityculling-fabric-1.12.3-mc26.4.jar",
+				"url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar",
+				"size": 1525850,
+				"sha1": "e4125a71ac38e06a85d3bef9e2dc0f18558dbebb",
+				"sha512": "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f"
+			},
+			"fabric-api": {
+				"name": "Fabric API",
+				"license": "Apache-2.0",
+				"version": "0.170.1+26.4.1",
+				"filename": "fabric-api-0.170.1+26.4.1.jar",
+				"url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+				"size": 1846734,
+				"sha1": "d78a69488620b6a8b3cd890c750adc2ebd03b312",
+				"sha512": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
+			},
+			"ferrite-core": {
+				"name": "FerriteCore",
+				"license": "MIT",
+				"version": "9.0.0-fabric",
+				"filename": "ferritecore-9.0.0-fabric.jar",
+				"url": "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar",
+				"size": 72677,
+				"sha1": "eac76ff0f3753422c61b2c44487d0d195d88d4bc",
+				"sha512": "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"
+			},
+			"immediatelyfast": {
+				"name": "ImmediatelyFast",
+				"license": "LGPL-3.0-or-later",
+				"version": "1.18.1+26.4.1-fabric",
+				"filename": "ImmediatelyFast-Fabric-1.18.1+26.4.1.jar",
+				"url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/kzVmBemv/ImmediatelyFast-Fabric-1.18.1%2B26.4.1.jar",
+				"size": 105395,
+				"sha1": "662ecca6a95afd7de683572729116885022c63e9",
+				"sha512": "8de058548547338b3a6f5ca79c2c7bb342df4397d370ec54208c9a43847200ba41bef22cba91cc1fbfc0f26b66ca201c3822442da1c6535a8bb13b5f8c978b6c"
+			},
+			"lithium": {
+				"name": "Lithium",
+				"license": "LGPL-3.0-only",
+				"version": "mc26.4-0.27.1-fabric",
+				"filename": "lithium-fabric-0.27.1+mc26.4.jar",
+				"url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar",
+				"size": 926695,
+				"sha1": "990e22075068ae96cbf3c2f4400fd8e1fc893f64",
+				"sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a"
+			},
+			"sodium": {
+				"name": "Sodium",
+				"license": "LicenseRef-Polyform-Shield-1.0.0",
+				"version": "mc26.4-0.9.4-fabric",
+				"filename": "sodium-fabric-0.9.4+mc26.4.jar",
+				"url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+				"size": 2228088,
+				"sha1": "db5d21e783f2cf8d8beaaca2e4e41acf39368463",
+				"sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"
+			}
+		}
+	},
+	"1.21.11": {
+		"fabric_loader": "0.20.1",
+		"mods": {
+			"badoptimizations": {
+				"name": "BadOptimizations",
+				"license": "ISC",
+				"version": "3.0.3",
+				"filename": "BadOptimizations-3.0.3-1.21.10-11.jar",
+				"url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/TzhBjUI6/BadOptimizations-3.0.3-1.21.10-11.jar",
+				"size": 130792,
+				"sha1": "08a5fef31905e81337030ee5716cf1e0afff031e",
+				"sha512": "bdea7d1d8970d7b05318f2349be4935766498fa3eb6a8624e53fac6f0d766de8cd6e8ffbb13860ff779a28bbaae7332419793c2f49641e3039349012f2edfa53"
+			},
+			"entityculling": {
+				"name": "Entity Culling",
+				"license": "LicenseRef-tr7zw-Protective-License",
+				"version": "1.12.3",
+				"filename": "entityculling-fabric-1.12.3-mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/TEVSrwME/entityculling-fabric-1.12.3-mc1.21.11.jar",
+				"size": 1546562,
+				"sha1": "05bc7ea2e52c1481228027a7fbea527e2d3ffecb",
+				"sha512": "9a69ae25c533997be328954819393c58ec33682f9d3d0eae5fe006753542e1708e8146298a800170a27c128444d434479e5d97963be66fee30131ed47e04dbdf"
+			},
+			"fabric-api": {
+				"name": "Fabric API",
+				"license": "Apache-2.0",
+				"version": "0.141.7+1.21.11",
+				"filename": "fabric-api-0.141.7+1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+				"size": 2426111,
+				"sha1": "e5805026aba354802b6117cc69ec483650909a73",
+				"sha512": "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487"
+			},
+			"ferrite-core": {
+				"name": "FerriteCore",
+				"license": "MIT",
+				"version": "8.2.0-fabric",
+				"filename": "ferritecore-8.2.0-fabric.jar",
+				"url": "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar",
+				"size": 80138,
+				"sha1": "c2e2f5e008f5bc9f401dfad8ca94909917006b65",
+				"sha512": "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"
+			},
+			"immediatelyfast": {
+				"name": "ImmediatelyFast",
+				"license": "LGPL-3.0-or-later",
+				"version": "1.14.5+1.21.11-fabric",
+				"filename": "ImmediatelyFast-Fabric-1.14.5+1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/cXgZrUSN/ImmediatelyFast-Fabric-1.14.5%2B1.21.11.jar",
+				"size": 310965,
+				"sha1": "1c5127e6096abc35e7b0aaac2204735e9d2368f1",
+				"sha512": "7fb7c978fc8323c85c65478ff97fc08bbe0b9e5db7333297dbbfd3d9a2347aca76ac575728ab1f6876964f1a7d08ac7de0d2309fab0127849c2a5e236e46c02c"
+			},
+			"lithium": {
+				"name": "Lithium",
+				"license": "LGPL-3.0-only",
+				"version": "mc1.21.11-0.21.4-fabric",
+				"filename": "lithium-fabric-0.21.4+mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar",
+				"size": 900462,
+				"sha1": "203bdcb26e97b3217b045e1182651a7d7b6462ec",
+				"sha512": "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"
+			},
+			"vulkanmod": {
+				"name": "VulkanMod",
+				"license": "LGPL-3.0-only",
+				"version": "0.6.8+1.21.11",
+				"filename": "VulkanMod-0.6.8+1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/JYQhtZtO/versions/hWKRTXbQ/VulkanMod-0.6.8%2B1.21.11.jar",
+				"size": 20160952,
+				"sha1": "f273dc13efe240532a36ee55fc2e3d88b642a76d",
+				"sha512": "cbc25c9baee5e3d0e187476ce0b461a5b278341140df9764f4032d1186d8eab8607680480ce09f63887772a7547626d57b11b6a8a90bd5f53de0196bbfc573bb"
+			}
+		}
+	},
+	"1.21.11-sodium": {
+		"fabric_loader": "0.20.1",
+		"mods": {
+			"badoptimizations": {
+				"name": "BadOptimizations",
+				"license": "ISC",
+				"version": "3.0.3",
+				"filename": "BadOptimizations-3.0.3-1.21.10-11.jar",
+				"url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/TzhBjUI6/BadOptimizations-3.0.3-1.21.10-11.jar",
+				"size": 130792,
+				"sha1": "08a5fef31905e81337030ee5716cf1e0afff031e",
+				"sha512": "bdea7d1d8970d7b05318f2349be4935766498fa3eb6a8624e53fac6f0d766de8cd6e8ffbb13860ff779a28bbaae7332419793c2f49641e3039349012f2edfa53"
+			},
+			"entityculling": {
+				"name": "Entity Culling",
+				"license": "LicenseRef-tr7zw-Protective-License",
+				"version": "1.12.3",
+				"filename": "entityculling-fabric-1.12.3-mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/TEVSrwME/entityculling-fabric-1.12.3-mc1.21.11.jar",
+				"size": 1546562,
+				"sha1": "05bc7ea2e52c1481228027a7fbea527e2d3ffecb",
+				"sha512": "9a69ae25c533997be328954819393c58ec33682f9d3d0eae5fe006753542e1708e8146298a800170a27c128444d434479e5d97963be66fee30131ed47e04dbdf"
+			},
+			"fabric-api": {
+				"name": "Fabric API",
+				"license": "Apache-2.0",
+				"version": "0.141.7+1.21.11",
+				"filename": "fabric-api-0.141.7+1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+				"size": 2426111,
+				"sha1": "e5805026aba354802b6117cc69ec483650909a73",
+				"sha512": "23758d496268e905b228311dd61fe1c5409323f5ae703d618bce47f50553d1bd882aec218a831079ebf98702646a5f1e12a2c50746a6a1e04c0ddccd8f267487"
+			},
+			"ferrite-core": {
+				"name": "FerriteCore",
+				"license": "MIT",
+				"version": "8.2.0-fabric",
+				"filename": "ferritecore-8.2.0-fabric.jar",
+				"url": "https://cdn.modrinth.com/data/uXXizFIs/versions/Ii0gP3D8/ferritecore-8.2.0-fabric.jar",
+				"size": 80138,
+				"sha1": "c2e2f5e008f5bc9f401dfad8ca94909917006b65",
+				"sha512": "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"
+			},
+			"immediatelyfast": {
+				"name": "ImmediatelyFast",
+				"license": "LGPL-3.0-or-later",
+				"version": "1.14.5+1.21.11-fabric",
+				"filename": "ImmediatelyFast-Fabric-1.14.5+1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/cXgZrUSN/ImmediatelyFast-Fabric-1.14.5%2B1.21.11.jar",
+				"size": 310965,
+				"sha1": "1c5127e6096abc35e7b0aaac2204735e9d2368f1",
+				"sha512": "7fb7c978fc8323c85c65478ff97fc08bbe0b9e5db7333297dbbfd3d9a2347aca76ac575728ab1f6876964f1a7d08ac7de0d2309fab0127849c2a5e236e46c02c"
+			},
+			"lithium": {
+				"name": "Lithium",
+				"license": "LGPL-3.0-only",
+				"version": "mc1.21.11-0.21.4-fabric",
+				"filename": "lithium-fabric-0.21.4+mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/Ow7wA0kG/lithium-fabric-0.21.4%2Bmc1.21.11.jar",
+				"size": 900462,
+				"sha1": "203bdcb26e97b3217b045e1182651a7d7b6462ec",
+				"sha512": "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"
+			},
+			"sodium": {
+				"name": "Sodium",
+				"license": "LicenseRef-Polyform-Shield-1.0.0",
+				"version": "mc1.21.11-0.8.15-fabric",
+				"filename": "sodium-fabric-0.8.15+mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar",
+				"size": 1915377,
+				"sha1": "16491ddd2d516aef2d1c59a018630883911e3ff4",
+				"sha512": "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5"
+			}
+		}
+	}
+}
