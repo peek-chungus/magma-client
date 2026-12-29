@@ -3,6 +3,7 @@ package dev.pneumono.client.platform;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.textures.GpuTexture;
@@ -13,6 +14,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanConst;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import com.mojang.renderpearl.backend.vulkan.VulkanUtils;
+import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import dev.pneumono.client.BackFaces;
 import dev.pneumono.client.Modules;
@@ -48,6 +50,11 @@ import java.util.List;
  * later ones have already begun. Render thread only.
  */
 public final class CardSteps implements StepOrder.Card<CardLane> {
+	/** What the game writes its commands with, if they can be sorted. */
+	public interface Sorted {
+		CardSteps pneumono$steps();
+	}
+
 	/** Only tests change this. */
 	public static boolean enabled = true;
 	/** How many stops there were so far, and how often drawing into pictures started. Only tests read them. */
@@ -245,6 +252,16 @@ public final class CardSteps implements StepOrder.Card<CardLane> {
 		pass = new CardPass(this, descriptor, first.getWidth(0), first.getHeight(0));
 		if (pass.alone) place(pass, null);
 		return pass;
+	}
+
+	/** Whether the card is still drawing into these colors and depths, so that more can be drawn there without a stop. */
+	public static boolean drawing(CommandEncoder encoder, GpuTextureView colors, GpuTextureView depths) {
+		if (!(encoder instanceof FrontendCommandEncoder front) || !(front.backend() instanceof Sorted sorted)) return false;
+		CardSteps steps = sorted.pneumono$steps();
+		CardLane lane = steps.started ? steps.order.inside(target(colors)) : null;
+		if (lane == null) return false;
+		List<RenderPassDescriptor.Attachment> pictures = lane.pass.descriptor.attachments();
+		return pictures.size() == 2 && pictures.getFirst().textureView() == colors && pictures.getLast().textureView() == depths;
 	}
 
 	/** Whether the pass that the game has open is ours. */

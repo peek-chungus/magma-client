@@ -21,11 +21,11 @@ import java.nio.ByteBuffer;
 
 /** This is where the game writes down what the graphics card has to do. {@link CardSteps} decides where in the frame each step goes. */
 @Mixin(VulkanCommandEncoder.class)
-abstract class VulkanCommandEncoderMixin {
+abstract class VulkanCommandEncoderOrderMixin implements CardSteps.Sorted {
 	@Unique private CardSteps pneumono$steps;
 
-	@Unique
-	private CardSteps pneumono$steps() {
+	@Override
+	public CardSteps pneumono$steps() {
 		if (pneumono$steps == null) pneumono$steps = new CardSteps((VulkanCommandEncoder) (Object) this);
 		return pneumono$steps;
 	}
