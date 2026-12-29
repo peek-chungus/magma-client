@@ -89,14 +89,22 @@ public final class HudEditorScreen extends ClientScreen {
 
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
-		if (chosen() == null) {
-			draw.centeredText("Drag to move, scroll to resize, right-click to reset", width / 2, height / 2 - 24, 0xFFFFFFFF);
-		} else {
-			draw.centeredText("Arrow keys move the box, faster with Shift", width / 2, height / 2 - 36, 0xFFFFFFFF);
-			draw.centeredText("Page Up and Page Down resize it, Delete resets it", width / 2, height / 2 - 24, 0xFFFFFFFF);
-		}
-		if (Modules.HUD.stream().noneMatch(item -> item.on() && item.hasTile())) draw.centeredText("Turn on some HUD features first", width / 2, height / 2 - 38, 0xFFFFAB91);
 		HudRenderer.OWN.draw(draw, width, height, true);
+		if (dragging != null) return;
+		if (chosen() == null) {
+			help(draw, "Drag to move, scroll to resize, right-click to reset", height / 2 - 24, 0xFFFFFFFF);
+		} else {
+			help(draw, "Arrow keys move the box, faster with Shift", height / 2 - 36, 0xFFFFFFFF);
+			help(draw, "Page Up and Page Down resize it, Delete resets it", height / 2 - 24, 0xFFFFFFFF);
+		}
+		if (Modules.HUD.stream().noneMatch(item -> item.on() && item.hasTile())) help(draw, "Turn on some HUD features first", height / 2 - 38, 0xFFFFAB91);
+	}
+
+	/** In a small window a box can lie here, so the text has its own dark background. */
+	private void help(Draw draw, String text, int y, int color) {
+		int half = draw.textWidth(text) / 2 + 3;
+		draw.fill(width / 2 - half, y - 2, width / 2 + half, y + 10, 0xE0000000);
+		draw.centeredText(text, width / 2, y, color);
 	}
 
 	/**

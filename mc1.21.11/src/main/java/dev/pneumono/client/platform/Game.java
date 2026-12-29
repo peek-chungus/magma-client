@@ -57,8 +57,7 @@ public final class Game {
 
 	/** Has the game look again whether VSync should be on. A benchmark runs without it, whatever the player has set. */
 	public static void vsyncChanged() {
-		Minecraft minecraft = Minecraft.getInstance();
-		minecraft.getWindow().updateVsync(!Benchmark.running() && minecraft.options.enableVsync().get());
+		Minecraft.getInstance().getWindow().updateVsync(Benchmark.vsync());
 	}
 
 	/** Whether the loading screen with the logo is still up. */
