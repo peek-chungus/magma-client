@@ -12,12 +12,26 @@ public final class KeystrokesHud extends HudItem {
 	private static final int KEY = 20;
 	private static final int GAP = 2;
 	private static final int WIDTH = KEY * 3 + GAP * 2;
+	private static final long REFRESH = 100_000_000L;
+	private String up = "", left = "", down = "", right = "";
+	private long next;
 
 	public KeystrokesHud() {
 		super("keystrokes", "Keystrokes", "Shows the movement keys and mouse buttons you press", false, Anchor.START, Anchor.START, 4, 84, false);
 	}
 
-	@Override public void prepare(boolean editing) {}
+	/** Asking the system for the name of a key takes a while, so this only happens ten times a second. */
+	@Override
+	public void prepare(boolean editing) {
+		long now = System.nanoTime();
+		if (!editing && next != 0 && now - next < 0) return;
+		next = now + REFRESH;
+		Options o = Minecraft.getInstance().options;
+		up = label(o.keyUp);
+		left = label(o.keyLeft);
+		down = label(o.keyDown);
+		right = label(o.keyRight);
+	}
 
 	@Override public int width() {
 		return WIDTH;
@@ -31,10 +45,10 @@ public final class KeystrokesHud extends HudItem {
 	public void draw(Draw draw) {
 		Options o = Minecraft.getInstance().options;
 		int step = KEY + GAP;
-		key(draw, o.keyUp, step, 0, KEY, KEY);
-		key(draw, o.keyLeft, 0, step, KEY, KEY);
-		key(draw, o.keyDown, step, step, KEY, KEY);
-		key(draw, o.keyRight, step * 2, step, KEY, KEY);
+		box(draw, up, o.keyUp.isDown(), step, 0, KEY, KEY);
+		box(draw, left, o.keyLeft.isDown(), 0, step, KEY, KEY);
+		box(draw, down, o.keyDown.isDown(), step, step, KEY, KEY);
+		box(draw, right, o.keyRight.isDown(), step * 2, step, KEY, KEY);
 		int half = (WIDTH - GAP) / 2;
 		long now = System.nanoTime();
 		box(draw, "L " + Clicks.LEFT.perSecond(now), o.keyAttack.isDown(), 0, step * 2, half, KEY);
@@ -43,8 +57,8 @@ public final class KeystrokesHud extends HudItem {
 		draw.fill(WIDTH / 2 - 10, step * 3 + 5, WIDTH / 2 + 10, step * 3 + 7, o.keyJump.isDown() ? 0xFF000000 : TEXT);
 	}
 
-	private static void key(Draw draw, KeyMapping key, int x, int y, int w, int h) {
-		box(draw, KeyLabel.of(key.saveString(), key.getTranslatedKeyMessage().getString()), key.isDown(), x, y, w, h);
+	private static String label(KeyMapping key) {
+		return KeyLabel.of(key.saveString(), key.getTranslatedKeyMessage().getString());
 	}
 
 	private static void box(Draw draw, String label, boolean down, int x, int y, int w, int h) {
