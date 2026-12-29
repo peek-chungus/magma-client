@@ -25,6 +25,7 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -277,17 +279,27 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		check(wrong.isEmpty(), wrong.size() + " items in " + where + " belong to another one, such as " + (wrong.isEmpty() ? null : wrong.getFirst()));
 	}
 
-	/** Our client looks for them later than the game does. That must not change what it finds. */
+	/** Our client looks for them later than the game does. That must not change where they are, nor which chunks have one. */
 	private void strongholdsAreWhereTheyBelong(MinecraftServer server, String where) {
 		ServerLevel level = server.overworld();
 		ServerChunkCache chunks = level.getChunkSource();
 		Registry<StructureSet> sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
 		var strongholds = (ConcentricRingsStructurePlacement) sets.getOrThrow(BuiltinStructureSets.STRONGHOLDS).value().placement();
-		List<ChunkPos> ours = chunks.getGeneratorState().getRingPositionsFor(strongholds);
 		Modules.FAST_WORLD_LOAD.enabled.set(false);
-		List<ChunkPos> games = chunks.getGenerator().createState(sets, chunks.randomState(), level.getSeed()).getRingPositionsFor(strongholds);
+		List<ChunkPos> right = chunks.getGenerator().createState(sets, chunks.randomState(), level.getSeed()).getRingPositionsFor(strongholds);
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
-		check(ours.size() == 128 && ours.equals(games), "the strongholds of " + where + " are at " + ours + " instead of " + games);
+		ChunkGeneratorStructureState ours = chunks.getGeneratorState();
+		check(right.size() == 128, "the game has " + right.size() + " strongholds");
+		for (ChunkPos stronghold : right) {
+			int middleX = SectionPos.blockToSectionCoord(stronghold.getMinBlockX()), middleZ = SectionPos.blockToSectionCoord(stronghold.getMinBlockZ());
+			for (int x = middleX - 10; x <= middleX + 10; x++) {
+				for (int z = middleZ - 10; z <= middleZ + 10; z++) {
+					ChunkPos chunk = new ChunkPos(x, z);
+					check(strongholds.isStructureChunk(ours, x, z) == right.contains(chunk), where + " is wrong about a stronghold at " + chunk);
+				}
+			}
+		}
+		check(ours.getRingPositionsFor(strongholds).equals(right), "the strongholds of " + where + " are at " + ours.getRingPositionsFor(strongholds) + " instead of " + right);
 	}
 
 	private void compare(String what, Generated other, Generated early) {

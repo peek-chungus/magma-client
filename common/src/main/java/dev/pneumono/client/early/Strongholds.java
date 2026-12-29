@@ -1,7 +1,9 @@
 package dev.pneumono.client.early;
 
-/** Knows where the strongholds of a world are, or will be able to say once it has looked for them. */
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
+
+/** Where the strongholds of a world can be, and where they are. The second takes much longer to find out. */
 public interface Strongholds {
-	/** Starts looking for them right away, because the world can't go on without knowing. */
-	void pneumono$findNow();
+	/** Whether this chunk is too far away from every place where one can be. Then it has none, without knowing where they are. */
+	boolean pneumono$noneNear(ConcentricRingsStructurePlacement strongholds, int chunkX, int chunkZ);
 }

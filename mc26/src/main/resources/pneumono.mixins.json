@@ -48,6 +48,7 @@
 		"ScreenEffectRendererMixin",
 		"ServerChunkCacheMixin",
 		"SidebarMixin",
+		"StrongholdChunkMixin",
 		"StrongholdsMixin",
 		"StructureFoldersMixin",
 		"TitleScreenSwapMixin",
