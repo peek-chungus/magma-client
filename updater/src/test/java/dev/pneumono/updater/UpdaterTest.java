@@ -73,6 +73,21 @@ class UpdaterTest {
 		Updater.deleteUnwritten(game);
 	}
 
+	@Test void modsForStartsWithoutShaders() throws IOException {
+		Path list = game.resolve("config/pneumono-shader-mod.txt");
+		Updater.chooseMods(game);
+		assertFalse(Files.exists(list), "this pack has none");
+		Files.createDirectory(game.resolve("no-shader-mod"));
+		Updater.chooseMods(game);
+		assertEquals("no-shader-mod", Files.readString(list));
+		Files.writeString(list, "shader-mod");
+		Updater.chooseMods(game);
+		assertEquals("shader-mod", Files.readString(list), "the client decides");
+		Files.write(list, new byte[10]);
+		Updater.chooseMods(game);
+		assertEquals("no-shader-mod", Files.readString(list), "it was never written to the end");
+	}
+
 	/** Fabric Loader only looks at the size of the jars that it made at an earlier start. */
 	@Test void firstStartThatWasCutOff() throws IOException {
 		Path mods = Files.createDirectories(game.resolve(".fabric/processedMods")), good = mods.resolve("good.jar"), bad = mods.resolve("bad.jar");

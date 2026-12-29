@@ -10,13 +10,15 @@ import java.io.IOException;
 
 /**
  * One switch for the shader mod next to the client: Iris, which runs shader packs, or Beryl, which gives VulkanMod one look of
- * its own. In our install packs the mod waits in its own folder and is only loaded for players who use shaders.
+ * its own. In our install packs the mod waits in its own folder and is only loaded for players who use shaders. In the 1.21.11
+ * pack Iris comes with Sodium, and the two take the place of VulkanMod, which can't run shader packs.
  */
 public final class Shaders extends Module {
 	private static final ShaderMod MOD = ShaderMod.find();
 
 	private final OnDemandMod nextStart = new OnDemandMod(FabricLoader.getInstance().getGameDir());
 	private final boolean onDemand = nextStart.available(System.getProperty("fabric.addMods"));
+	private final boolean otherRenderer = onDemand && !nextStart.jarsOtherwise().isEmpty();
 	/** Whether the mod ran shaders, or was asked for, when this switch and the mod were last compared. */
 	private boolean agreed;
 
@@ -63,13 +65,18 @@ public final class Shaders extends Module {
 			boolean wanted = on();
 			if (wanted == before) return "";
 			if (MOD == null) {
+				String clash = wanted ? ModSwap.clash(nextStart.jars(), nextStart.jarsOtherwise()) : null;
+				if (clash != null) {
+					enabled.set(false);
+					return "Shaders can't run with " + (clash.length() > 30 ? clash.substring(0, 27) + "..." : clash) + ". Remove it first";
+				}
 				nextStart.loadNext(wanted);
 				agreed = wanted;
 				return wanted ? "Shaders start the next time you open the game" : "";
 			}
 			MOD.set(wanted);
 			agreed = MOD.on();
-			if (agreed == wanted) return "";
+			if (agreed == wanted) return wanted || !otherRenderer ? "" : "The game draws with VulkanMod again after you restart it";
 			enabled.set(agreed);
 			return "Right-click the tile and choose a shader pack that works";
 		} catch (ReflectiveOperationException | IOException e) {

@@ -42,6 +42,17 @@
 				"sha1": "eac76ff0f3753422c61b2c44487d0d195d88d4bc",
 				"sha512": "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"
 			},
+			"glimmer-shaders": {
+				"name": "Glimmer",
+				"license": "MIT",
+				"version": "1.5.3",
+				"filename": "Glimmer.zip",
+				"url": "https://cdn.modrinth.com/data/PgdT4v4a/versions/vTi18ORW/Glimmer-v1.5.3.zip",
+				"size": 5899481,
+				"sha1": "8213099cabb03410c4ac71862cb6296a3c55ea4a",
+				"sha512": "6fd5ffc2e732de004c1a9170dad397b4a512eef42fea21e5f8ee36040a083bb31734064c62932616a466a5ba8bca5f6c3301679a01074f45addc7d1449cf62d0",
+				"folder": "shaderpacks"
+			},
 			"immediatelyfast": {
 				"name": "ImmediatelyFast",
 				"license": "LGPL-3.0-or-later",
@@ -84,6 +95,17 @@
 				"sha512": "a494d1c205aea1408fec0f9e0d29af36074bc675e12d7410f8063d1e711de0dc6e23bd2239fc488ad9d5ce42fc9b60bf2edde81a4c0ddcb078df6768339a51ba",
 				"folder": "shaderpacks"
 			},
+			"mellow": {
+				"name": "Mellow",
+				"license": "MIT",
+				"version": "3.5.1",
+				"filename": "Mellow.zip",
+				"url": "https://cdn.modrinth.com/data/BUxf36AP/versions/PBhzx8fG/Mellow%20v3.5.1.zip",
+				"size": 1973313,
+				"sha1": "3a0aa9c5b03115ac16d84422151a9353c5c7f198",
+				"sha512": "62a1892563f27fc1ae66e047d52f2b9979c7a67c5dab3ad14089aac721f840d3f663e5b7903de0b21fe3c1798eb5eb698b867483cc32f405153803ee05e898c6",
+				"folder": "shaderpacks"
+			},
 			"sodium": {
 				"name": "Sodium",
 				"license": "LicenseRef-Polyform-Shield-1.0.0",
@@ -108,17 +130,6 @@
 				"size": 130792,
 				"sha1": "08a5fef31905e81337030ee5716cf1e0afff031e",
 				"sha512": "bdea7d1d8970d7b05318f2349be4935766498fa3eb6a8624e53fac6f0d766de8cd6e8ffbb13860ff779a28bbaae7332419793c2f49641e3039349012f2edfa53"
-			},
-			"beryl": {
-				"name": "Beryl",
-				"license": "LicenseRef-All-Rights-Reserved",
-				"version": "0.2.1-alpha",
-				"filename": "beryl_1.21.11-0.2.1-alpha.jar",
-				"url": "https://cdn.modrinth.com/data/rYeGeBaO/versions/UJ7cWso7/beryl_1.21.11-0.2.1-alpha.jar",
-				"size": 671887,
-				"sha1": "6d028ada5d8466236d69d38613b4ea9e20433036",
-				"sha512": "f351b0eabb62973028489320af361413952c0d0c2062b2bb71c03f435944f8036e27ba2ca3a3dfc8e56f8b4dad1471a337782fef4414a1a5820d7097b434bee5",
-				"folder": "shader-mod"
 			},
 			"entityculling": {
 				"name": "Entity Culling",
@@ -150,6 +161,17 @@
 				"sha1": "c2e2f5e008f5bc9f401dfad8ca94909917006b65",
 				"sha512": "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"
 			},
+			"glimmer-shaders": {
+				"name": "Glimmer",
+				"license": "MIT",
+				"version": "1.5.3",
+				"filename": "Glimmer.zip",
+				"url": "https://cdn.modrinth.com/data/PgdT4v4a/versions/vTi18ORW/Glimmer-v1.5.3.zip",
+				"size": 5899481,
+				"sha1": "8213099cabb03410c4ac71862cb6296a3c55ea4a",
+				"sha512": "6fd5ffc2e732de004c1a9170dad397b4a512eef42fea21e5f8ee36040a083bb31734064c62932616a466a5ba8bca5f6c3301679a01074f45addc7d1449cf62d0",
+				"folder": "shaderpacks"
+			},
 			"immediatelyfast": {
 				"name": "ImmediatelyFast",
 				"license": "LGPL-3.0-or-later",
@@ -159,6 +181,17 @@
 				"size": 310965,
 				"sha1": "1c5127e6096abc35e7b0aaac2204735e9d2368f1",
 				"sha512": "7fb7c978fc8323c85c65478ff97fc08bbe0b9e5db7333297dbbfd3d9a2347aca76ac575728ab1f6876964f1a7d08ac7de0d2309fab0127849c2a5e236e46c02c"
+			},
+			"iris": {
+				"name": "Iris Shaders",
+				"license": "LGPL-3.0-only",
+				"version": "1.10.8+1.21.11-fabric",
+				"filename": "iris-fabric-1.10.8+mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar",
+				"size": 2807718,
+				"sha1": "acfbe6d065b6c35d85c14da04d35e073363f3acf",
+				"sha512": "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055",
+				"folder": "shader-mod"
 			},
 			"lithium": {
 				"name": "Lithium",
@@ -170,6 +203,39 @@
 				"sha1": "203bdcb26e97b3217b045e1182651a7d7b6462ec",
 				"sha512": "f14a5c3d2fad786347ca25083f902139694f618b7c103947f2fd067a7c5ee88a63e1ef8926f7d693ea79ed7d00f57317bae77ef9c2d630bf5ed01ac97a752b94"
 			},
+			"makeup-ultra-fast-shaders": {
+				"name": "MakeUp - Ultra Fast",
+				"license": "LGPL-3.0-or-later",
+				"version": "9.6c",
+				"filename": "MakeUp - Ultra Fast.zip",
+				"url": "https://cdn.modrinth.com/data/izsIPI7a/versions/ymrhTBZ7/MakeUp-UltraFast-9.6c.zip",
+				"size": 407003,
+				"sha1": "57b04255bfc188959785c4404c95491aebb6d28d",
+				"sha512": "a494d1c205aea1408fec0f9e0d29af36074bc675e12d7410f8063d1e711de0dc6e23bd2239fc488ad9d5ce42fc9b60bf2edde81a4c0ddcb078df6768339a51ba",
+				"folder": "shaderpacks"
+			},
+			"mellow": {
+				"name": "Mellow",
+				"license": "MIT",
+				"version": "3.5.1",
+				"filename": "Mellow.zip",
+				"url": "https://cdn.modrinth.com/data/BUxf36AP/versions/PBhzx8fG/Mellow%20v3.5.1.zip",
+				"size": 1973313,
+				"sha1": "3a0aa9c5b03115ac16d84422151a9353c5c7f198",
+				"sha512": "62a1892563f27fc1ae66e047d52f2b9979c7a67c5dab3ad14089aac721f840d3f663e5b7903de0b21fe3c1798eb5eb698b867483cc32f405153803ee05e898c6",
+				"folder": "shaderpacks"
+			},
+			"sodium": {
+				"name": "Sodium",
+				"license": "LicenseRef-Polyform-Shield-1.0.0",
+				"version": "mc1.21.11-0.8.15-fabric",
+				"filename": "sodium-fabric-0.8.15+mc1.21.11.jar",
+				"url": "https://cdn.modrinth.com/data/AANobbMI/versions/YDluZZCl/sodium-fabric-0.8.15%2Bmc1.21.11.jar",
+				"size": 1915377,
+				"sha1": "16491ddd2d516aef2d1c59a018630883911e3ff4",
+				"sha512": "3b1b7f8616e65abeff433f7f104b58aa23ae8dc600452bbf44fc31fa384732a5d006df332dfb9784cf2a2eac220fc48ebc7547c023ad564f404a034b4b20fdb5",
+				"folder": "shader-mod"
+			},
 			"vulkanmod": {
 				"name": "VulkanMod",
 				"license": "LGPL-3.0-only",
@@ -178,7 +244,8 @@
 				"url": "https://cdn.modrinth.com/data/JYQhtZtO/versions/hWKRTXbQ/VulkanMod-0.6.8%2B1.21.11.jar",
 				"size": 20160952,
 				"sha1": "f273dc13efe240532a36ee55fc2e3d88b642a76d",
-				"sha512": "cbc25c9baee5e3d0e187476ce0b461a5b278341140df9764f4032d1186d8eab8607680480ce09f63887772a7547626d57b11b6a8a90bd5f53de0196bbfc573bb"
+				"sha512": "cbc25c9baee5e3d0e187476ce0b461a5b278341140df9764f4032d1186d8eab8607680480ce09f63887772a7547626d57b11b6a8a90bd5f53de0196bbfc573bb",
+				"folder": "no-shader-mod"
 			}
 		}
 	},
@@ -225,6 +292,17 @@
 				"sha1": "c2e2f5e008f5bc9f401dfad8ca94909917006b65",
 				"sha512": "3210926a82eb32efd9bcebabe2f6c053daf5c4337eebc6d5bacba96d283510afbde646e7e195751de795ec70a2ea44fef77cb54bf22c8e57bb832d6217418869"
 			},
+			"glimmer-shaders": {
+				"name": "Glimmer",
+				"license": "MIT",
+				"version": "1.5.3",
+				"filename": "Glimmer.zip",
+				"url": "https://cdn.modrinth.com/data/PgdT4v4a/versions/vTi18ORW/Glimmer-v1.5.3.zip",
+				"size": 5899481,
+				"sha1": "8213099cabb03410c4ac71862cb6296a3c55ea4a",
+				"sha512": "6fd5ffc2e732de004c1a9170dad397b4a512eef42fea21e5f8ee36040a083bb31734064c62932616a466a5ba8bca5f6c3301679a01074f45addc7d1449cf62d0",
+				"folder": "shaderpacks"
+			},
 			"immediatelyfast": {
 				"name": "ImmediatelyFast",
 				"license": "LGPL-3.0-or-later",
@@ -265,6 +343,17 @@
 				"size": 407003,
 				"sha1": "57b04255bfc188959785c4404c95491aebb6d28d",
 				"sha512": "a494d1c205aea1408fec0f9e0d29af36074bc675e12d7410f8063d1e711de0dc6e23bd2239fc488ad9d5ce42fc9b60bf2edde81a4c0ddcb078df6768339a51ba",
+				"folder": "shaderpacks"
+			},
+			"mellow": {
+				"name": "Mellow",
+				"license": "MIT",
+				"version": "3.5.1",
+				"filename": "Mellow.zip",
+				"url": "https://cdn.modrinth.com/data/BUxf36AP/versions/PBhzx8fG/Mellow%20v3.5.1.zip",
+				"size": 1973313,
+				"sha1": "3a0aa9c5b03115ac16d84422151a9353c5c7f198",
+				"sha512": "62a1892563f27fc1ae66e047d52f2b9979c7a67c5dab3ad14089aac721f840d3f663e5b7903de0b21fe3c1798eb5eb698b867483cc32f405153803ee05e898c6",
 				"folder": "shaderpacks"
 			},
 			"sodium": {

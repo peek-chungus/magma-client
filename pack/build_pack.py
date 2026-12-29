@@ -56,8 +56,10 @@ JAVA_OPTIONS = {
 }
 
 # Mods in the "shader-mod" folder wait there. Fabric Loader loads them only if this file names the folder, and the client
-# writes it when a player turns shaders on. OnDemandMod.java has the same two names.
+# writes it when a player turns shaders on. In all other starts it names the second folder, if a pack has mods there.
+# OnDemandMod.java and Updater.java have the same names.
 SHADER_LIST = "config/pneumono-shader-mod.txt"
+WITHOUT_SHADERS = "no-shader-mod"
 
 
 def fetch(url):
@@ -224,7 +226,7 @@ def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
 
 def write_mrpack(path, pack, minecraft, version, loader, mods):
     # This file cannot set Java options, so a shader mod would load in every start. It comes without shaders.
-    mods = {slug: mod for slug, mod in mods.items() if "folder" not in mod}
+    mods = {slug: mod for slug, mod in mods.items() if mod.get("folder") in (None, WITHOUT_SHADERS)}
     index = {
         "formatVersion": 1,
         "game": "minecraft",
