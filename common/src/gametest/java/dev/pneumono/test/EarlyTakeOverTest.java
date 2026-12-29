@@ -7,6 +7,7 @@ import dev.pneumono.test.server.CreateWorldScreenAccess;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
@@ -43,11 +44,16 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 
 	private final List<String> problems = new ArrayList<>();
 	private EarlyServer early;
+	/** The folder in which a crash would be reported while the game waits for the world. */
+	private Path crashFolder;
 	private boolean joined;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
+			if (early != null && crashFolder == null && screen instanceof LevelLoadingScreen) crashFolder = early.getServerDirectory();
+		});
 		ServerPlayConnectionEvents.JOIN.register((connection, sender, server) -> {
 			if (server != early || joined) return;
 			joined = true;
@@ -70,6 +76,7 @@ public final class EarlyTakeOverTest implements FabricClientGameTest {
 			context.clickScreenButton("selectWorld.create");
 			try (TestSingleplayerContext world = playing(context, folder)) {
 				check(context.computeOnClient(minecraft -> minecraft.getSingleplayerServer() == early), "the world was not made early, so this tested nothing");
+				check(context.computeOnClient(minecraft -> minecraft.gameDirectory.toPath()).equals(crashFolder), "the report of a crash while the game waits for the world goes to a folder that gets deleted: " + crashFolder);
 				check(joined, "the test missed the moment when the player joined");
 				switchOnPack(context, world);
 			}

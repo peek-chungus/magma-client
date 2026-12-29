@@ -228,7 +228,8 @@ public final class EarlyServer extends EarlyServerBase {
 
 	@Override
 	public Path getServerDirectory() {
-		return taken || folder == null ? super.getServerDirectory() : folder.path();
+		// Once the player waits for this world, a crash is reported as usual.
+		return taken || folder == null || thread.chosen() ? super.getServerDirectory() : folder.path();
 	}
 
 	@Override
