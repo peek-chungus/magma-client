@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::jar::Kind;
 use crate::problem::{Doing, Problem, Result, problem};
-use crate::{library, modrinth, prism, system};
+use crate::{library, modrinth, prism, system, update};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::borrow::Cow;
@@ -118,6 +118,8 @@ fn call(app: &Arc<App>, name: &str, values: Values) -> Result<Value> {
 		"stop" => app.stop(),
 		"added_seen" => app.added_seen(),
 		"trouble_seen" => app.trouble_seen(),
+		"install_update" if update::install(&app.data) => app.act("close"),
+		"install_update" => return problem("The new version is not whole. The launcher gets it again the next time you open it."),
 		"window" => app.act(&values.action),
 		"set" => set(app, &values)?,
 		"open" => open(app, &values)?,

@@ -3,12 +3,14 @@
 
   package.py --jar 26.4.1=path/to.jar --jar 1.21.11=path/to.jar --exe target/release/Pneumono.exe
 
-Afterwards target/files has the program, catalog.json (what the client is made of), our own jars in "client" and licenses.txt, and
-target/Pneumono-Setup.exe installs all that. Without --exe there is only the catalog and the jars, for trying the launcher out.
+Afterwards target/files has the program, catalog.json (what the client is made of), our own jars in "client" and licenses.txt.
+target/Pneumono-Setup.exe installs all that, and target/launcher.json tells the launchers that are out there about it, once it is on
+the branch "pack". Without --exe there is only the catalog and the jars, for trying the launcher out.
 
 The list of mods comes from pack/lock.json, as for the packs for Prism, so there is only one list to keep.
 """
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -127,7 +129,15 @@ def installer(version, program):
         shutil.copy(loader, FILES)
     setup = FILES.with_name("Pneumono-Setup.exe")
     subprocess.run(["makensis", "-V2", f"-DVERSION={version}", f"-DFILES={FILES}", f"-DOUT={setup}", "installer.nsi"], cwd=HERE, check=True)
-    print(setup, f"{setup.stat().st_size / 1e6:.1f} MB")
+    data = setup.read_bytes()
+    newest = {
+        "version": version,
+        "url": f"{build_pack.RELEASE_URL}/v{version}/{setup.name}",
+        "size": len(data),
+        "sha512": hashlib.sha512(data).hexdigest(),
+    }
+    FILES.with_name("launcher.json").write_text(json.dumps(newest, indent="\t") + "\n")
+    print(setup, f"{len(data) / 1e6:.1f} MB")
 
 
 def main():

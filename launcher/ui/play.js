@@ -31,9 +31,10 @@ export class PlayPage {
 	}
 
 	/** The line under the big button, and what the link in it does. */
-	explain({ task, started, prism, games, game }) {
+	explain({ task, started, update, prism, games, game }) {
 		if (task) return task.total ? [`${size(Math.min(task.done, task.total))} of ${size(task.total)}`, "Cancel", () => call("stop")] : [""];
 		if (started) return [started.slow ? "Prism is still getting Minecraft ready. The first time takes a few minutes." : "Prism opens Minecraft now."];
+		if (update) return [`Version ${update} is ready.`, "Restart the launcher", () => call("install_update")];
 		if (!prism) return ["It is free, signs you in and starts the game for us.", "I have it already", () => call("pick_prism")];
 		const { own } = games.find(one => one.id === game), mods = () => this.open("mods");
 		return own ? [`With ${own} ${own === 1 ? "mod" : "mods"} of yours.`, "Change", mods] : ["Mods work right away.", "Add some", mods];

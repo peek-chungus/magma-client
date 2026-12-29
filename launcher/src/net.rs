@@ -36,6 +36,17 @@ pub trait Watch: Sync {
 	fn stopped(&self) -> bool;
 }
 
+/// For a download that nobody waits for.
+pub struct Unwatched;
+
+impl Watch for Unwatched {
+	fn got(&self, _: u64) {}
+
+	fn stopped(&self) -> bool {
+		false
+	}
+}
+
 impl Net {
 	pub fn new() -> Net {
 		// Windows itself does the encryption and knows whom to trust, as for all other programs on this PC.

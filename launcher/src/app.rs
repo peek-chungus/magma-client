@@ -49,6 +49,8 @@ struct State {
 	started: Option<Started>,
 	added: Option<Added>,
 	trouble: Option<Trouble>,
+	/// A newer version of the launcher that only has to be installed.
+	update: Option<String>,
 	/// Whether the player is about to drop files into the window.
 	dragging: bool,
 }
@@ -164,6 +166,7 @@ impl App {
 			"started": state.started,
 			"added": state.added,
 			"trouble": state.trouble,
+			"update": state.update,
 			"dragging": state.dragging,
 		})
 	}
@@ -200,6 +203,10 @@ impl App {
 
 	pub fn trouble_seen(&self) {
 		self.change(|state| state.trouble = None);
+	}
+
+	pub fn update_waits(&self, version: String) {
+		self.change(|state| state.update = Some(version));
 	}
 
 	pub fn dragging(&self, dragging: bool) {

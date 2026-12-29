@@ -5,8 +5,8 @@
 //
 // Not for a PC that somebody plays on: it puts a stand-in where Prism Launcher would be. Pictures of the screen go to target/pictures.
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
 const [setup, standIn] = process.argv.slice(2).map(path => resolve(path));
 const { LOCALAPPDATA, APPDATA } = process.env;
@@ -35,9 +35,11 @@ function picture(name) {
 		[Drawing.Graphics]::FromImage($b).CopyFromScreen($s.Location, [Drawing.Point]::Empty, $s.Size); $b.Save('${join(PICTURES, `${++taken}-${name}.png`)}')`);
 }
 
-/** Starts the launcher and returns a function that runs code inside of its page. */
+process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = `--remote-debugging-port=${PORT}`;
+const start = () => spawn(PROGRAM, { detached: true, stdio: "ignore" });
+
+/** Waits for the launcher's window and returns a function that runs code inside of its page. */
 async function open() {
-	spawn(PROGRAM, { detached: true, stdio: "ignore", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` } });
 	const page = await until("the window opens", async () => {
 		const pages = await fetch(`http://127.0.0.1:${PORT}/json`).then(answer => answer.json(), () => []);
 		return pages.find(one => one.type === "page" && one.url.startsWith("https://pneumono.localhost/"));
@@ -67,6 +69,7 @@ const click = (run, text, inside = "body") => until(`click "${text}"`, () => run
 execFileSync(setup, ["/S"]);
 await until("the installer puts everything in its place", () => existsSync(PROGRAM) && existsSync(join(HOME, "licenses.txt")) && readdirSync(join(HOME, "client")).length === 2);
 
+start();
 let page = await open();
 await until("it says that Prism is missing", () => page(says("Get Prism Launcher")));
 await pause(1);
@@ -102,15 +105,26 @@ await until("Prism sees the mod in its own folder", () => asked[0] === "--launch
 await until("Prism has the settings", () => readFileSync(join(game, "instance.cfg"), "utf8").includes("client-mods.txt"));
 await until("the launcher closes once the game has a window", () => running() === 0);
 
+start();
 page = await open();
 execFileSync(PROGRAM);
 await until("a second start only shows the first window", () => running() === 1);
 await page(`document.querySelector(".window .close").click()`).catch(() => {});
 await until("the cross closes it", () => running() === 0);
 
+// As if the launcher had found this same installer as a newer version the last time.
+const update = join(DATA, "update"), newest = JSON.parse(readFileSync(join(dirname(setup), "launcher.json"), "utf8"));
+mkdirSync(update, { recursive: true });
+copyFileSync(setup, join(update, "Pneumono-Setup.exe"));
+writeFileSync(join(update, "launcher.json"), JSON.stringify({ ...newest, version: "99.0.0" }));
+start();
+await pause(1);
+picture("update");
 page = await open();
+await until("the new version is installed first, and only once", () => !existsSync(join(update, "launcher.json")) && running() === 1);
+
 execFileSync(setup, ["/S"]);
-await until("an update closes the launcher first", () => running() === 0);
+await until("the installer closes an open launcher", () => running() === 0);
 execFileSync(join(HOME, "Uninstall.exe"), ["/S"]);
 await until("it is gone again", () => !existsSync(HOME));
 await until("the player's mods are still there", () => readdirSync(mods).length > 0);

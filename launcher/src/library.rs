@@ -7,7 +7,7 @@ use crate::games;
 use crate::jar::{About, Jar, Kind};
 use crate::mods::{self, Item, Own};
 use crate::modrinth::{self, Version};
-use crate::net::Watch;
+use crate::net::Unwatched;
 use crate::projects::Project;
 use crate::packs;
 use crate::problem::{Doing, Result, Trouble, WayOut, problem};
@@ -27,16 +27,6 @@ const DISTANT_HORIZONS: (&str, &str) = ("distanthorizons", "dh-vulkanmod");
 pub enum Got {
 	With(Vec<String>),
 	Trouble(Trouble),
-}
-
-struct Unwatched;
-
-impl Watch for Unwatched {
-	fn got(&self, _: u64) {}
-
-	fn stopped(&self) -> bool {
-		false
-	}
 }
 
 /// Something from Modrinth that is downloaded, but not yet in the folder of a game.
