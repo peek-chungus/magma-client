@@ -18,13 +18,16 @@ claims here until they have been measured against normal Minecraft.
 - Motion blur that lasts equally long at any FPS, a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
+- Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
+  On 1.21.11 with Vulkan it also makes clouds and drawing settings in the background, and updates chunks a few per frame
 - Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
   Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
   They cost nothing until you turn them on, because the game only loads them after that
 - Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade.
   With the Prism files, a small program sometimes works on for about ten seconds after you close the game: the first time, and
   after updates. It gets the game's code ready for the next start, in a file of about 150 MB in the game's folder
-- Faster new-world loading, background FPS limit, particle reducer
+- Faster world loading: while you are still in the menus, the game loads what your worlds need and already makes the next new one
+- Background FPS limit, particle reducer
 - Busy servers: works out the sidebar, the player list and the names over players once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
 - Faster drawing: finds out what is in view once for several frames, skips the sides of items that face away from you, and does less work for texts, items, mobs, particles and see-through things, without changing how anything looks
 - Auto-tune: looks at your PC on first launch, suggests turning down what is too heavy for it, and changes settings

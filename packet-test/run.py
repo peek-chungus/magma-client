@@ -210,6 +210,8 @@ rawMouseInput:true
         time.sleep(3); close_window()
         try: client.wait(60)
         except subprocess.TimeoutExpired: give_up("the game did not close")
+        # With the Java options of our packs, a small program now puts the classes that the game used in an archive for the next start
+        wait("the class archive", lambda: not (game / ".pneumono/new-classes.txt").exists())
     client = start([*command, "--quickPlayMultiplayer", f"127.0.0.1:{front}"], game)
     try:
         if a.pack:

@@ -17,8 +17,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,10 +60,17 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.joinedServer());
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Modules.FOOD.describe(stack, lines));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
+		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
+			if (screen instanceof CreativeModeInventoryScreen) Modules.FEWER_FREEZES.creativeInventoryOpens(minecraft.player);
+		});
+		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
+			if (client) Modules.FEWER_FREEZES.tagsLoaded();
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			TickCache.newTick();
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
+			Modules.FEWER_FREEZES.tick(minecraft);
 			Modules.SERVER_LOCK.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();

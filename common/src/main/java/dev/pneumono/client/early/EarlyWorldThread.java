@@ -35,6 +35,7 @@ final class EarlyWorldThread extends Thread {
 
 	private final Path parent;
 	private final GameData.Source source;
+	private PreparedData prepared;
 
 	private EarlyWorldThread previous;
 	private EarlyFolder folder;
@@ -44,23 +45,41 @@ final class EarlyWorldThread extends Thread {
 	/** The settings the world is being made with. */
 	private Plan plan;
 	private boolean chosen;
+	private volatile boolean justInCase;
 	private volatile boolean unwanted;
 	private volatile boolean failed;
 	private volatile EarlyServer server;
 	private volatile boolean stopped;
 
-	EarlyWorldThread(Path parent, GameData.Source source, EarlyWorldThread previous) {
+	/** Data that is already there means that the player is still looking at the list of worlds. */
+	EarlyWorldThread(Path parent, GameData.Source source, PreparedData prepared, EarlyWorldThread previous) {
 		super("Server thread");
 		this.parent = parent;
 		this.source = source;
+		this.prepared = prepared;
 		this.previous = previous;
+		justInCase = prepared != null;
 		// Otherwise it would get that of the render thread, which has the highest, and could slow down the screen.
 		setPriority(NORM_PRIORITY);
 	}
 
+	/** Whether the player may not even want a new world. Then only what it takes to enter it is made. */
+	boolean justInCase() {
+		return justInCase;
+	}
+
+	void wanted() {
+		justInCase = false;
+		LockSupport.unpark(this);
+	}
+
 	/** Whether this world is still right for these settings, or can still be made with them. */
 	synchronized boolean fits(EarlyWorld.Settings wanted) {
-		return plan != null ? plan.settings.equals(wanted) : source.equals(wanted.source());
+		return plan != null ? plan.settings.equals(wanted) : uses(wanted.source());
+	}
+
+	boolean uses(GameData.Source source) {
+		return this.source.equals(source);
 	}
 
 	/**
@@ -68,9 +87,13 @@ final class EarlyWorldThread extends Thread {
 	 * items and tags of another world whose data was loaded later. Null if they are changing them again.
 	 */
 	synchronized void settled(Plan plan) {
-		if (plan != null && data != null) data.makeCurrent();
+		if (plan != null) makeCurrent();
 		next = plan;
 		LockSupport.unpark(this);
+	}
+
+	synchronized void makeCurrent() {
+		if (data != null) data.makeCurrent();
 	}
 
 	/** Whether the server can start now. From here on, no other server can until this thread has ended. */
@@ -144,7 +167,8 @@ final class EarlyWorldThread extends Thread {
 			PackRepository packs = ServerPacksSource.createPackRepository(folder.access());
 			// Once nobody wants this world anymore, whatever is left of the loading would only slow down the game. It also ends with
 			// replacing the game's item data and tags, and that must not happen once another world took over.
-			CompletableFuture<GameData> loading = GameData.load(source, packs, whileWanted(Util.backgroundExecutor()), whileWanted(Minecraft.getInstance()), this::loaded);
+			CompletableFuture<GameData> loading = GameData.load(source, packs, prepared, whileWanted(Util.backgroundExecutor()), whileWanted(Minecraft.getInstance()), this::loaded);
+			prepared = null;
 			loading.whenComplete((data, error) -> LockSupport.unpark(this));
 			while (!loading.isDone()) {
 				if (unwanted) return;

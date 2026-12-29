@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.serialization.JsonOps;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.early.EarlyServer;
+import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.GameData;
 import dev.pneumono.test.server.CreateWorldScreenAccess;
@@ -10,33 +11,46 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.impl.client.gametest.context.TestSingleplayerContextImpl;
 import net.fabricmc.fabric.impl.client.gametest.threading.ThreadingImpl;
 import net.fabricmc.fabric.impl.client.gametest.world.TestWorldSaveImpl;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -44,12 +58,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Worlds that are made while the player is still on the Create World screen. Pressing Create must give the same world as the
- * game makes by itself, whatever the player did before that.
+ * Worlds that are loaded or made while the player is still in the menus. The player must get the same world as the game would
+ * have made by itself, whatever they did before that.
  */
 public final class EarlyWorldTest implements FabricClientGameTest {
 	private static final String SEED = "8675309";
@@ -65,6 +81,8 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	private static volatile boolean freeze;
 
 	private final List<String> problems = new ArrayList<>();
+	private final Set<Long> seeds = new HashSet<>();
+	private TestWorldSave saved;
 
 	/** What the game generated around the spawn point. */
 	private record Generated(BlockPos spawn, String biomesAndStructures, char[] blocks) {}
@@ -80,10 +98,14 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			if (freeze) server.tickRateManager().setFrozen(true);
 		});
+		// Without a graphics card, blurring what is behind a menu takes a second per frame, and the server has to wait for every frame.
+		context.runOnClient(minecraft -> minecraft.options.menuBackgroundBlurriness().set(0));
 		Modules.FAST_WORLD_LOAD.enabled.set(true);
 		EarlyWorlds.allow(true);
 		try {
 			Generated early = takenOver(context);
+			dataPack(context);
+			untouched(context);
 			compare("a world the game made after the settings changed at the last moment", changedAtTheLastMoment(context), early);
 			compare("a world that was taken over while it looked for a spawn point", takenOverAtTheStart(context), early);
 			cancelled(context);
@@ -126,18 +148,24 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 			world.getServer().runOnServer(server -> {
 				settingsArrived(server, "the new world");
 				itemsBelongTo(server, "the new world");
+				strongholdsAreWhereTheyBelong(server, "the new world");
 			});
 			check(context.computeOnClient(minecraft -> minecraft.gameMode.getPlayerMode() == GameType.CREATIVE), "the player is not in creative mode");
 			context.takeScreenshot("early-world");
 			left = world.getServer().computeOnServer(server -> blocks(server.overworld(), generated.spawn));
 		}
 		context.waitFor(EarlyWorldTest::nothingLeft);
+		saved = world.getWorldSave();
 
+		openList(context);
+		Object prepared = context.computeOnClient(minecraft -> EarlyWorlds.preparedData());
 		freeze = true;
-		try (TestSingleplayerContext again = world.getWorldSave().open()) {
-			Chunks.waitFor(again);
+		try (TestSingleplayerContext again = openSaved(context)) {
 			again.getServer().runOnServer(server -> {
+				check(EarlyWorlds.data(server) == prepared, "the saved world did not use the data that was loaded on the list of worlds");
 				settingsArrived(server, "the saved world");
+				itemsBelongTo(server, "the saved world");
+				strongholdsAreWhereTheyBelong(server, "the saved world");
 				check(server.getWorldData().overworldData().getRespawnData().pos().equals(new BlockPos(8, 200, 8)), "the world spawn was not saved");
 				check(server.getPlayerList().getPlayers().getFirst().getInventory().countItem(Items.DIAMOND) == 7, "the player's items were not saved");
 				check(Arrays.equals(blocks(server.overworld(), generated.spawn), left), "blocks changed while the world was saved and opened again");
@@ -146,6 +174,39 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 			freeze = false;
 		}
 		return generated;
+	}
+
+	/** A saved world with a data pack of its own can't use the data that was loaded on the list of worlds. */
+	private void dataPack(ClientGameTestContext context) {
+		Identifier function = Identifier.fromNamespaceAndPath("pneumono-test", "hello");
+		openList(context);
+		Object prepared = context.computeOnClient(minecraft -> EarlyWorlds.preparedData());
+		int format = SharedConstants.getCurrentVersion().packVersion(PackType.SERVER_DATA).major();
+		write(saved.getSaveDirectory().resolve("datapacks/test/pack.mcmeta"), "{\"pack\": {\"description\": \"\", \"min_format\": %d, \"max_format\": %d}}".formatted(format, format));
+		write(saved.getSaveDirectory().resolve("datapacks/test/data/pneumono-test/function/hello.mcfunction"), "say hello");
+		try (TestSingleplayerContext world = openSaved(context)) {
+			world.getServer().runOnServer(server -> {
+				check(server.getFunctions().get(function).isPresent(), "a saved world opened without its data pack");
+				check(EarlyWorlds.data(server) != prepared, "a saved world with a data pack used data without it");
+				itemsBelongTo(server, "the saved world with a data pack");
+			});
+		}
+	}
+
+	/** The quickest way: the player just presses the two buttons, so the world that was started on the list of worlds is the right one. */
+	private void untouched(ClientGameTestContext context) {
+		openFromList(context);
+		EarlyServer early = context.computeOnClient(minecraft -> EarlyWorlds.server());
+		long seed = context.computeOnClient(minecraft -> settings().getSettings().options().seed());
+		Path folder = folder(context);
+		context.clickScreenButton("selectWorld.create");
+		try (TestSingleplayerContext world = playing(context, folder)) {
+			check(context.computeOnClient(minecraft -> minecraft.getSingleplayerServer() == early), "the world that was started on the list of worlds was not used");
+			world.getServer().runOnServer(server -> {
+				check(server.overworld().getSeed() == seed, "a world has another seed than the one on the Create World screen");
+				itemsBelongTo(server, "a world that was started on the list of worlds");
+			});
+		}
 	}
 
 	/** Another world is ready, and the player presses Create in the same moment as changing the settings back. */
@@ -169,7 +230,7 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 
 	/** The player is still typing, so nothing is made yet, and then presses Create. */
 	private Generated takenOverAtTheStart(ClientGameTestContext context) {
-		open(context);
+		openFromList(context);
 		int[] typed = {0};
 		context.waitFor(minecraft -> {
 			if (EarlyWorlds.waiting() && !ThreadingImpl.isServerRunning) return true;
@@ -190,11 +251,12 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	}
 
 	private void cancelled(ClientGameTestContext context) {
-		open(context);
+		openFromList(context);
 		context.runOnClient(minecraft -> setType(WorldPresets.FLAT));
 		waitForChunks(context, 1);
 		List<Path> saves = context.computeOnClient(minecraft -> files(minecraft.getLevelSource().getBaseDir()));
 		context.runOnClient(minecraft -> ((CreateWorldScreen) Game.screen()).popScreen());
+		context.setScreen(TitleScreen::new);
 		context.waitFor(minecraft -> !ThreadingImpl.isServerRunning && nothingLeft(minecraft));
 		check(saves.equals(context.computeOnClient(minecraft -> files(minecraft.getLevelSource().getBaseDir()))), "a cancelled world was saved");
 	}
@@ -215,6 +277,29 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 			DataComponentMap.CODEC.encodeStart(ops, item.components()).ifError(error -> wrong.add(item + ": " + error.message()));
 		}
 		check(wrong.isEmpty(), wrong.size() + " items in " + where + " belong to another one, such as " + (wrong.isEmpty() ? null : wrong.getFirst()));
+	}
+
+	/** Our client looks for them later than the game does. That must not change where they are, nor which chunks have one. */
+	private void strongholdsAreWhereTheyBelong(MinecraftServer server, String where) {
+		ServerLevel level = server.overworld();
+		ServerChunkCache chunks = level.getChunkSource();
+		Registry<StructureSet> sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
+		var strongholds = (ConcentricRingsStructurePlacement) sets.getOrThrow(BuiltinStructureSets.STRONGHOLDS).value().placement();
+		Modules.FAST_WORLD_LOAD.enabled.set(false);
+		List<ChunkPos> right = chunks.getGenerator().createState(sets, chunks.randomState(), level.getSeed()).getRingPositionsFor(strongholds);
+		Modules.FAST_WORLD_LOAD.enabled.set(true);
+		ChunkGeneratorStructureState ours = chunks.getGeneratorState();
+		check(right.size() == 128, "the game has " + right.size() + " strongholds");
+		for (ChunkPos stronghold : right) {
+			int middleX = SectionPos.blockToSectionCoord(stronghold.getMinBlockX()), middleZ = SectionPos.blockToSectionCoord(stronghold.getMinBlockZ());
+			for (int x = middleX - 10; x <= middleX + 10; x++) {
+				for (int z = middleZ - 10; z <= middleZ + 10; z++) {
+					ChunkPos chunk = new ChunkPos(x, z);
+					check(strongholds.isStructureChunk(ours, x, z) == right.contains(chunk), where + " is wrong about a stronghold at " + chunk);
+				}
+			}
+		}
+		check(ours.getRingPositionsFor(strongholds).equals(right), "the strongholds of " + where + " are at " + ours.getRingPositionsFor(strongholds) + " instead of " + right);
 	}
 
 	private void compare(String what, Generated other, Generated early) {
@@ -286,8 +371,37 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 	}
 
 	private static void open(ClientGameTestContext context) {
-		context.waitFor(minecraft -> !ThreadingImpl.isServerRunning);
+		EarlyWorlds.left(context);
 		context.runOnClient(minecraft -> CreateWorldScreen.openFresh(minecraft, () -> Game.setScreen(new TitleScreen())));
+	}
+
+	/** Opens the list of worlds and waits until a new one is ready to be entered, and the data for whatever the player opens is there. */
+	private void openList(ClientGameTestContext context) {
+		EarlyWorlds.left(context);
+		context.setScreen(() -> new SelectWorldScreen(new TitleScreen()));
+		context.waitFor(minecraft -> EarlyWorlds.chunksReady() >= NEAREST_CHUNKS && EarlyWorld.screenIsReady(), TIMEOUT);
+		context.waitTicks(10);
+		context.runOnClient(minecraft -> itemsBelongTo(EarlyWorlds.server(), "the world that is being made on the list of worlds"));
+		check(context.computeOnClient(minecraft -> EarlyWorlds.chunksReady()) == NEAREST_CHUNKS, "more chunks than it takes to enter a world were made for a player who may not want one");
+	}
+
+	/** What players do: from the list of worlds to the Create World screen. It has nothing left to load, and shows the settings of the world that is already there. */
+	private void openFromList(ClientGameTestContext context) {
+		openList(context);
+		Object prepared = context.computeOnClient(minecraft -> EarlyWorlds.preparedData());
+		EarlyServer early = context.computeOnClient(minecraft -> EarlyWorlds.server());
+		context.clickScreenButton("selectWorld.create");
+		check(context.computeOnClient(minecraft -> settings().getSettings().dataPackResources() == prepared), "the Create World screen did not use the data that was loaded on the list of worlds");
+		waitForChunks(context, NEAREST_CHUNKS + 1);
+		check(context.computeOnClient(minecraft -> EarlyWorlds.server() == early), "the Create World screen started over with a new world");
+		check(seeds.add(context.computeOnClient(minecraft -> settings().getSettings().options().seed())), "two new worlds got the same seed");
+	}
+
+	/** The player opens the saved world from the list of worlds. */
+	private TestSingleplayerContext openSaved(ClientGameTestContext context) {
+		Path folder = saved.getSaveDirectory();
+		inTick = minecraft -> minecraft.createWorldOpenFlows().openWorld(folder.getFileName().toString(), () -> {});
+		return playing(context, folder);
 	}
 
 	private static WorldCreationUiState settings() {
@@ -300,12 +414,12 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 
 	/** The whole game uses the data that was loaded last. Usually that is the early world's, but the screen loads some too when data packs change. */
 	private static void screenLoadedLater(ClientGameTestContext context) {
-		context.runOnClient(minecraft -> GameData.makeCurrent(settings().getSettings()));
+		context.runOnClient(minecraft -> GameData.makeCurrent(settings().getSettings().dataPackResources()));
 	}
 
 	/** Waits until the world for the current settings has this many chunks. */
 	private static void waitForChunks(ClientGameTestContext context, int chunks) {
-		context.waitFor(minecraft -> EarlyWorlds.chunksReady() >= chunks, TIMEOUT);
+		context.waitFor(minecraft -> EarlyWorlds.upToDate() && EarlyWorlds.chunksReady() >= chunks, TIMEOUT);
 	}
 
 	private static Path folder(ClientGameTestContext context) {
@@ -323,6 +437,15 @@ public final class EarlyWorldTest implements FabricClientGameTest {
 		TestSingleplayerContext world = new TestSingleplayerContextImpl(context, new TestWorldSaveImpl(context, folder), server);
 		Chunks.waitFor(world);
 		return world;
+	}
+
+	private static void write(Path file, String text) {
+		try {
+			Files.createDirectories(file.getParent());
+			Files.writeString(file, text);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	static boolean nothingLeft(Minecraft minecraft) {

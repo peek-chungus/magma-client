@@ -17,9 +17,9 @@ final class SpawnChunks {
 	private static final int NEAREST = 3;
 	private static final int CORES = Runtime.getRuntime().availableProcessors();
 	/** Enough to keep every core busy while the player is still picking settings. */
-	private static final int AT_ONCE = 3 * CORES;
+	static final int MANY = 3 * CORES;
 	/** Once the player is waiting, joining the world needs some of the cores. */
-	private static final int AT_ONCE_WHILE_JOINING = Math.max(1, CORES - 3);
+	static final int FEW = Math.max(1, CORES - 3);
 
 	private record Chunk(int x, int z) {}
 
@@ -43,7 +43,8 @@ final class SpawnChunks {
 		}
 	}
 
-	void load(boolean joining) {
+	/** Asks for more chunks, but not for more than this many at a time. The nearest ones always come at once. */
+	void load(int atOnce) {
 		if (next == 0) {
 			// One ticket for all of them makes the game start with the ones in the middle.
 			chunks.addTicketWithRadius(TicketType.PLAYER_LOADING, new ChunkPos(centerX, centerZ), NEAREST);
@@ -53,7 +54,6 @@ final class SpawnChunks {
 		}
 		loading.removeIf(chunk -> chunks.getChunkNow(chunk.x, chunk.z) != null);
 		if (!loading.isEmpty() && ring(loading.getFirst()) <= NEAREST) return;
-		int atOnce = joining ? AT_ONCE_WHILE_JOINING : AT_ONCE;
 		while (loading.size() < atOnce && next < all.size()) {
 			Chunk chunk = all.get(next++);
 			chunks.addTicketWithRadius(TicketType.PLAYER_LOADING, new ChunkPos(chunk.x, chunk.z), 0);
