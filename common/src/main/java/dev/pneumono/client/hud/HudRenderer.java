@@ -65,6 +65,7 @@ public final class HudRenderer {
 	private void drawBoxes(Draw draw, int screenWidth, int screenHeight) {
 		Options options = Minecraft.getInstance().options;
 		float gameUnit = 1 / Game.uiScale();
+		OtherTexts.keepFree(layout, gameUnit);
 		Minimap.keepFree(layout, gameUnit);
 		Modules.SIDEBAR_AND_CHAT.keepFree(layout, gameUnit);
 		keepSubtitlesFree(options.showSubtitles().get(), gameUnit);
@@ -94,6 +95,11 @@ public final class HudRenderer {
 	/** Moves a box to where the player drags it, given by the corner of its space, in line with whatever is within reach. */
 	public void drag(HudItem item, int x, int y, int reach) {
 		layout.drag(box(item), x, y, reach);
+	}
+
+	/** Moves a box a little with the keyboard. */
+	public void nudge(HudItem item, int dx, int dy) {
+		layout.nudge(box(item), dx, dy);
 	}
 
 	/** The player let go of it, so the others make room. */

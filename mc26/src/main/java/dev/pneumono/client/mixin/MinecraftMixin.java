@@ -3,6 +3,7 @@ package dev.pneumono.client.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Frames;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
@@ -16,6 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
@@ -36,6 +38,12 @@ abstract class MinecraftMixin {
 	@ModifyExpressionValue(method = "doWorldLoad", at = @At(value = "CONSTANT", args = "longValue=500"))
 	private long pneumono$noCloseDelay(long delay) {
 		return Modules.FAST_WORLD_LOAD.on() ? 0 : delay;
+	}
+
+	/** A benchmark runs without VSync, whatever the player has set. */
+	@ModifyExpressionValue(method = "renderFrame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;", ordinal = 0), slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;enableVsync()Lnet/minecraft/client/OptionInstance;")))
+	private Object pneumono$noVsync(Object vsync) {
+		return Benchmark.running() ? Boolean.FALSE : vsync;
 	}
 
 	/** The first two keys read are the ones that save and load a creative hotbar. Saving is on C too, the same key as zoom. */

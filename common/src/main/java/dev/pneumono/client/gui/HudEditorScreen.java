@@ -12,12 +12,19 @@ import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Drag boxes to move them, scroll over one to resize it, right-click to reset it. */
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Drag boxes to move them, scroll over one to resize it, right-click to reset it. With the keyboard, Tab goes from box to box. */
 public final class HudEditorScreen extends ClientScreen {
 	private static final int SNAP = 4;
+	/** How far an arrow key moves a box while Shift is held. */
+	private static final int FAR = 10;
+	private final Map<HudItem, KeyStop> stops = new LinkedHashMap<>();
 	private HudItem dragging;
 	private double grabX;
 	private double grabY;
@@ -37,8 +44,40 @@ public final class HudEditorScreen extends ClientScreen {
 
 	@Override
 	protected void build() {
+		stops.clear();
+		// Where the boxes are is known once they are drawn.
+		for (HudItem item : Modules.HUD) if (item.on()) stops.put(item, addRenderableWidget(new KeyStop(0, 0, 0, 0, () -> says(item), event -> key(item, event))));
 		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(width / 2 + 2, height / 2 + 14, 80, 20).build());
 		addRenderableWidget(Button.builder(Component.literal("Presets"), b -> Game.setScreen(new HudPresetScreen(this))).bounds(width / 2 - 82, height / 2 + 14, 80, 20).build());
+	}
+
+	private static String says(HudItem item) {
+		HudLayout.Box box = HudRenderer.OWN.box(item);
+		return item.name + ", " + box.left() + " from the left, " + box.top() + " from the top, " + Math.round(item.scale.get() * 100) + " percent";
+	}
+
+	private boolean key(HudItem item, KeyEvent event) {
+		int far = event.hasShiftDown() ? FAR : 1;
+		if (event.isLeft()) HudRenderer.OWN.nudge(item, -far, 0);
+		else if (event.isRight()) HudRenderer.OWN.nudge(item, far, 0);
+		else if (event.isUp()) HudRenderer.OWN.nudge(item, 0, -far);
+		else if (event.isDown()) HudRenderer.OWN.nudge(item, 0, far);
+		else if (event.key() == InputConstants.KEY_PAGEUP) item.scale.step(1);
+		else if (event.key() == InputConstants.KEY_PAGEDOWN) item.scale.step(-1);
+		else if (event.key() == InputConstants.KEY_DELETE || event.key() == InputConstants.KEY_BACKSPACE) reset(item);
+		else return false;
+		return true;
+	}
+
+	private static void reset(HudItem item) {
+		item.position.reset();
+		item.scale.reset();
+	}
+
+	/** The box that the player went to with the keyboard, or null. */
+	private HudItem chosen() {
+		for (Map.Entry<HudItem, KeyStop> stop : stops.entrySet()) if (stop.getValue().chosen()) return stop.getKey();
+		return null;
 	}
 
 	@Override
@@ -50,7 +89,12 @@ public final class HudEditorScreen extends ClientScreen {
 
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
-		draw.centeredText("Drag to move, scroll to resize, right-click to reset", width / 2, height / 2 - 24, 0xFFFFFFFF);
+		if (chosen() == null) {
+			draw.centeredText("Drag to move, scroll to resize, right-click to reset", width / 2, height / 2 - 24, 0xFFFFFFFF);
+		} else {
+			draw.centeredText("Arrow keys move the box, faster with Shift", width / 2, height / 2 - 36, 0xFFFFFFFF);
+			draw.centeredText("Page Up and Page Down resize it, Delete resets it", width / 2, height / 2 - 24, 0xFFFFFFFF);
+		}
 		if (Modules.HUD.stream().noneMatch(item -> item.on() && item.hasTile())) draw.centeredText("Turn on some HUD features first", width / 2, height / 2 - 38, 0xFFFFAB91);
 		HudRenderer.OWN.draw(draw, width, height, true);
 	}
@@ -62,10 +106,16 @@ public final class HudEditorScreen extends ClientScreen {
 	@Override
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		HudItem hovered = dragging != null ? dragging : at(mouseX, mouseY);
+		HudItem byKeyboard = chosen();
+		HudItem hovered = dragging != null ? dragging : byKeyboard != null ? byKeyboard : at(mouseX, mouseY);
 		for (HudItem item : Modules.HUD) {
 			HudLayout.Box box = HudRenderer.OWN.box(item);
 			if (box.shown()) outline(draw, box, item == hovered ? theme.accent : 0x80FFFFFF);
+			// The arrow keys go from a button to the box that lies in that direction.
+			KeyStop stop = stops.get(item);
+			if (stop == null) continue;
+			stop.setRectangle(box.width(), box.height(), box.x(), box.y());
+			stop.active = box.shown();
 		}
 	}
 
@@ -104,8 +154,7 @@ public final class HudEditorScreen extends ClientScreen {
 		HudItem item = at(event.x(), event.y());
 		if (item == null) return false;
 		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
-			item.position.reset();
-			item.scale.reset();
+			reset(item);
 		} else if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			dragging = item;
 			grabX = event.x() - HudRenderer.OWN.box(item).left();

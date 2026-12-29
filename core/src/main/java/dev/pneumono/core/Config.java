@@ -27,6 +27,8 @@ public final class Config {
 	private JsonObject read = new JsonObject();
 	/** What the file holds now. A menu that is closed without a change doesn't have to wait for the disk. */
 	private String written;
+	/** What the last call of {@link #saveSettled} would have written. */
+	private String settling;
 
 	public Config(Path file) {
 		this.file = file;
@@ -108,6 +110,22 @@ public final class Config {
 	}
 
 	public void save(List<? extends Module> modules) throws IOException {
+		write(text(modules));
+	}
+
+	/**
+	 * For a menu that is still open, called about once a second. Saves only what has stayed the same since the last call, so that
+	 * a slider doesn't write to the disk all the time while it is moved. Returns whether everything is in the file now.
+	 */
+	public boolean saveSettled(List<? extends Module> modules) throws IOException {
+		String text = text(modules);
+		boolean settled = text.equals(settling);
+		settling = text;
+		if (settled) write(text);
+		return settled;
+	}
+
+	private String text(List<? extends Module> modules) {
 		JsonObject root = read.deepCopy();
 		root.addProperty(VERSION, CURRENT);
 		for (Module m : modules) {
@@ -125,7 +143,10 @@ public final class Config {
 			}
 			if (!out.isEmpty()) root.add(m.id, out);
 		}
-		String text = GSON.toJson(root);
+		return GSON.toJson(root);
+	}
+
+	private void write(String text) throws IOException {
 		if (text.equals(written) && Files.exists(file)) return;
 		WholeFile.save(file, text);
 		written = text;

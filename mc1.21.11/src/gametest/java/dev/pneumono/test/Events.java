@@ -26,6 +26,11 @@ public final class Events {
 		WAITING.add(() -> ((KeyboardProbe) minecraft.keyboardHandler).pneumono$keyPress(minecraft.getWindow().handle(), down ? InputConstants.PRESS : InputConstants.RELEASE, new KeyEvent(key, 0, 0)));
 	}
 
+	/** Presses a key at once, together with Shift. The test library does not tell the game about Shift. */
+	static void withShift(Minecraft minecraft, int key) {
+		for (int action : new int[] {InputConstants.PRESS, InputConstants.RELEASE}) ((KeyboardProbe) minecraft.keyboardHandler).pneumono$keyPress(minecraft.getWindow().handle(), action, new KeyEvent(key, 0, 1));
+	}
+
 	static void button(Minecraft minecraft, boolean down) {
 		WAITING.add(() -> ((MouseProbe) minecraft.mouseHandler).pneumono$onButton(minecraft.getWindow().handle(), new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0), down ? InputConstants.PRESS : InputConstants.RELEASE));
 	}

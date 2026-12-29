@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -63,6 +64,50 @@ class CoreTest {
 		Files.delete(f);
 		config.save(List.of(s));
 		assertTrue(Files.readString(f).contains("8"));
+	}
+
+	/** A menu that is still open saves about once a second, but not while a slider moves. */
+	@Test void anOpenMenuSavesWhatStaysTheSame(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		Config config = new Config(f);
+		Sample s = new Sample();
+		for (double size = 6; size < 9; size++) {
+			s.size.set(size);
+			assertFalse(config.saveSettled(List.of(s)));
+			assertFalse(Files.exists(f), "saved while the slider was moving");
+		}
+		assertTrue(config.saveSettled(List.of(s)));
+		assertTrue(Files.readString(f).contains("8"));
+		FileTime old = FileTime.fromMillis(1_000_000);
+		Files.setLastModifiedTime(f, old);
+		config.saveSettled(List.of(s));
+		assertEquals(old, Files.getLastModifiedTime(f), "written again without a change");
+	}
+
+	@Test void aFolderThatCannotBeWrittenIsAProblemEachTime(@TempDir Path dir) throws Exception {
+		Files.writeString(dir.resolve("file"), "");
+		Config config = new Config(dir.resolve("file/c.json"));
+		for (int i = 0; i < 2; i++) assertThrows(IOException.class, () -> config.save(List.of(new Sample())));
+	}
+
+	@Test void arrowKeysChangeEveryKindOfSetting() {
+		Setting.Num number = new Setting.Num("n", "n", 1, 0.5, 3, 0.05);
+		number.step(1);
+		assertEquals(1.05, number.get());
+		number.step(-1);
+		assertTrue(number.isDefault());
+		for (int i = 0; i < 100; i++) number.step(-1);
+		assertEquals(0.5, number.get());
+		Setting.Bool flag = new Setting.Bool("b", "b", true);
+		flag.step(1);
+		assertTrue(flag.get());
+		flag.step(-1);
+		assertFalse(flag.get());
+		Setting.Choice<HudPosition.Anchor> choice = new Setting.Choice<>("c", "c", HudPosition.Anchor.START);
+		choice.step(-1);
+		assertEquals(HudPosition.Anchor.END, choice.get());
+		choice.step(1);
+		assertEquals(HudPosition.Anchor.START, choice.get());
 	}
 
 	@Test void oneBadValueDoesNotLoseTheOthers(@TempDir Path dir) throws Exception {

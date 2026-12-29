@@ -15,8 +15,9 @@ abstract class FramerateLimitTrackerMixin {
 	@Shadow @Final private Minecraft minecraft;
 
 	@ModifyReturnValue(method = "getFramerateLimit", at = @At("RETURN"))
-	private int pneumono$background(int limit) {
-		if (!Modules.BACKGROUND_FPS.on() || minecraft.isWindowActive() || Benchmark.running()) return limit;
+	private int pneumono$limit(int limit) {
+		if (Benchmark.running()) return Benchmark.NO_LIMIT;
+		if (!Modules.BACKGROUND_FPS.on() || minecraft.isWindowActive()) return limit;
 		return Math.min(limit, Modules.BACKGROUND_FPS.fps(minecraft.getConnection() != null && !minecraft.hasSingleplayerServer()));
 	}
 }
