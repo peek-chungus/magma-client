@@ -7,9 +7,12 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.local.LocalAddress;
+import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
+import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.server.network.EventLoopGroupHolder;
 import net.minecraft.world.level.ChunkPos;
 
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -30,7 +33,10 @@ public final class Practice {
 		if (started) return;
 		started = true;
 		inBackground("make land", Practice::makeLand);
-		inBackground("connect", Practice::connect);
+		inBackground("connect", () -> {
+			connect();
+			setUpMessages();
+		});
 	}
 
 	private static void inBackground(String what, Runnable work) {
@@ -74,6 +80,15 @@ public final class Practice {
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 		}
+	}
+
+	/**
+	 * The game sets up all kinds of messages between it and a server, about 250, when it needs the first of them. That is halfway
+	 * through joining, and everything else waits for it.
+	 */
+	private static void setUpMessages() {
+		Objects.requireNonNull(ConfigurationProtocols.CLIENTBOUND);
+		Objects.requireNonNull(GameProtocols.CLIENTBOUND_TEMPLATE);
 	}
 
 	/**
