@@ -54,6 +54,7 @@
 		"VulkanModPipelineStateMixin",
 		"VulkanModScreenshotMixin",
 		"VulkanModShadersMixin",
+		"VulkanModSortMixin",
 		"VulkanModStateMixin",
 		"VulkanModTerrainThreadsMixin",
 		"VulkanModTexturesMixin",

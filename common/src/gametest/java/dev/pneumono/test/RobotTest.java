@@ -45,10 +45,14 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
@@ -280,9 +284,15 @@ public final class RobotTest implements FabricClientGameTest {
 
 	private void inWorld(TestServerContext server, Runnable waitForChunks, int until) {
 		this.server = server;
-		this.waitForChunks = waitForChunks;
+		this.waitForChunks = () -> {
+			try {
+				waitForChunks.run();
+			} catch (AssertionError e) {
+				throw new AssertionError("the world is not drawn after a minute: " + missingChunks(), e);
+			}
+		};
 		try {
-			waitForChunks.run();
+			this.waitForChunks.run();
 			// The last world may have closed while zooming.
 			context.waitFor(mc -> Math.abs(ZoomState.turnScale() - 1) < 0.01, 200);
 			context.runOnClient(mc -> PneumonoClient.save());
@@ -309,6 +319,21 @@ public final class RobotTest implements FabricClientGameTest {
 		} finally {
 			this.server = null;
 		}
+	}
+
+	private String missingChunks() {
+		int sends = server.computeOnServer(s -> s.getPlayerList().getViewDistance());
+		return context.computeOnClient(mc -> {
+			int distance = mc.options.getEffectiveRenderDistance();
+			int x = SectionPos.blockToSectionCoord(mc.player.getX()), z = SectionPos.blockToSectionCoord(mc.player.getZ());
+			List<String> missing = new ArrayList<>();
+			for (int dx = -distance; dx <= distance; dx++) {
+				for (int dz = -distance; dz <= distance; dz++) {
+					if (mc.level.getChunkSource().getChunk(x + dx, z + dz, ChunkStatus.FULL, false) == null) missing.add(dx + " " + dz);
+				}
+			}
+			return missing.size() + " chunks missing " + missing + " of render distance " + distance + ", the server sends " + sends;
+		});
 	}
 
 	private void act(int step) {
@@ -454,6 +479,8 @@ public final class RobotTest implements FabricClientGameTest {
 				case 12 -> mc.options.highContrast().set(part < 0.3);
 				default -> mc.options.fovEffectScale().set(part);
 			}
+			// Like the game's own settings screens. This also tells the server.
+			mc.options.save();
 		});
 		context.waitFor(mc -> !Game.loading(), 2000);
 	}
@@ -887,9 +914,19 @@ public final class RobotTest implements FabricClientGameTest {
 		}
 	}
 
-	private static void same(BufferedImage before, BufferedImage after, String when) {
+	private void same(BufferedImage before, BufferedImage after, String when) {
 		int changed = differences(before, after);
-		check(changed < 60, when + ", the picture is not the same as before: " + changed + " pixels");
+		if (changed >= 60) throw new AssertionError(when + ", the picture is not the same as before: " + changed + " pixels, and the blocks in it are " + (context.computeOnClient(mc -> roomIsWhole(mc.level)) ? "right" : "wrong"));
+	}
+
+	/** Tells a world that is drawn wrong from one that has changed. */
+	private static boolean roomIsWhole(Level level) {
+		for (BlockPos pos : BlockPos.betweenClosed(4, 249, 4, 12, 254, 12)) {
+			boolean empty = pos.getX() % 8 != 4 && pos.getZ() % 8 != 4 && pos.getY() != 249 && !pos.equals(new BlockPos(8, 251, 8));
+			BlockState block = level.getBlockState(pos);
+			if (pos.getY() == 254 ? !block.is(Blocks.GLASS) : block.isAir() != empty) return false;
+		}
+		return true;
 	}
 
 	/** Counts clearly different pixels in the middle, which leaves out chat, popups, the hotbar and the hand. */
@@ -986,6 +1023,8 @@ public final class RobotTest implements FabricClientGameTest {
 		bind(PneumonoClient.ZOOM_KEY, PneumonoClient.ZOOM_KEY.getDefaultKey());
 		if (context.computeOnClient(mc -> !mc.getLanguageManager().getSelected().equals("en_us"))) setLanguage("en_us");
 		context.restoreDefaultGameOptions();
+		// The server only sends as many chunks as the game last asked for.
+		context.runOnClient(mc -> mc.options.broadcastOptions());
 		input.resizeWindow(854, 480);
 		// In this order, because F3 does not count as open while F1 hides it.
 		if (context.computeOnClient(Overlay::hidden)) input.pressKey(InputConstants.KEY_F1);
