@@ -6,9 +6,11 @@ import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudItem;
+import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHud;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import io.netty.channel.Channel;
@@ -31,6 +33,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
 import javax.imageio.ImageIO;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -121,8 +124,12 @@ public final class TruthTest implements FabricClientGameTest {
 
 	private static BufferedImage mouseBoxes(ClientGameTestContext context, String name) {
 		BufferedImage image = screenshot(context, name);
-		double pixel = context.computeOnClient(mc -> (double) Game.uiScale() * mc.getWindow().getGuiScale());
-		return image.getSubimage((int) (4 * pixel), (int) ((84 + 44) * pixel), (int) (64 * pixel), (int) (20 * pixel));
+		Rectangle at = context.computeOnClient(mc -> {
+			double pixel = Game.uiScale() * mc.getWindow().getGuiScale();
+			HudLayout.Box box = HudRenderer.OWN.box(hud("keystrokes"));
+			return new Rectangle((int) (box.x() * pixel), (int) ((box.y() + 44) * pixel), (int) (64 * pixel), (int) (20 * pixel));
+		});
+		return image.getSubimage(at.x, at.y, at.width, at.height);
 	}
 
 	/** Whether both show the same text. The wall behind it is dark, but not always equally dark. */

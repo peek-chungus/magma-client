@@ -184,16 +184,21 @@ public final class LooksGameTest implements FabricClientGameTest {
 
 	/** The game works out no new light while it is paused, but the player wants to see what Fullbright does. */
 	private static void brighterWhilePaused(ClientGameTestContext context) {
+		// Beryl's shaders, which are on in a new folder, work out the light of the ground without the game's light texture.
+		boolean shaders = Modules.SHADERS.enabled.get();
+		Modules.SHADERS.enabled.set(false);
 		Modules.FULLBRIGHT.enabled.set(false);
 		context.getInput().resizeWindow(1920, 1080);
 		press(context, "Client settings");
 		context.waitForScreen(MenuScreen.class);
-		context.waitTicks(5);
+		// Beryl's screenshots are a few frames old.
+		context.waitTicks(10);
 		double dark = brightness(context, "looks-paused-dark");
 		Modules.FULLBRIGHT.enabled.set(true);
-		context.waitTicks(5);
+		context.waitTicks(10);
 		double light = brightness(context, "looks-paused-fullbright");
 		Modules.FULLBRIGHT.enabled.reset();
+		Modules.SHADERS.enabled.set(shaders);
 		context.getInput().resizeWindow(854, 480);
 		check(context, "Fullbright went from " + dark + " to " + light + " while the game was paused", light > dark + 10);
 	}
