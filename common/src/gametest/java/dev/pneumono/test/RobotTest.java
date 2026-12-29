@@ -1084,10 +1084,10 @@ public final class RobotTest implements FabricClientGameTest {
 			((Logger) LogManager.getRootLogger()).addAppender(this);
 		}
 
+		/** It stays ready for use. Another thread may be about to log something, and that would fail with an exception. */
 		@Override
 		public void stop() {
 			((Logger) LogManager.getRootLogger()).removeAppender(this);
-			super.stop();
 		}
 
 		@Override
