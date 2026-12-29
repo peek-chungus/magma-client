@@ -1,5 +1,6 @@
 package dev.pneumono.client.platform;
 
+import com.mojang.blaze3d.platform.GLX;
 import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.pneumono.core.tune.Hardware.GpuType;
@@ -22,6 +23,11 @@ public final class Pc {
 
 	public static String graphicsApi() {
 		return RenderSystem.getDevice().getBackendName();
+	}
+
+	/** Asks the system the first time, which takes a while. */
+	public static String cpuName() {
+		return GLX._getCpuInfo();
 	}
 
 	/** Pixels on the screen the game is on, or 0 when unknown. */

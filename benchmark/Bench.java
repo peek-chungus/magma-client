@@ -73,6 +73,26 @@ public class Bench {
 	static final List<String> SEEDS = List.of("1", "2", "3", "4", "5");
 	static final String FIRST_SEED = "0";
 
+	/** Which world the player goes into, and how quickly. Our client starts loading in the menus, so it matters. */
+	enum Press {
+		RIGHT_AWAY("wait0", 0, false),
+		AFTER_5_S("wait5", 5, false),
+		/** Also after 5 seconds, but another seed is typed right before, so nothing that was made until then can be used. */
+		SEED_CHANGED("seed-changed", 5, true),
+		/** Opens the saved world in the list instead of making a new one. */
+		SAVED_WORLD("saved-world", 0, false);
+
+		final String file;
+		final int wait;
+		final boolean changeSeed;
+
+		Press(String file, int wait, boolean changeSeed) {
+			this.file = file;
+			this.wait = wait;
+			this.changeSeed = changeSeed;
+		}
+	}
+
 	static final Path HERE = Path.of(System.getProperty("bench.home", "")).toAbsolutePath();
 	static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
 			.proxy(ProxySelector.getDefault()).connectTimeout(Duration.ofSeconds(20)).build();
@@ -152,27 +172,30 @@ public class Bench {
 					Map<String, Object> run = new LinkedHashMap<>();
 					run.put("version", id);
 					run.put("setup", setup);
-					run.putAll(game.run(setup, FIRST_SEED, 0, false, out.resolve(id + "-" + setup + "-long")));
+					run.putAll(game.run(setup, FIRST_SEED, Press.RIGHT_AWAY, false, out.resolve(id + "-" + setup + "-long")));
 					runs.add(run);
 					Files.writeString(out.resolve("results.json"), Json.write(report, 0) + "\n");
 				}
 				continue;
 			}
-			// A first launch fills caches (shaders, fonts), so it is slower. Everyone gets one that does not count.
-			if (!skipFirst) for (String setup : names) game.run(setup, FIRST_SEED, 0, true, out.resolve(id + "-" + setup + "-first"));
+			// A first launch fills caches (shaders, fonts), so it is slower. Everyone gets one that does not count. The world of the very first
+			// one is in everyone's list of worlds from then on. With an empty list, the game would go straight on to the Create World screen.
+			boolean noOldWorld = !Files.exists(cache.resolve("game/" + id + "-old-world"));
+			for (String setup : skipFirst ? names.subList(0, noOldWorld ? 1 : 0) : names) game.run(setup, FIRST_SEED, Press.RIGHT_AWAY, true, out.resolve(id + "-" + setup + "-first"));
 			for (int round = 1; round <= rounds; round++) {
 				// Rotate the order, so a computer that heats up or gets busy does not always hurt the same setup.
 				String seed = SEEDS.get((round - 1) % SEEDS.size());
 				List<String> order = new ArrayList<>(names);
 				Collections.rotate(order, round - 1);
-				for (int wait : new int[] {0, 5}) {
+				for (Press press : Press.values()) {
 					for (String setup : order) {
-						boolean shortRun = loadOnly || wait == 0;
+						boolean shortRun = loadOnly || press != Press.AFTER_5_S;
 						Map<String, Object> run = new LinkedHashMap<>();
 						run.put("version", id);
 						run.put("setup", setup);
 						run.put("round", round);
-						run.putAll(game.run(setup, seed, wait, shortRun, out.resolve(id + "-" + setup + "-round" + round + "-wait" + wait)));
+						run.put("press", press.name());
+						run.putAll(game.run(setup, seed, press, shortRun, out.resolve(id + "-" + setup + "-round" + round + "-" + press.file)));
 						runs.add(run);
 						Files.writeString(out.resolve("results.json"), Json.write(report, 0) + "\n");
 					}
@@ -310,7 +333,7 @@ public class Bench {
 		}
 
 		Path benchmarkMod() throws IOException {
-			String name = "benchmark-" + version.modProject + "-1.3.0.jar";
+			String name = "benchmark-" + version.modProject + "-1.6.0.jar";
 			for (Path place : List.of(HERE.resolve("mods"), HERE.resolve("mod/" + version.modProject + "/build/libs"))) {
 				if (Files.exists(place.resolve(name))) return place.resolve(name);
 			}
@@ -375,10 +398,13 @@ public class Bench {
 			return target;
 		}
 
-		Map<String, Object> run(String setup, String seed, int createWait, boolean shortRun, Path result) throws Exception {
+		Map<String, Object> run(String setup, String seed, Press press, boolean shortRun, Path result) throws Exception {
 			System.out.println(LocalTime.now().withNano(0) + "  " + version.id + "  " + setup + "  " + result.getFileName());
 			Path dir = cache.resolve("game/" + version.id + "-" + setup);
+			// Everyone opens the same saved world, because it takes longer or shorter depending on where the player is in it.
+			Path oldWorld = cache.resolve("game/" + version.id + "-old-world");
 			delete(dir.resolve("saves"));
+			if (Files.exists(oldWorld)) copy(oldWorld, dir.resolve("saves/Old world"));
 			delete(dir.resolve("mods"));
 			delete(dir.resolve("config"));
 			delete(dir.resolve("screenshots"));
@@ -423,7 +449,9 @@ public class Bench {
 			if (setup.startsWith("client")) command.add("-Dpneumono.askToTune=false");
 			command.add("-Dbenchmark.out=" + result + ".json");
 			command.add("-Dbenchmark.seed=" + seed);
-			command.add("-Dbenchmark.createWait=" + createWait);
+			command.add("-Dbenchmark.createWait=" + press.wait);
+			command.add("-Dbenchmark.changeSeed=" + press.changeSeed);
+			command.add("-Dbenchmark.openSaved=" + (press == Press.SAVED_WORLD));
 			command.add("-Dbenchmark.loadOnly=" + shortRun);
 			command.add("-Dbenchmark.longPlay=" + longPlay);
 			command.addAll(arguments(arguments, "jvm"));
@@ -444,8 +472,13 @@ public class Bench {
 			boolean ended = process.waitFor(longPlay > 0 ? 10 + 8L * longPlay : 12, TimeUnit.MINUTES);
 			if (!ended) process.destroyForcibly().waitFor();
 			Runtime.getRuntime().removeShutdownHook(stop);
+			if (!Files.exists(oldWorld) && Files.exists(dir.resolve("saves/Benchmark"))) Files.move(dir.resolve("saves/Benchmark"), oldWorld);
 			try (Stream<Path> pictures = Files.exists(dir.resolve("screenshots")) ? Files.list(dir.resolve("screenshots")) : Stream.empty()) {
-				for (Path picture : pictures.toList()) Files.copy(picture, Path.of(result + ".png"), StandardCopyOption.REPLACE_EXISTING);
+				// The names are times, so the busy scene comes second.
+				List<Path> sorted = pictures.sorted().toList();
+				for (int i = 0; i < sorted.size(); i++) {
+					Files.copy(sorted.get(i), Path.of(result + (i == 0 ? "" : "-" + (i + 1)) + ".png"), StandardCopyOption.REPLACE_EXISTING);
+				}
 			}
 			Path saved = Path.of(result + ".json");
 			if (!Files.exists(saved)) {
@@ -532,6 +565,16 @@ public class Bench {
 		throw problem;
 	}
 
+	static void copy(Path from, Path to) throws IOException {
+		try (Stream<Path> files = Files.walk(from)) {
+			for (Path file : files.toList()) {
+				Path target = to.resolve(from.relativize(file));
+				if (Files.isDirectory(file)) Files.createDirectories(target);
+				else Files.copy(file, target);
+			}
+		}
+	}
+
 	static void delete(Path path) throws IOException {
 		if (!Files.exists(path)) return;
 		try (Stream<Path> files = Files.walk(path)) {
@@ -603,25 +646,37 @@ public class Bench {
 
 	/** Turns the raw runs into tables of middle values, with the lowest and highest next to them. */
 	static class Report {
-		record Row(String label, int createWait, int digits, String... path) {}
+		/** Without a press, the row uses every launch. */
+		record Row(String label, Press press, int digits, String... path) {}
 
 		static final List<Row> ROWS = List.of(
-				new Row("Start the game (s)", -1, 1, "startupSeconds"),
-				new Row("New world, Create pressed right away (s)", 0, 2, "worldPlayableSeconds"),
-				new Row("New world, after 5 s on the Create screen (s)", 5, 2, "worldPlayableSeconds"),
-				new Row("Chunks loaded when you can move, right away", 0, 0, "chunksWhenPlayable"),
-				new Row("Chunks loaded when you can move, after 5 s", 5, 0, "chunksWhenPlayable"),
-				new Row("New world until the whole view is drawn, right away (s)", 0, 1, "worldFullViewSeconds"),
-				new Row("New world until the whole view is drawn, after 5 s (s)", 5, 1, "worldFullViewSeconds"),
-				new Row("Looking around: average FPS", 5, 1, "look", "averageFps"),
-				new Row("Looking around: 1% low FPS", 5, 1, "look", "onePercentLowFps"),
-				new Row("Looking around: stutters per minute", 5, 1, "look", "stuttersPerMinute"),
-				new Row("Flying over new land: average FPS", 5, 1, "fly", "averageFps"),
-				new Row("Flying over new land: 1% low FPS", 5, 1, "fly", "onePercentLowFps"),
-				new Row("Flying over new land: stutters per minute", 5, 1, "fly", "stuttersPerMinute"),
-				new Row("Flying over new land: view loaded (%)", 5, 0, "fly", "averageChunksLoadedPercent"),
-				new Row("Memory in use after cleanup (MB)", 5, 0, "liveMemoryMb"),
-				new Row("Memory the whole game takes (MB)", 5, 0, "processMemoryMb"));
+				new Row("Start the game (s)", null, 1, "startupSeconds"),
+				new Row("Open the Create World screen (s)", null, 2, "createScreenSeconds"),
+				new Row("New world, Create pressed right away (s)", Press.RIGHT_AWAY, 2, "worldPlayableSeconds"),
+				new Row("New world, after 5 s on the Create screen (s)", Press.AFTER_5_S, 2, "worldPlayableSeconds"),
+				new Row("New world, after 5 s, but the seed changed right before Create (s)", Press.SEED_CHANGED, 2, "worldPlayableSeconds"),
+				new Row("Saved world, opened from the list (s)", Press.SAVED_WORLD, 2, "worldPlayableSeconds"),
+				new Row("Chunks loaded when you can move, right away", Press.RIGHT_AWAY, 0, "chunksWhenPlayable"),
+				new Row("Chunks loaded when you can move, after 5 s", Press.AFTER_5_S, 0, "chunksWhenPlayable"),
+				new Row("Chunks loaded when you can move, seed changed", Press.SEED_CHANGED, 0, "chunksWhenPlayable"),
+				new Row("Chunks loaded when you can move, saved world", Press.SAVED_WORLD, 0, "chunksWhenPlayable"),
+				new Row("New world until the whole view is drawn, right away (s)", Press.RIGHT_AWAY, 1, "worldFullViewSeconds"),
+				new Row("New world until the whole view is drawn, after 5 s (s)", Press.AFTER_5_S, 1, "worldFullViewSeconds"),
+				new Row("New world until the whole view is drawn, seed changed (s)", Press.SEED_CHANGED, 1, "worldFullViewSeconds"),
+				new Row("Saved world until the whole view is drawn (s)", Press.SAVED_WORLD, 1, "worldFullViewSeconds"),
+				new Row("Looking around: average FPS", Press.AFTER_5_S, 1, "look", "averageFps"),
+				new Row("Looking around: 1% low FPS", Press.AFTER_5_S, 1, "look", "onePercentLowFps"),
+				new Row("Looking around: stutters per minute", Press.AFTER_5_S, 1, "look", "stuttersPerMinute"),
+				new Row("Flying over new land: average FPS", Press.AFTER_5_S, 1, "fly", "averageFps"),
+				new Row("Flying over new land: 1% low FPS", Press.AFTER_5_S, 1, "fly", "onePercentLowFps"),
+				new Row("Flying over new land: stutters per minute", Press.AFTER_5_S, 1, "fly", "stuttersPerMinute"),
+				new Row("Flying over new land: view loaded (%)", Press.AFTER_5_S, 0, "fly", "averageChunksLoadedPercent"),
+				new Row("Busy scene: average FPS", Press.AFTER_5_S, 1, "busy", "averageFps"),
+				new Row("Busy scene: 1% low FPS", Press.AFTER_5_S, 1, "busy", "onePercentLowFps"),
+				new Row("Busy scene: stutters per minute", Press.AFTER_5_S, 1, "busy", "stuttersPerMinute"),
+				new Row("Busy scene: animals, items and armor there (%)", Press.AFTER_5_S, 0, "busyEntitiesPercent"),
+				new Row("Memory in use after cleanup (MB)", Press.AFTER_5_S, 0, "liveMemoryMb"),
+				new Row("Memory the whole game takes (MB)", Press.AFTER_5_S, 0, "processMemoryMb"));
 		static final Map<String, String> NAMES = Map.of("normal", "Normal Minecraft", "sodium", "Normal + Sodium",
 				"vulkanmod", "Normal + VulkanMod", "fabulously-optimized", "Fabulously Optimized", "mods", "Our client's mods without ours", "client", "Our client", "client-vulkanmod", "Our client on VulkanMod");
 
@@ -649,7 +704,10 @@ public class Bench {
 					if (cells.stream().allMatch(String::isEmpty)) continue;
 					text.append("| ").append(row.label).append(" | ").append(String.join(" | ", cells)).append(" |\n");
 				}
-				long unfocused = mine.stream().filter(r -> Stream.of("look", "fly").anyMatch(p -> r.containsKey(p)
+				if (setups.stream().anyMatch(setup -> setup.startsWith("client"))) text.append("\nOur client already starts making the world while you are still in the menus.")
+						.append(" So its times are the wait after pressing Create, not the time that making the world takes.")
+						.append(" With the seed changed right before the press, it has to start over.\n");
+				long unfocused = mine.stream().filter(r -> Stream.of("look", "fly", "busy").anyMatch(p -> r.containsKey(p)
 						&& ((Number) object(r, p).get("windowActivePercent")).doubleValue() < 99)).count();
 				if (unfocused > 0) text.append("\nThe game was not the active window in ").append(unfocused)
 						.append(" launches. Some setups slow down on purpose then, so do not trust the FPS rows.\n");
@@ -664,12 +722,12 @@ public class Bench {
 			SortedMap<Double, Double> values = new TreeMap<>();
 			for (Map<String, Object> run : runs) {
 				if (run.containsKey("error") || !setup.equals(run.get("setup"))) continue;
-				int wait = ((Number) run.get("createWaitSeconds")).intValue();
-				if (row.createWait >= 0 && row.createWait != wait) continue;
+				Press press = Press.valueOf((String) run.get("press"));
+				if (row.press != null && row.press != press) continue;
 				Object value = run;
 				for (String key : row.path) value = value == null ? null : Json.map(value).get(key);
-				// Rows that use both launches of a round need a key for each.
-				if (value != null) values.put(((Number) run.get("round")).intValue() + wait / 10.0, ((Number) value).doubleValue());
+				// Rows that use every launch of a round need a key for each.
+				if (value != null) values.put(((Number) run.get("round")).intValue() + press.ordinal() / 10.0, ((Number) value).doubleValue());
 			}
 			return values;
 		}

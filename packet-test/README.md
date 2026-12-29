@@ -56,8 +56,8 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
 - `--fps 15` limits the frame rate, and `--freeze 200` stops the game that many milliseconds while walking.
 - `--only idle` tests just joining, in about 40 seconds. The game joins as soon as it has started. `--wait 12` gives it 12
   seconds to settle first, as with a player who picks a server from the menu.
-- `--again` starts the game, closes it and plays in its second start. Our client then uses the changed classes that it kept
-  when the first one ended.
+- `--again` starts the game, closes it and plays in its second start. Our client then uses what the first one left for it: the
+  classes that mods changed, and the archive of all classes that Java made after the game was gone.
 - `LP_NO_RAST=1` in front of the command and `--fps 260` leave the picture empty. Without a graphics card, the game then
   makes about 100 frames a second instead of 36.
 - `--slot 1` lets a second run go in parallel on its own pair of cores.
