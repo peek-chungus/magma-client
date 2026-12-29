@@ -16,9 +16,10 @@ The first time, it downloads Minecraft and Java into the "cache" folder here (ab
   4  Everything (5 worlds, takes hours)
   5  Our client against Fabulously Optimized and normal Minecraft, both versions (3 worlds)
   6  Long play: does it stay smooth for hours? Our client and normal Minecraft, both versions (about 3 hours)
+  7  Compare install packs like in real play (the .zip files in the "packs" folder)
 
 TEXT
-	printf 'Type 1, 2, 3, 4, 5 or 6 and press Enter: '
+	printf 'Type 1, 2, 3, 4, 5, 6 or 7 and press Enter: '
 	read -r pick
 fi
 
@@ -46,8 +47,9 @@ case $pick in
 	4) set -- ;;
 	5) set -- --setups normal,client,client-vulkanmod,fabulously-optimized --rounds 3 ;;
 	6) set -- --setups normal,client,client-vulkanmod --long-play 15 ;;
+	7) set -- --real-play --rounds 3 ;;
 	# Used by the automatic checks on GitHub.
 	9) set -- --check ;;
-	*) echo "Please choose 1, 2, 3, 4, 5 or 6." && exit 1 ;;
+	*) echo "Please choose 1, 2, 3, 4, 5, 6 or 7." && exit 1 ;;
 esac
 ${awake:+"$awake" -d} "$java" Bench.java "$@"

@@ -13,8 +13,9 @@ echo   3  Minecraft 1.21.11, every setup (3 worlds)
 echo   4  Everything (5 worlds, takes hours)
 echo   5  Our client against Fabulously Optimized and normal Minecraft, both versions (3 worlds)
 echo   6  Long play: does it stay smooth for hours? Our client and normal Minecraft, both versions (about 3 hours)
+echo   7  Compare install packs like in real play (the .zip files in the "packs" folder)
 echo.
-if "%~1"=="" (choice /c 123456 /n /m "Press 1, 2, 3, 4, 5 or 6: ") else (call :pick %1)
+if "%~1"=="" (choice /c 1234567 /n /m "Press 1, 2, 3, 4, 5, 6 or 7: ") else (call :pick %1)
 set PICK=%ERRORLEVEL%
 if "%PICK%"=="0" exit /b 1
 
@@ -38,6 +39,7 @@ if "%PICK%"=="3" "%JAVA%" Bench.java --versions 1.21.11 --rounds 3
 if "%PICK%"=="4" "%JAVA%" Bench.java
 if "%PICK%"=="5" "%JAVA%" Bench.java --setups normal,client,client-vulkanmod,fabulously-optimized --rounds 3
 if "%PICK%"=="6" "%JAVA%" Bench.java --setups normal,client,client-vulkanmod --long-play 15
+if "%PICK%"=="7" "%JAVA%" Bench.java --real-play --rounds 3
 if "%PICK%"=="9" "%JAVA%" Bench.java --check
 if errorlevel 1 goto failed
 if not "%~1"=="" exit /b 0

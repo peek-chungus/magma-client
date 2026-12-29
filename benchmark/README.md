@@ -73,6 +73,27 @@ To find the step that leaks, add `--jvm -Dbenchmark.longPlayProbe=true`: it repe
 memory after each. `--jvm -Dbenchmark.longPlayServer=host:port` also joins a server, which must be your own and have
 `online-mode=false`, four times per round.
 
+## Did a new pack get slower?
+
+Choice 7 runs the real play test (`--real-play`). It compares whole install packs with each other, so that a slower one is noticed
+before anybody plays it. The other tests can miss that: they fly around without a hand, a hotbar or settings of a new player.
+Put the packs' `.zip` files for Prism into a folder called `packs` next to `Bench.java`, with short names such as `v5.zip` and `v10.zip`.
+Packs for different Minecraft versions can be mixed, and each version gets its own table.
+
+- Every pack keeps its own mods, mod settings and Java options, and gets 4 GB of memory. It starts once without counting, and the
+  settings that the game picks for a new player then are used. Only VSync, the FPS limit, sounds and tips are switched off.
+- The player stands on the ground in survival, with armor, a shield, a full hotbar and 16 animals around. The scenes are the sky, the
+  land, the land while turning, and an open house with chests, furnaces, signs, frames and villagers. Each is measured for
+  10 seconds in a window of 2560x1440, then again in one of 854x480.
+- The top of `results.md` says **SLOWER** for every scene where a pack has over 5% less FPS than the first pack, or the one before it, and
+  was behind in every round. It also says if the packs start with different settings, or if the window was not in front or had another size.
+- *Processor work per frame* is the time the game's main thread was busy. In a small window that usually limits the FPS. In a big one
+  it is usually the graphics card, and then *graphics card busy* is near 100% (NVIDIA cards only).
+- The file that makes later starts faster is left out, so this test says nothing about starting the game.
+
+Other options: `--packs v5=<file>,v10=<file>` instead of the folder, `v10-bare=<file>!immediatelyfast!entityculling` for a pack without these
+mods, `--sizes 2560x1440,854x480`, `--setting renderDistance:16` for a line of `options.txt`, and `--resource-pack <file>`.
+
 ## Why it is fair
 
 - Every setup gets the same worlds (seeds 1, 2, 3, 4, 5), settings, window size, camera route, Java and memory limits.

@@ -95,12 +95,13 @@ public final class LongPlay {
 		FrameTimes recording = frames;
 		if (recording != null) recording.add(now - lastFrame);
 		lastFrame = now;
-		watch(game);
+		if (RealPlay.ON) RealPlay.frameDone(game, now);
+		else watch(game);
 		FutureTask<?> step = STEPS.poll();
 		if (step != null) step.run();
 		if (script == null) {
 			minecraft = game;
-			script = Thread.ofPlatform().daemon().name("long play").start(LongPlay::play);
+			script = Thread.ofPlatform().daemon().name("long play").start(RealPlay.ON ? RealPlay::play : LongPlay::play);
 		}
 	}
 
@@ -369,7 +370,7 @@ public final class LongPlay {
 		pause(0.05);
 	}
 
-	private static void resize(int width, int height) throws Exception {
+	static void resize(int width, int height) throws Exception {
 		game(m -> {
 			m.getWindow().setWindowed(width, height);
 			return null;
@@ -377,7 +378,7 @@ public final class LongPlay {
 		pause(0.3);
 	}
 
-	private static void create(String name, String seed) throws Exception {
+	static void create(String name, String seed) throws Exception {
 		game(m -> {
 			CreateWorldScreen.openFresh(m, () -> {});
 			return null;
@@ -395,7 +396,7 @@ public final class LongPlay {
 		});
 	}
 
-	private static void waitPlaying() throws Exception {
+	static void waitPlaying() throws Exception {
 		waitFor("the world", 180, m -> m.level != null && m.player != null && Game.screen(m) == null);
 	}
 
@@ -409,7 +410,7 @@ public final class LongPlay {
 		waitFor("the title screen", 30, LongPlay::atTitle);
 	}
 
-	private static boolean atTitle(Minecraft m) {
+	static boolean atTitle(Minecraft m) {
 		return m.level == null && Game.screen(m) instanceof TitleScreen && !Game.hasOverlay(m);
 	}
 
@@ -510,7 +511,7 @@ public final class LongPlay {
 		}
 	}
 
-	private static void commands(String... commands) throws Exception {
+	static void commands(String... commands) throws Exception {
 		game(m -> {
 			IntegratedServer server = m.getSingleplayerServer();
 			server.execute(() -> {
@@ -520,16 +521,16 @@ public final class LongPlay {
 		});
 	}
 
-	private static void pause(double seconds) throws InterruptedException {
+	static void pause(double seconds) throws InterruptedException {
 		Thread.sleep((long) (seconds * 1000));
 	}
 
-	private interface Step<T> {
+	interface Step<T> {
 		T run(Minecraft minecraft) throws Exception;
 	}
 
 	/** Runs a step in the game, between two frames, and waits for it. */
-	private static <T> T game(Step<T> step) throws Exception {
+	static <T> T game(Step<T> step) throws Exception {
 		FutureTask<T> task = new FutureTask<>(() -> step.run(minecraft));
 		STEPS.add(task);
 		try {
@@ -539,7 +540,7 @@ public final class LongPlay {
 		}
 	}
 
-	private static void waitFor(String what, double seconds, Predicate<Minecraft> ready) throws Exception {
+	static void waitFor(String what, double seconds, Predicate<Minecraft> ready) throws Exception {
 		long end = System.nanoTime() + (long) (seconds * 1e9);
 		while (!game(ready::test)) {
 			if (System.nanoTime() > end) throw new IllegalStateException("Gave up waiting for " + what + " with screen " + game(m -> Game.screen(m)));
