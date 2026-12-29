@@ -311,8 +311,17 @@ final class RobotWorlds {
 
 	/** Clicks a button inside a tick, like a player does. In the test API's own tasks, the game can't wait for its server. */
 	private void press(Predicate<AbstractButton> which) {
-		inTick = () -> click(which);
+		AssertionError[] missing = new AssertionError[1];
+		inTick = () -> {
+			try {
+				click(which);
+			} catch (AssertionError e) {
+				// Thrown here, it would crash the game.
+				missing[0] = e;
+			}
+		};
 		context.waitFor(mc -> inTick == null, TIMEOUT);
+		if (missing[0] != null) throw missing[0];
 	}
 
 	private static void click(Predicate<AbstractButton> which) {

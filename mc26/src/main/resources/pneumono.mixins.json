@@ -51,6 +51,7 @@
 		"ScreenEffectRendererMixin",
 		"ServerChunkCacheMixin",
 		"SidebarMixin",
+		"SodiumLostChangeMixin",
 		"StructureFoldersMixin",
 		"TextOrderMixin",
 		"TitleScreenSwapMixin",

@@ -26,21 +26,23 @@ final class Pictures {
 		int count = 0, left = a.getWidth(), top = a.getHeight(), right = 0, bottom = 0;
 		for (int y = 0; y < a.getHeight(); y++) {
 			for (int x = 0; x < a.getWidth(); x++) {
-				int p = a.getRGB(x, y), q = b.getRGB(x, y);
-				for (int shift = 0; shift < 24; shift += 8) {
-					if (Math.abs((p >> shift & 255) - (q >> shift & 255)) > 16) {
-						count++;
-						left = Math.min(left, x);
-						top = Math.min(top, y);
-						right = Math.max(right, x);
-						bottom = Math.max(bottom, y);
-						break;
-					}
-				}
+				if (same(a.getRGB(x, y), b.getRGB(x, y))) continue;
+				count++;
+				left = Math.min(left, x);
+				top = Math.min(top, y);
+				right = Math.max(right, x);
+				bottom = Math.max(bottom, y);
 			}
 		}
 		// Helps where only the log can be read, not the pictures.
 		if (count > 0) PneumonoClient.LOGGER.info("{} pixels are different, from {},{} to {},{}", count, left, top, right, bottom);
 		return count;
+	}
+
+	static boolean same(int p, int q) {
+		for (int shift = 0; shift < 24; shift += 8) {
+			if (Math.abs((p >> shift & 255) - (q >> shift & 255)) > 16) return false;
+		}
+		return true;
 	}
 }
