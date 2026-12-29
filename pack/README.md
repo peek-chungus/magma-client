@@ -43,6 +43,7 @@ and adds any mod they need. A mod that only has early versions needs `@alpha` or
 
 Each entry in `mods.json` is one pack. Its name starts with the Minecraft version. `1.21.11` draws with VulkanMod.
 `1.21.11-sodium` draws with Sodium instead, for PCs where Vulkan has trouble and for shaders, because Iris needs Sodium.
+On a PC that can't start Vulkan, the `1.21.11` pack says so and names the other one (`VulkanModMissingMixin`).
 
 ## Try it without publishing
 

@@ -27,7 +27,7 @@ public final class Modules {
 		public final Setting.Bool warmUp = add(new Setting.Bool("warm_up", "Start in the menus", true));
 
 		FastWorldLoad() {
-			super("fast_world_load", "Fast world loading", "Loads worlds while you are still in the menus, and skips the half-second wait at the end", Category.PERFORMANCE, true);
+			super("fast_world_load", "Fast world loading", "Loads worlds while you are still in the menus, and more chunks at a time while you play", Category.PERFORMANCE, true);
 		}
 	}
 

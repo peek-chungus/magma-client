@@ -14,6 +14,7 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
+          cache: gradle # Maven Central refuses downloads when it gets too many
       - run: ./gradlew build gametestClasses # so that a test that does not compile shows up here first
       - uses: actions/upload-artifact@v7
         with:

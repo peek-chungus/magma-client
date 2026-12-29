@@ -78,6 +78,14 @@ jobs:
           if [ -n "$RENDERER" ]; then args+=("-PextraMods=$RUNNER_TEMP/mods"); fi
           if [ -n "$ROBOT" ]; then args+=("-Probot=$ROBOT" "-ProbotSteps=$STEPS"); fi
           play() { xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX' ./gradlew ":$PROJECT:runClientGameTest" "${args[@]}" "$@"; }
+          # On a PC that can't do Vulkan this setup has to end with a message, not with a crash. The stand-in writes the message down.
+          if [ "$RENDERER$ROBOT" = vulkanmod ]; then
+            mkdir "$RUNNER_TEMP/bin"
+            printf '#!/bin/sh\necho "$@" >> "$0.txt"\n' > "$RUNNER_TEMP/bin/zenity"
+            chmod +x "$RUNNER_TEMP/bin/zenity"
+            PATH="$RUNNER_TEMP/bin:$PATH" VK_DRIVER_FILES=/none VK_ICD_FILENAMES=/none play
+            grep 1.21.11-sodium "$RUNNER_TEMP/bin/zenity.txt"
+          fi
           # Baseline mode does not depend on the other mods. It goes first, because the next game deletes its pictures.
           if [ -z "$RENDERER$ROBOT" ]; then play -Pbaseline; fi
           play
