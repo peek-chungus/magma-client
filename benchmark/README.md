@@ -53,6 +53,8 @@ Delete the `cache` folder to get the disk space back.
   chests, signs, banners, heads and pots, and 120 new particles every game tick. It is built high in the air, the same for every
   setup. Everything is in plain sight, because walls would favor setups that skip what is hidden, and ours is one of them. The
   animals walk where they like, so single runs differ a little. It comes after the memory rows, so those are not affected.
+- FPS from before version 1.6.0 of the benchmark mod can be a little too low in every setup, because the test itself counted chunks in
+  every frame. Do not compare it with newer results.
 - **1% low:** the average FPS of the slowest 1% of frames. **Stutter:** a frame that took over 16.7 ms
   (one frame at 60 FPS) and over 2.5 times the middle one. Results made before version 1.1.0 of the benchmark mod count
   every frame over 2.5 times the middle one, even ones too short to see, so do not compare that row with newer results.

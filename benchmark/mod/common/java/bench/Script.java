@@ -62,6 +62,8 @@ public final class Script {
 	private static FrameTimes frames;
 	private static double loadedShare;
 	private static int loadedSamples;
+	private static long nextLoadedSample;
+	private static int frameSamples;
 	private static int activeSamples;
 
 	private Script() {}
@@ -222,6 +224,8 @@ public final class Script {
 		frames = new FrameTimes();
 		loadedShare = 0;
 		loadedSamples = 0;
+		nextLoadedSample = Long.MIN_VALUE;
+		frameSamples = 0;
 		activeSamples = 0;
 		collections = collectionMillis();
 		next(next);
@@ -229,15 +233,19 @@ public final class Script {
 
 	private static void record(Minecraft minecraft, long frame) {
 		// The first frame of a phase includes work from before the phase.
-		if (loadedSamples++ > 0) frames.add(frame);
+		if (frameSamples++ > 0) frames.add(frame);
 		if (minecraft.isWindowActive()) activeSamples++;
+		// Counting takes long enough to lower a high FPS, so not in every frame.
+		if (lastFrame < nextLoadedSample) return;
+		nextLoadedSample = lastFrame + 100_000_000;
+		loadedSamples++;
 		loadedShare += (double) chunksLoaded(minecraft) / chunksExpected(minecraft);
 	}
 
 	private static void endFrames(String name) {
 		JsonObject summary = frames.summary();
 		summary.addProperty("averageChunksLoadedPercent", 100 * loadedShare / loadedSamples);
-		summary.addProperty("windowActivePercent", 100.0 * activeSamples / loadedSamples);
+		summary.addProperty("windowActivePercent", 100.0 * activeSamples / frameSamples);
 		summary.addProperty("garbageCollectorMs", collectionMillis() - collections);
 		RESULT.add(name, summary);
 	}

@@ -333,7 +333,7 @@ public class Bench {
 		}
 
 		Path benchmarkMod() throws IOException {
-			String name = "benchmark-" + version.modProject + "-1.5.0.jar";
+			String name = "benchmark-" + version.modProject + "-1.6.0.jar";
 			for (Path place : List.of(HERE.resolve("mods"), HERE.resolve("mod/" + version.modProject + "/build/libs"))) {
 				if (Files.exists(place.resolve(name))) return place.resolve(name);
 			}

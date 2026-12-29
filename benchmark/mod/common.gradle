@@ -1,5 +1,5 @@
 // Both game versions compile the same shared code from common/, plus a small version-specific Game class.
-version = '1.5.0'
+version = '1.6.0'
 base.archivesName = "benchmark-${project.name}"
 
 sourceSets.main {
