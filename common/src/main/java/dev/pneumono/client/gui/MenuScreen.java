@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
@@ -552,7 +553,9 @@ public final class MenuScreen extends ClientScreen {
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one in the game's Controls";
-		return "Hold " + PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString() + " to look closer";
+		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
+		if (ZoomState.taken()) return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
+		return "Hold " + key + " to look closer";
 	}
 
 	/** One or two quiet lines. Wrapped once for each text and size, not for each frame. */

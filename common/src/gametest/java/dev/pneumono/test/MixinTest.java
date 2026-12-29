@@ -2,6 +2,7 @@ package dev.pneumono.test;
 
 import com.mojang.authlib.GameProfile;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
@@ -10,7 +11,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.PlayerSkinRenderCache;
 import net.minecraft.client.renderer.entity.layers.WingsLayer;
@@ -38,12 +44,15 @@ public final class MixinTest implements FabricClientGameTest {
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
 			headInText(context, () -> fade(context));
+			title(context);
+			otherTitle(context);
 			OtherMod.closeDelay = 50;
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				check(OtherMod.usedDelay == 50, "another mod asked for a loading screen delay of 50 ms, but the game used " + OtherMod.usedDelay);
 				Chunks.waitFor(world);
 				chat(context);
 				hiddenCape(context, world);
+				pauseMenu(context);
 			}
 			Modules.FAST_WORLD_LOAD.enabled.set(true);
 			// EarlyWorldTest has this part.
@@ -85,6 +94,63 @@ public final class MixinTest implements FabricClientGameTest {
 		Modules.QUICK_START.enabled.set(false);
 		check(other < 1.5, "another mod made the logo fade in 0.1 s, but it took " + other);
 		check(ours < 1.5, "with Quick start the logo took " + ours + " s to fade");
+	}
+
+	/** Essential draws its menu over what every screen draws. It has to be there on our title screen too. */
+	private void title(ClientGameTestContext context) {
+		Modules.LOOK.enabled.set(true);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(3);
+		OtherMod.drawnOver = null;
+		context.waitTicks(3);
+		Screen title = context.computeOnClient(mc -> Game.screen());
+		check(title instanceof ClientTitleScreen, "this is not our title screen, so this tests nothing: " + title);
+		check(OtherMod.drawnOver == title, "another mod draws something on every screen, but it is missing on our title screen");
+		Modules.LOOK.enabled.set(false);
+		context.setScreen(TitleScreen::new);
+	}
+
+	/** A mod that shows the game's title screen under another name must not keep ours away, or the button for our settings. */
+	private void otherTitle(ClientGameTestContext context) {
+		OtherMod.ownTitle = true;
+		OtherMod.Title.shown = 0;
+		Modules.LOOK.enabled.set(true);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(3);
+		Screen title = context.computeOnClient(mc -> Game.screen());
+		check(OtherMod.Title.shown > 0, "the other mod did not show its title screen, so this tests nothing");
+		check(title instanceof ClientTitleScreen, "another mod shows the game's title screen under another name, and ours never comes up, but " + title.getClass().getName());
+		Modules.LOOK.enabled.set(false);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> Game.screen() instanceof OtherMod.Title && Game.screen().children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getMessage().getString().equals("Client settings"))),
+				"another mod shows the game's title screen under another name, and the button for our settings is missing there");
+		OtherMod.ownTitle = false;
+		context.setScreen(TitleScreen::new);
+	}
+
+	/** Our button goes above the one that leaves the world and is as wide, whatever small buttons are further down. */
+	private void pauseMenu(ClientGameTestContext context) {
+		OtherMod.smallButton = true;
+		context.setScreen(() -> new PauseScreen(true));
+		context.waitTicks(3);
+		String where = context.computeOnClient(mc -> {
+			AbstractWidget ours = null, leave = null, small = null;
+			for (GuiEventListener child : Game.screen().children()) {
+				if (!(child instanceof AbstractWidget w)) continue;
+				switch (w.getMessage().getString()) {
+					case "Client settings" -> ours = w;
+					case "Save and Quit to Title" -> leave = w;
+					case "W" -> small = w;
+					default -> {}
+				}
+			}
+			if (ours == null || leave == null || small == null) return "is missing";
+			return ours.getWidth() == leave.getWidth() && ours.getX() == leave.getX() && ours.getBottom() + 4 == leave.getY() ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
+		});
+		check(where.isEmpty(), "another mod has a small button at the bottom of the pause menu, and our button there " + where);
+		OtherMod.smallButton = false;
+		context.setScreen(() -> null);
 	}
 
 	private static double fadeSeconds(ClientGameTestContext context) {

@@ -39,6 +39,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final int SWATCH = 8;
 	private static final int FOOTER = 14;
 
+	/** The buttons under the name, in their order. */
+	private final List<Button> grid = new ArrayList<>();
 	private int left;
 	private int wordTop;
 	private int wordScale;
@@ -50,9 +52,15 @@ public final class ClientTitleScreen extends TitleBase {
 	public static Screen swap(Screen screen) {
 		if (screen == null) return null;
 		boolean on = Modules.LOOK.on();
-		if (on && screen.getClass() == TitleScreen.class) return new ClientTitleScreen();
+		if (on && plain(screen)) return new ClientTitleScreen();
 		if (!on && screen instanceof ClientTitleScreen) return new TitleScreen();
 		return screen;
+	}
+
+	/** The game's own title screen, or one that a mod shows instead and that is no different, as Force Close Loading Screen does. */
+	private static boolean plain(Screen screen) {
+		Class<?> type = screen.getClass();
+		return type == TitleScreen.class || type.getSuperclass() == TitleScreen.class && type.getDeclaredMethods().length == 0;
 	}
 
 	/**
@@ -60,7 +68,7 @@ public final class ClientTitleScreen extends TitleBase {
 	 * does the pause menu, for players who do not know the key.
 	 */
 	public static void addSettingsButton(Screen screen) {
-		if (screen.getClass() == TitleScreen.class) Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
+		if (plain(screen)) Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
 		else if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) addAboveLast(pause);
 	}
 
@@ -68,7 +76,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private static void addAboveLast(PauseScreen screen) {
 		Button last = null;
 		for (GuiEventListener child : screen.children()) {
-			if (child instanceof Button button && (last == null || button.getY() > last.getY())) last = button;
+			// Other mods put small buttons lower down, such as Essential under the player's picture.
+			if (child instanceof Button button && button.getWidth() >= COLUMN && (last == null || button.getY() > last.getY())) last = button;
 		}
 		if (last == null || last.getBottom() + 4 + last.getHeight() > screen.height) return;
 		Button.Builder settings = settingsButton(screen).bounds(last.getX(), last.getY(), last.getWidth(), last.getHeight());
@@ -98,11 +107,18 @@ public final class ClientTitleScreen extends TitleBase {
 		return 50;
 	}
 
+	@Override
+	protected List<Button> buttons() {
+		return grid;
+	}
+
 	private void layOut() {
 		laidOut = children().size();
-		List<Button> grid = new ArrayList<>();
+		grid.clear();
 		int iconRight = width - 6;
 		for (GuiEventListener child : children()) {
+			// Essential draws a menu of its own, and these only stand in for its parts. They show their names when they are moved.
+			if (child.getClass().getName().startsWith("gg.essential.")) continue;
 			if (ThemedButtons.themed(child)) {
 				grid.add((Button) child);
 			} else if (child instanceof Button icon && ThemedButtons.icon(icon)) {

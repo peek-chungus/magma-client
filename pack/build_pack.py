@@ -188,8 +188,13 @@ def write_update_feed(folder, minecraft, version, loader, mods, inside=None):
 
 
 def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
+    # Java on Windows can't open a file by a name with letters that the system's old character set doesn't have, and Prism names
+    # the folder after the game, "PvP ⚔" for example. From the game's folder, where this runs, the name isn't needed. On other
+    # systems that folder can be a link to another place. Windows splits the list at ";" and the others split it at ":", so each
+    # finds what it needs in it, and nothing where the rest should be.
+    updater_jar = '"../updater.jar;$INST_DIR/updater.jar;:$INST_DIR/updater.jar"'
     # The two Java options make small programs start faster.
-    command = (f'"$INST_JAVA" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -jar "$INST_DIR/updater.jar" {pack_toml} '
+    command = (f'"$INST_JAVA" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp {updater_jar} dev.pneumono.updater.Updater {pack_toml} '
                '-jar "$INST_DIR/packwiz-installer-bootstrap.jar" --bootstrap-no-update '
                '--bootstrap-main-jar "$INST_DIR/packwiz-installer.jar" '
                f'--title "{NAME}" {pack_toml}')

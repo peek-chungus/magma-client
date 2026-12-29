@@ -287,7 +287,7 @@ public final class RobotTest implements FabricClientGameTest {
 	}
 
 	/** So that two games can be tested on one computer. */
-	private static Properties onFreePort() {
+	static Properties onFreePort() {
 		Properties properties = new Properties();
 		try (ServerSocket socket = new ServerSocket(0)) {
 			properties.setProperty("server-port", Integer.toString(socket.getLocalPort()));

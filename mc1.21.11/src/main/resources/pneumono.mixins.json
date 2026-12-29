@@ -67,6 +67,7 @@
 		"StructureTemplateManagerMixin",
 		"TextHeadMixin",
 		"TextOrderMixin",
+		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"ToggleKeyMappingMixin",
 		"VulkanModClearMixin",
