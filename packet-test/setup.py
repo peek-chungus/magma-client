@@ -5,7 +5,11 @@
 Fills LAB with the normal game and server, the packet name table, Fabric, Sodium
 and the Grim anticheat. Nothing it downloads belongs in this repository.
 """
-import argparse, concurrent.futures as cf, hashlib, io, json, os, pathlib, subprocess, urllib.parse, urllib.request, zipfile
+import argparse, concurrent.futures as cf, hashlib, io, json, os, pathlib, subprocess, sys, urllib.parse, urllib.request, zipfile
+
+PACK = pathlib.Path(__file__).resolve().parent.parent / "pack"
+sys.path.append(str(PACK))
+from build_pack import JAVA_ARCHIVE, JAVA_OPTIONS
 
 ap = argparse.ArgumentParser()
 ap.add_argument("version"); ap.add_argument("lab"); ap.add_argument("--mod", nargs="*", default=[])
@@ -95,11 +99,12 @@ launch("sodium", api + sodium)
 if own:
     # The mods of a pack bring their own renderer, and the pack sets up some of them
     if any(r in pathlib.Path(m).name.lower() for m in own for r in ("sodium", "vulkanmod")): sodium = []
-    files = {f"config/{f.name}": json.loads(f.read_text()) for f in (pathlib.Path(__file__).resolve().parent.parent / "pack/config").glob("*/*.json")}
-    quiet = ["-Dpneumono.askToTune=false"]   # no first-launch question over the title screen
-    launch("ours", api + sodium + own, jvm=quiet, files=files)
+    files = {f"config/{f.name}": json.loads(f.read_text()) for f in (PACK / "config").glob("*/*.json")}
+    # Java starts as in the packs. There must be no first-launch question over the title screen.
+    options = [*JAVA_OPTIONS.get(v, "").split(), *JAVA_ARCHIVE.split(), "-Dpneumono.askToTune=false"]
+    launch("ours", api + sodium + own, jvm=options, files=files)
     toggles = {"version": 2, "sprint_toggle": {"enabled": True, "sprint": True, "sneak": True}}   # for run.py --toggle
-    launch("ours-toggle", api + sodium + own, jvm=quiet, files=files | {"config/pneumono.json": toggles})
+    launch("ours-toggle", api + sodium + own, jvm=options, files=files | {"config/pneumono.json": toggles})
 if "grimac" in found:
     def find(jar, name):   # Grim's default settings sit in a jar inside a jar
         z = zipfile.ZipFile(io.BytesIO(jar))
