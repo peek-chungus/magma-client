@@ -83,6 +83,7 @@
 		"ReloadableResourceManagerMixin",
 		"RenderSystemMixin",
 		"RenderTypeAccessor",
+		"SDLEventHandlerAccessor",
 		"SavedDataStorageMixin",
 		"ScreenEffectRendererMixin",
 		"SelectWorldScreenMixin",
