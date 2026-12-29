@@ -32,8 +32,16 @@ Delete the `cache` folder to get the disk space back.
 ## What it measures
 
 - **Start the game:** from starting Java to the title screen being usable.
-- **New world:** from pressing *Create New World* to the first frame where you can move. Measured twice: pressing Create
-  right away, and after 5 seconds on that screen, because our client gets ready while that screen is open.
+- **Open the Create World screen:** from clicking *Create New World* in the list of worlds to the first frame that shows the
+  screen. The test looks at the list for 2 seconds before that. Our client uses them to load what the screen needs and to start
+  on the next new world.
+- **New world:** from pressing *Create New World* on that screen to the first frame where you can move. Measured three times:
+  pressing it right away, after 5 seconds, and after 5 seconds with another seed typed in just before. Our client already
+  makes the world while you are in the menus. So its times are how long you still wait after pressing the button, not how
+  long it takes to make a world. After a change it has to start over, which is what the third row shows.
+  Up to version 1.3.0 of the benchmark mod, the seed was always typed in just before, so do not compare these rows with older results.
+- **Saved world:** from opening a world in the list, also after 2 seconds, to the first frame where you can move. Every setup
+  opens the same world, made by the very first launch.
 - **Chunks loaded when you can move:** a client could look fast by letting you in before the world is there. This shows it.
 - **Until the whole view is drawn:** from pressing Create until every chunk in the render distance has arrived and is drawn. Results made
   before version 1.1.0 of the benchmark mod could keep waiting in finished worlds with flowing water, so do not compare this
@@ -41,6 +49,10 @@ Delete the `cache` folder to get the disk space back.
 - **Looking around:** 20 seconds of turning in a loaded world, after 15 seconds to warm up.
 - **Flying over new land:** 30 seconds at 30 blocks per second, so the game has to make new chunks. *View loaded* says how
   much of the render distance was there on average. A higher FPS with less of the view loaded is not a win.
+- **Busy scene:** 20 seconds in front of 200 animals that walk around, 30 stands in full enchanted armor, 60 dropped items, 174
+  chests, signs, banners, heads and pots, and 120 new particles every game tick. It is built high in the air, the same for every
+  setup. Everything is in plain sight, because walls would favor setups that skip what is hidden, and ours is one of them. The
+  animals walk where they like, so single runs differ a little. It comes after the memory rows, so those are not affected.
 - **1% low:** the average FPS of the slowest 1% of frames. **Stutter:** a frame that took over 16.7 ms
   (one frame at 60 FPS) and over 2.5 times the middle one. Results made before version 1.1.0 of the benchmark mod count
   every frame over 2.5 times the middle one, even ones too short to see, so do not compare that row with newer results.
@@ -66,7 +78,11 @@ memory after each. `--jvm -Dbenchmark.longPlayServer=host:port` also joins a ser
 - Fabulously Optimized keeps its own mods, mod settings and resource packs, but not its video settings. It ships with a render
   distance of 8 and fewer effects, so it would draw a simpler picture than the others. Players who keep its settings get more
   FPS than this test shows. All setups use the same Fabric Loader version, also where the pack names an older one.
-- Every launch starts with a new world and fresh mod settings. One launch per setup does not count, so nobody pays for filling caches.
+- Every launch makes a new world with fresh mod settings. One launch per setup does not count, so nobody pays for filling caches.
+  The world it made stays in the list of worlds, because the game skips an empty list.
+- All settings except the seed are picked as soon as the Create World screen opens. The screen starts with the seed of the
+  round instead of a random one, so every setup makes the same world. A result only counts if that world has the settings
+  that were picked.
 - The order changes each round, only one game runs at a time, and the table shows the lowest and highest value too.
 - Mods and the game are official downloads with fixed versions, and are checked by checksum wherever the publisher gives one.
 
@@ -82,5 +98,5 @@ java Bench.java --client 26.4.1=../mc26/build/libs/<jar> --client 1.21.11=../mc1
 ```
 
 Other options: `--versions 26.4.1`, `--setups normal,sodium,vulkanmod,fabulously-optimized,mods,client,client-vulkanmod`, `--rounds 5`,
-`--render-distance 12`, `--size 1280x720`, `--load-only` (skips FPS and memory), `--long-play <rounds>`, `--skip-first`, `--jvm <option>`, `--note <text>`,
+`--render-distance 12`, `--size 1280x720`, `--load-only` (skips FPS and memory), `--long-play <rounds>`, `--skip-first` (no uncounted launches), `--jvm <option>`, `--note <text>`,
 `--cache <folder>`. Without a graphics card, add `--jvm -Drenderpearl.vulkan.allowcpudevice=true`.
