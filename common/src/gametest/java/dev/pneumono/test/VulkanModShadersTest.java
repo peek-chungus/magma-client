@@ -39,6 +39,8 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			check(pink(context, "vulkan-shader-none") == 0, "pink text before there was a pack");
 
+			// Pipelines that were made while the feature was off are made again once
+			usePack(context, null);
 			// Beryl swaps the pipelines for its own, so next to that they are all made again
 			boolean kept = Modules.FEWER_FREEZES.on() && !FabricLoader.getInstance().isModLoaded("beryl");
 			Map<RenderPipeline, Object> first = made(context);
