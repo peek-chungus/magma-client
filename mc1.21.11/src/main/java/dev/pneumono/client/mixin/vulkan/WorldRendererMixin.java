@@ -1,6 +1,7 @@
 package dev.pneumono.client.mixin.vulkan;
 
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.vulkan.DrawLists;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.vulkanmod.render.chunk.WorldRenderer;
@@ -22,5 +23,10 @@ abstract class WorldRendererMixin {
 	private void pneumono$notForTheLastWorld(CallbackInfo info) {
 		ClientLevel now = Minecraft.getInstance().level;
 		if (Modules.FEWER_FREEZES.on() && now != null && now != level) info.cancel();
+	}
+
+	@Inject(method = "allChanged", at = @At("RETURN"))
+	private void pneumono$made(CallbackInfo info) {
+		DrawLists.worldIsReady();
 	}
 }

@@ -442,7 +442,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 		return pictures;
 	}
 
-	/** On the way to another world, VulkanMod made its grid for all chunks twice. The lists in it start as copies of an empty one. */
+	/** On the way to another world, VulkanMod made its grid for all chunks twice. Ours gives the next world the lists of the last one. */
 	private static void anotherWorld(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
 		AtomicInteger grids = new AtomicInteger();
 		Runnable count = grids::incrementAndGet;
@@ -450,9 +450,10 @@ public final class VulkanModTest implements FabricClientGameTest {
 			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
 			renderer.getClass().getMethod("addOnAllChangedCallback", Runnable.class).invoke(renderer, count);
 			Modules.FEWER_FREEZES.enabled.set(false);
-			byte[] normal = emptyLists();
+			byte[] normal = newList();
 			Modules.FEWER_FREEZES.enabled.reset();
-			if (!Arrays.equals(normal, emptyLists())) throw new AssertionError("a new list of what to draw is not empty");
+			// The second one is the first one again
+			for (int i = 0; i < 2; i++) if (!Arrays.equals(normal, newList())) throw new AssertionError("a new list of what to draw is not empty");
 		});
 		for (String there : List.of("execute in the_nether run tp @a 0 100 0", "execute in overworld run tp @a 0 150 0")) {
 			int before = grids.get();
@@ -468,12 +469,14 @@ public final class VulkanModTest implements FabricClientGameTest {
 		});
 	}
 
-	private static byte[] emptyLists() throws ReflectiveOperationException {
+	/** What is in a new list. Then writes something else into it and gives it back. */
+	private static byte[] newList() throws ReflectiveOperationException {
 		Class<?> lists = Class.forName("net.vulkanmod.render.chunk.buffer.DrawParametersBuffer");
 		int kinds = ((Object[]) Class.forName("net.vulkanmod.render.vertex.TerrainRenderType").getField("VALUES").get(null)).length;
 		byte[] content = new byte[(int) (long) lists.getMethod("getParamsPtr", long.class, int.class, int.class, int.class).invoke(null, 0L, 0, kinds, 0)];
 		long list = (long) lists.getMethod("allocateBuffer").invoke(null);
 		MemoryUtil.memByteBuffer(list, content.length).get(content);
+		MemoryUtil.memSet(list, 7, content.length);
 		lists.getMethod("freeBuffer", long.class).invoke(null, list);
 		return content;
 	}
