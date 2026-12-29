@@ -55,8 +55,8 @@ public final class CardSteps implements StepOrder.Card<CardLane> {
 		CardSteps pneumono$steps();
 	}
 
-	/** Only tests change this. */
-	public static boolean enabled = true;
+	/** Only tests change these. */
+	public static boolean enabled = true, direct = true;
 	/** How many stops there were so far, and how often drawing into pictures started. Only tests read them. */
 	public static int stops, begun;
 
@@ -71,6 +71,8 @@ public final class CardSteps implements StepOrder.Card<CardLane> {
 	private final List<StepOrder.Trace> needs = new ArrayList<>();
 	/** What the game sends to the shaders along with the next draw. */
 	private ByteBuffer numbers = MemoryUtil.memAlloc(128);
+	/** The buffers that have a {@link Traced.Buffer#pneumono$fresh fresh} copy. */
+	private final List<Traced.Buffer> fresh = new ArrayList<>();
 
 	public CardSteps(VulkanCommandEncoder encoder) {
 		this.encoder = encoder;
@@ -141,7 +143,30 @@ public final class CardSteps implements StepOrder.Card<CardLane> {
 
 	/** @param from null for something that the processor writes before the frame is sent */
 	public void intoBuffer(GpuBuffer from, GpuBuffer into, long start, long length) {
-		if (ours()) aim(from == null ? null : trace(from), ((Traced) into).pneumono$trace(), 0, start, 0, start + length, 1);
+		if (!ours()) return;
+		((Traced.Buffer) into).pneumono$fresh(null);
+		aim(from == null ? null : trace(from), ((Traced) into).pneumono$trace(), 0, start, 0, start + length, 1);
+	}
+
+	/**
+	 * The game writes a few numbers for the shaders in every frame, such as where the camera looks, and copies them to where the card reads
+	 * them. The card can also read them right where they come from, and then no step has to wait for the copy.
+	 */
+	public boolean direct(GpuBufferSlice into, int length) {
+		return started && direct && (into.buffer().usage() & (GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER)) == GpuBuffer.USAGE_UNIFORM && length == into.buffer().size() && length <= 1024;
+	}
+
+	/** This is what will be in that buffer after the copy. */
+	public void fresh(GpuBuffer into, GpuBufferSlice from) {
+		Traced.Buffer buffer = (Traced.Buffer) into;
+		buffer.pneumono$fresh(from);
+		fresh.add(buffer);
+	}
+
+	/** Where to read this best. */
+	static GpuBufferSlice source(GpuBufferSlice wanted) {
+		GpuBufferSlice fresh = ((Traced.Buffer) wanted.buffer()).pneumono$fresh();
+		return fresh == null ? wanted : fresh.slice(wanted.offset(), wanted.length());
 	}
 
 	public void intoPicture(GpuBuffer from, GpuTexture into, int level, int layer, int x, int y, int width, int height) {
@@ -149,7 +174,9 @@ public final class CardSteps implements StepOrder.Card<CardLane> {
 	}
 
 	public void outOfPicture(GpuTexture from, GpuBuffer into, long start, long length) {
-		if (ours()) aim(trace(from), ((Traced) into).pneumono$trace(), 0, start, 0, start + length, 1);
+		if (!ours()) return;
+		((Traced.Buffer) into).pneumono$fresh(null);
+		aim(trace(from), ((Traced) into).pneumono$trace(), 0, start, 0, start + length, 1);
 	}
 
 	public void betweenPictures(GpuTexture from, GpuTexture into, int level, int x, int y, int width, int height) {
@@ -367,6 +394,8 @@ public final class CardSteps implements StepOrder.Card<CardLane> {
 		if (!started) return;
 		started = false;
 		order.finish();
+		for (int i = 0; i < fresh.size(); i++) fresh.get(i).pneumono$fresh(null);
+		fresh.clear();
 	}
 
 	@Override

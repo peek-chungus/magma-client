@@ -2,26 +2,33 @@ package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanTransientMemory;
 import dev.pneumono.client.platform.CardSteps;
 import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK12;
 import org.lwjgl.vulkan.VkCommandBuffer;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
 
 import java.nio.ByteBuffer;
 
 /** This is where the game writes down what the graphics card has to do. {@link CardSteps} decides where in the frame each step goes. */
 @Mixin(VulkanCommandEncoder.class)
 abstract class VulkanCommandEncoderOrderMixin implements CardSteps.Sorted {
+	@Shadow @Final private VulkanDevice device;
 	@Unique private CardSteps pneumono$steps;
 
 	@Override
@@ -101,6 +108,14 @@ abstract class VulkanCommandEncoderOrderMixin implements CardSteps.Sorted {
 		pneumono$steps().intoBuffer(null, into.buffer(), into.offset(), data.remaining());
 		copy.call(into, data);
 		pneumono$steps.copied();
+	}
+
+	@WrapOperation(method = "writeToBuffer", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/VulkanTransientMemory;uploadStaging(Ljava/nio/ByteBuffer;JI)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
+	private GpuBufferSlice pneumono$readDirectly(VulkanTransientMemory memory, ByteBuffer data, long alignment, int usage, Operation<GpuBufferSlice> put, @Local(argsOnly = true) GpuBufferSlice into) {
+		if (!pneumono$steps.direct(into, data.remaining())) return put.call(memory, data, alignment, usage);
+		GpuBufferSlice from = put.call(memory, data, (long) device.getDeviceInfo().limits().minUniformOffsetAlignment(), usage | GpuBuffer.USAGE_UNIFORM);
+		pneumono$steps.fresh(into.buffer(), from);
+		return from;
 	}
 
 	@WrapMethod(method = "copyToBuffer")

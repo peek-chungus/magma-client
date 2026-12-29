@@ -129,7 +129,7 @@ final class CardPass implements RenderPassBackend {
 
 	@Override
 	public void setUniform(int index, Object value) {
-		uniforms[index] = value;
+		uniforms[index] = value instanceof GpuBufferSlice slice ? CardSteps.source(slice) : value;
 		changed = true;
 	}
 
