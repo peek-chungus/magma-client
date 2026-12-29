@@ -9,8 +9,9 @@ that it runs on Fabric.
 
 ## Run it
 
-You need Linux with Python 3.10, Java 25 for the build, `xvfb`, `xdotool`, `x11-utils`, `imagemagick` and, without a graphics card,
-`mesa-vulkan-drivers`. `LAB` is any folder outside this repository; the game files that land there belong to Mojang.
+You need Linux with Python 3.12, Java 25 for the build, `xvfb`, `xdotool`, `x11-utils`, `imagemagick` and, without a
+graphics card, `mesa-vulkan-drivers`. `LAB` is any folder outside this repository; the game files that land there belong
+to Mojang.
 
 ```
 python3 setup.py 26.4.1 LAB --mod ../mc26/build/libs/pneumono-*.jar
@@ -29,7 +30,13 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
 - `--more` adds 13 situations that need a bigger world: swimming, a ladder, ice and other special blocks, bridging, being
   hit, a bow, a shield, moving items in a chest, a boat, an elytra with a rocket, the End, and the two ways in which a big
   server moves players from its lobby to a game.
-- `--pack` gives the server its own resource pack, as many big servers have. The player accepts it while joining.
+- `--rare` adds 20 situations that come up less often: being blown away by a wind charge, water that flows and bubbles,
+  stairs, a low roof, bushes and powder snow, scaffolding, cows and a piston that push the player, a horse, a minecart,
+  potion effects, a trident, an ender pearl, a crossbow, a spear, a sign, a bed, the creative inventory and the death screen.
+- `--pack` gives the server its own resource pack, as many big servers have. The player accepts it while joining, and gets
+  another one later while they walk.
+- `--mobs` uses items on 19 kinds of mobs, such as villagers, piglins and allays. The game swings the arm at once if it
+  expects the mob to take the item, and it works that out from its own copy of the mob.
 - `--toggle` adds 13 situations with the sprint and sneak keys set to Toggle, such as opening the inventory, chatting and
   dying. Normal Minecraft uses its own Toggle options for them. Our client uses its sprint toggle, which
   `launch-ours-toggle-26.4.1.json` switches on.
@@ -44,7 +51,10 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
 - `--unfocused` adds 30 seconds with the window in the background, while the server drops the player from 6 blocks up every
   5 seconds.
 - `--fps 15` limits the frame rate, and `--freeze 200` stops the game that many milliseconds while walking.
-- `--only idle` tests just joining, in about 40 seconds.
+- `--only idle` tests just joining, in about 40 seconds. The game joins as soon as it has started. `--wait 12` gives it 12
+  seconds to settle first, as with a player who picks a server from the menu.
+- `LP_NO_RAST=1` in front of the command and `--fps 260` leave the picture empty. Without a graphics card, the game then
+  makes about 100 frames a second instead of 36.
 - `--slot 1` lets a second run go in parallel on its own pair of cores.
 
 To test a whole pack, give `--mod` our jar and the pack's other mods. A run with `--launch LAB/launch-fabric-26.4.1.json` is
@@ -84,18 +94,25 @@ flagged:
 
 | | Runs | While joining | Later |
 |---|---|---|---|
-| Normal Minecraft 26.4.1 | 48 | 11 | 2 |
-| Our client 26.4.1 | 59 | 26 | 3 |
-| Normal Minecraft 1.21.11 | 75 | 31 | 7 |
-| Our client 1.21.11 | 80 | 15 | 3 |
-
-On 26.4.1 our pack is flagged more often while joining. Lithium fills a table there when the first block changes, which
-stops the game for 0.3 to 0.6 seconds, against 0.2 in normal Minecraft.
+| Normal Minecraft 26.4.1 | 66 | 12 | 2 |
+| Our client 26.4.1 | 74 | 35 | 3 |
+| Normal Minecraft 1.21.11 | 83 | 36 | 7 |
+| Our client 1.21.11 | 102 | 23 | 5 |
 
 So give normal Minecraft as many runs as the client before blaming a change. Without a graphics card, `--size 160x90` keeps
 the frame rate up. More `--ping` gives the check more leeway, so no ping is the strictest case.
 
+On such a machine, most of what stops the game while joining is the software that stands in for a graphics card, drawing its
+first pictures. `LP_NO_RAST=1`, `--fps 260` and `--wait 12` leave that out and come closest to a real PC. None of 8 joins
+with normal Minecraft was flagged that way. If the client is flagged more often than that, look for a freeze that normal
+Minecraft does not have. On 26.4.1 there were two: Lithium fills a table when the first block changes, and Sodium prepares
+its shaders at the first picture.
+
+Being blown away by a wind charge, as in `--rare`, gets one `AntiExplosion` and about 12 `Simulation` flags in normal
+Minecraft too.
+
 ## Not covered
 
-Other anticheats and server plugins, fights between two real players, a bad connection, and high frame rates on a real
-graphics card.
+Fights between two real players, a bad connection, high frame rates on a real graphics card, server plugins, and other
+anticheats. One of those, Intave 15, was tried by hand on a Paper server with its default settings, once with each version.
+It found nothing in the client that it does not also find in normal Minecraft.

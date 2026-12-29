@@ -24,9 +24,17 @@ def read_varint(buf, i):
             raise ValueError("bad varint")
 
 
+def varint(n):
+    out = b""
+    while n > 127:
+        out += bytes([n & 127 | 128])
+        n >>= 7
+    return out + bytes([n])
+
+
 class Recorder:
-    def __init__(self, listen, upstream, packets_json, fault=None, ping=0):
-        self.fault, self.held, self.delay = fault, [], ping / 2000
+    def __init__(self, listen, upstream, packets_json, fault=None, ping=0, wait=0):
+        self.fault, self.held, self.delay, self.wait, self.extra = fault, [], ping / 2000, wait, []
         table = json.load(open(packets_json))
         self.names = {
             (state, side): {p["protocol_id"]: n.split(":", 1)[1] for n, p in packets.items()}
@@ -44,9 +52,15 @@ class Recorder:
         with self.lock:
             return sum(e.get("name") == name and e.get("side") == side for e in self.events)
 
+    def push(self, name, data):
+        """Sends the player a packet as if it came from the server, together with the server's next one."""
+        self.extra.append(varint(next(i for i, n in self.names["play", "clientbound"].items() if n == name)) + data)
+
     def _accept(self):
         while True:
             client, _ = self.sock.accept()
+            time.sleep(self.wait)
+            self.wait = 0
             server = socket.create_connection(("127.0.0.1", self.upstream))
             state = {"serverbound": "handshake", "clientbound": "login"}
             for a, b, side in ((client, server, "serverbound"), (server, client, "clientbound")):
@@ -77,6 +91,10 @@ class Recorder:
                     i = j + size
                 buf = buf[i:]
                 data = changed if faulty else data
+                while self.extra and side == "clientbound" and state[side] == "play" and not buf:
+                    body = self.extra.pop(0)
+                    self._packet(now, side, body, reads, state)
+                    data += varint(len(body)) + body
                 # After parsing, so state changes are seen first
                 if self.delay: line.put((now + self.delay, data))
                 else: dst.sendall(data)
