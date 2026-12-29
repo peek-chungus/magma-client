@@ -41,6 +41,13 @@ with the changes of mods, into one file, `.pneumono/classes.jsa`, from which Jav
 happens if the Java options name the file, as the ones in our Prism packs do. Java checks by itself that a class is still the
 same, so nobody ever gets an old one. `.pneumono/classes.log` has what Java said while it made the file.
 
+**Other threads, once the game runs**
+
+`Preload` and `BackgroundJobs` do slow work before it is needed. The same can happen there: if two classes need each other to get
+set up, and two threads each start with another one, the game stops for good. So other threads may load game classes, but let
+the main thread use a class first if the game uses it too. Never load parts of Mixin there. Always give a new thread a priority,
+because it gets the one of the thread that makes it, and the render thread has the highest.
+
 **Before a pull request**
 
 ```

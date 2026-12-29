@@ -380,6 +380,8 @@ public final class LeftoverTest implements FabricClientGameTest {
 
 	/** What the game remembers that no picture shows. */
 	private Map<String, String> state() throws IOException {
+		// A feature with shaders of its own, such as motion blur, brings new ones for VulkanMod. This saves them for the next start after three seconds, and ends.
+		context.waitFor(mc -> Thread.getAllStackTraces().keySet().stream().noneMatch(thread -> thread.getName().equals("pneumono shaders")), 1200);
 		context.runOnClient(mc -> fillChat());
 		int chat = context.computeOnClient(mc -> ((List<?>) read(ChatComponent.class, "allMessages", Game.chat())).size());
 		turn(100);

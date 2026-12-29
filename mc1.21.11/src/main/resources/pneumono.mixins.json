@@ -1,6 +1,7 @@
 {
 	"required": true,
 	"package": "dev.pneumono.client.mixin",
+	"plugin": "dev.pneumono.client.vulkan.KnownVersionOnly",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"AtmosphericFogMixin",
@@ -13,9 +14,11 @@
 		"CameraMixin",
 		"ChatComponentMixin",
 		"ChunkMapMixin",
+		"ClientLevelMixin",
 		"CrashMixin",
 		"CreateWorldScreenAccess",
 		"CreateWorldScreenMixin",
+		"CreativeModeTabMixin",
 		"CrosshairMixin",
 		"DeltaTrackerTimerMixin",
 		"DimensionDataStorageMixin",
@@ -33,6 +36,7 @@
 		"LevelLoadingScreenMixin",
 		"LevelRendererMixin",
 		"LightTextureMixin",
+		"LivingEntityMixin",
 		"LoadingOverlayMixin",
 		"MainMixin",
 		"MinecraftFrameMixin",
@@ -55,6 +59,7 @@
 		"RenderSystemAccessor",
 		"ScreenEffectRendererMixin",
 		"ServerChunkCacheMixin",
+		"ShaderManagerMixin",
 		"SidebarMixin",
 		"SodiumLostChangeMixin",
 		"StrongholdChunkMixin",
@@ -79,7 +84,13 @@
 		"VulkanModWindowMixin",
 		"VulkanModWorldIconMixin",
 		"WorldOpenFlowsMixin",
-		"WorldStartMixin"
+		"WorldStartMixin",
+		"vulkan.CloudRendererMixin",
+		"vulkan.GraphicsPipelineMixin",
+		"vulkan.PipelineStateMixin",
+		"vulkan.PostPassMixin",
+		"vulkan.RendererMixin",
+		"vulkan.SectionGraphMixin"
 	],
 	"injectors": {"defaultRequire": 1}
 }

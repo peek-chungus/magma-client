@@ -9,17 +9,19 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 public final class Frames {
 	public static final RecentLow LOW = new RecentLow();
 	private static long last;
+	private static long length;
 	private static boolean playing;
 
 	private Frames() {}
 
 	public static void onFrame() {
 		long now = System.nanoTime();
+		if (last != 0) length = now - last;
 		boolean before = playing;
 		playing = playing();
 		if (!playing) LOW.clear();
-		else if (before) LOW.record(now, now - last);
-		if (last != 0) Benchmark.onFrame(now, now - last);
+		else if (before) LOW.record(now, length);
+		if (last != 0) Benchmark.onFrame(now, length);
 		last = now;
 	}
 
@@ -27,5 +29,10 @@ public final class Frames {
 	private static boolean playing() {
 		Minecraft minecraft = Minecraft.getInstance();
 		return minecraft.level != null && minecraft.isWindowActive() && !Game.loading() && !(Game.screen() instanceof LevelLoadingScreen);
+	}
+
+	/** How long the last frame took, with all waiting. */
+	public static long length() {
+		return length;
 	}
 }

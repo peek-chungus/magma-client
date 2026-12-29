@@ -73,18 +73,24 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 	private static void writePack(String name, String original, UnaryOperator<String> change) {
 		String changed = change.apply(original);
 		check(!changed.equals(original), "the text shader looks different now, so this test has to change");
+		writePack(name, SHADER, changed);
+	}
+
+	/** Makes a resource pack with one file in it. */
+	static void writePack(String name, String file, String content) {
 		Path pack = FabricLoader.getInstance().getGameDir().resolve("resourcepacks").resolve(name);
 		try {
-			Path shader = pack.resolve("assets/minecraft").resolve(SHADER);
-			Files.createDirectories(shader.getParent());
-			Files.writeString(shader, changed);
+			Path path = pack.resolve("assets/minecraft").resolve(file);
+			Files.createDirectories(path.getParent());
+			Files.writeString(path, content);
 			Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"test\",\"min_format\":1,\"max_format\":9999,\"pack_format\":75,\"supported_formats\":[1,9999]}}");
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
 	}
 
-	private static void usePack(ClientGameTestContext context, String name) {
+	/** Switches this one on and the others that the tests made off. */
+	static void usePack(ClientGameTestContext context, String name) {
 		CompletableFuture<Void> done = context.computeOnClient(mc -> {
 			var packs = mc.getResourcePackRepository();
 			packs.reload();
