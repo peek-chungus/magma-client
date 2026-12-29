@@ -1,10 +1,13 @@
 name: game tests
-# Plays the real game with every feature on, once per version and setup that people install.
+# Plays the real game with every feature on, once per version and setup that people install. A pull request only gets the two
+# setups that most people play, until it has the label "all-tests". Only then can "all game tests" turn green, and nothing is
+# merged without that. CONTRIBUTING.md explains it, and choose_tests.py decides.
 # Pull requests from strangers run here too, so this workflow must never use a secret.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, labeled]
   # By hand, a robot can play instead of the normal tests, to find bugs that nobody thought of. See RobotTest.
   workflow_dispatch:
     inputs:
@@ -16,38 +19,53 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: game-tests-${{ github.ref }}-${{ inputs.robot }}
+  # Other labels start this too. Those runs do nothing, and must not cancel one that plays.
+  group: game-tests-${{ github.ref }}-${{ inputs.robot }}-${{ github.event.action == 'labeled' && github.event.label.name != 'all-tests' }}
   cancel-in-progress: true
 jobs:
+  choose:
+    name: choose game tests
+    if: github.event.action != 'labeled' || github.event.label.name == 'all-tests'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to find out what already passed as a pull request
+    outputs:
+      setups: ${{ steps.choose.outputs.setups }}
+      check: ${{ steps.choose.outputs.check }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/choose_tests.py
   play:
     name: play ${{ matrix.setup }}
+    needs: choose
+    if: needs.choose.outputs.setups != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {setup: 26.4.1-plain, project: mc26}
-          - {setup: 26.4.1-sodium, project: mc26, renderer: sodium}
-          - {setup: 1.21.11-plain, project: mc1.21.11}
-          - {setup: 1.21.11-sodium, project: mc1.21.11, renderer: sodium}
-          - {setup: 1.21.11-vulkanmod, project: mc1.21.11, renderer: vulkanmod}
-          - {setup: 26.4.1-iris, project: mc26, renderer: iris, next_to: 26.4.1-sodium}
-          - {setup: 1.21.11-iris, project: mc1.21.11, renderer: iris, next_to: 1.21.11-sodium}
-          - {setup: 1.21.11-beryl, project: mc1.21.11, renderer: beryl, next_to: 1.21.11-vulkanmod}
+        include: ${{ fromJSON(needs.choose.outputs.setups) }}
     env:
       SETUP: ${{ matrix.setup }}
       PROJECT: ${{ matrix.project }}
       RENDERER: ${{ matrix.renderer }}
       # A shader mod is tested next to the mods of another setup.
-      NEXT_TO: ${{ matrix.next_to || matrix.setup }}
+      NEXT_TO: ${{ matrix.next_to }}
       ROBOT: ${{ inputs.robot }}
       STEPS: ${{ inputs.steps }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           java-version: '25'
           distribution: 'microsoft'
@@ -101,7 +119,7 @@ jobs:
         if: failure()
         run: |
           find "$PROJECT/build/run/clientGameTest" -name 'hs_err_pid*.log' -exec head -c 60000 {} +
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: game-${{ matrix.setup }}
@@ -111,3 +129,17 @@ jobs:
             ${{ matrix.project }}/build/run/clientGameTest/crash-reports/
             ${{ matrix.project }}/build/run/clientGameTest/hs_err_pid*.log
           if-no-files-found: ignore
+  passed:
+    name: ${{ needs.choose.outputs.check || 'nothing to play' }}
+    needs: [choose, play]
+    if: ${{ !cancelled() && needs.choose.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CHOOSE: ${{ needs.choose.result }}
+      PLAY: ${{ needs.play.result }}
+    steps:
+      # The tests are skipped if nothing that changed can affect the game.
+      - run: |
+          echo "$CHOOSE, $PLAY"
+          [ "$CHOOSE" = success ] && { [ "$PLAY" = success ] || [ "$PLAY" = skipped ]; }

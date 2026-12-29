@@ -63,6 +63,18 @@ Run the in-game tests again next to Sodium with `-PextraMods=/folder/of/jars`, a
 that nothing of the client acts in baseline mode. Look at the screenshots in `build/run/clientGameTest/screenshots`: a passing
 test does not prove it looks right. Do not claim a speed-up without a measurement and how it was made.
 
+**What GitHub checks**
+
+A round of all in-game tests takes eight machines, and GitHub gives us twenty for everything. So a pull request first gets the
+two setups that most people play, 26.4.1 with Sodium and 1.21.11 with VulkanMod. That is the check "short game tests". Add the
+label `all-tests` for all eight, for example if the change is about shaders or normal Minecraft's own renderer. The label stays
+for later commits.
+
+Nothing is merged without a green "all game tests", which only exists with that label. If several pull requests are merged as
+one, the one that puts them together needs it. Setups that a change cannot reach are left out: the other version if only `mc26/`
+or `mc1.21.11/` changed, and all of them if only texts, `benchmark/`, `tools/` or `packet-test/` did. After the merge, main plays
+again only if it is not exactly what passed. `.github/choose_tests.py` decides all of this.
+
 **Finding bugs that nobody thought of**
 
 `-Probot=1,2,3` lets a robot play instead of the normal tests: random keys, clicks, settings, window sizes, worlds and
