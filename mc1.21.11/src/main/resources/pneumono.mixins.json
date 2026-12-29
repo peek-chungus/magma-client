@@ -26,6 +26,7 @@
 		"DimensionDataStorageMixin",
 		"FolderRepositorySourceMixin",
 		"FramerateLimitTrackerMixin",
+		"FuelValuesMixin",
 		"GameRendererMixin",
 		"ItemFaceMixin",
 		"ItemFacesMixin",

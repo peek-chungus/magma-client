@@ -217,6 +217,8 @@ public final class EarlyWorld {
 
 	public static void tick() {
 		if (Minecraft.getInstance().level != null || Game.screen() instanceof TitleScreen) {
+			// Not before the title screen, so that the game does not start any later because of this
+			if (Minecraft.getInstance().level == null && !Game.loading() && on()) Practice.start();
 			closed();
 			return;
 		}
