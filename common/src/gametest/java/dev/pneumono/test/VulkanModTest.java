@@ -61,6 +61,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 			glowOutline(context, world);
 			bannersInOneColor(context, world);
 			waterUnderIce(context, world);
+			solidTrees(context, world);
 			spectatorInsideBlock(context, world);
 			betweenTwoWalls(context, world);
 			pictureOfAnotherSize(context);
@@ -392,6 +393,20 @@ public final class VulkanModTest implements FabricClientGameTest {
 		}
 		if (brightness[1] < 0.9 * brightness[0]) throw new AssertionError("water under ice has a brightness of " + brightness[1] + ", but without smooth lighting " + brightness[0]);
 		world.getServer().runCommand("fill 20 149 20 30 153 30 air");
+	}
+
+	/** With "See-through leaves" off there were still holes in them, and nothing behind the holes, so whole trees could be looked through. */
+	private static void solidTrees(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (String command : List.of("gamemode spectator @a", "fill 34 148 43 46 158 43 oak_leaves[persistent=true]", "fill 34 148 46 46 158 46 red_concrete", "tp @a 40.5 151.4 40.5 0 0")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		for (boolean seeThrough : new boolean[] {true, false}) {
+			context.runOnClient(mc -> mc.options.cutoutLeaves().set(seeThrough));
+			context.waitTicks(5);
+			Chunks.waitFor(world);
+			int red = count(context.takeScreenshot("vulkan-leaves-" + (seeThrough ? "see-through" : "solid")), rgb -> (rgb >> 16 & 255) > 2 * (rgb >> 8 & 255) && (rgb >> 16 & 255) > 60);
+			if (seeThrough ? red < 5000 : red > 0) throw new AssertionError(red + " pixels of the wall behind the leaves are in view, although see-through leaves are " + (seeThrough ? "on" : "off"));
+		}
+		for (String command : List.of("fill 34 148 43 46 158 43 air", "fill 34 148 46 46 158 46 air")) world.getServer().runCommand(command);
 	}
 
 	/** Chests and everything like them, here a shulker box, vanished while a spectator's eyes were inside a block. */
