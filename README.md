@@ -28,8 +28,8 @@ claims here until they have been measured against normal Minecraft.
   after updates. It gets the game's code ready for the next start, in a file of about 150 MB in the game's folder
 - Faster world loading: while you are still in the menus, the game loads what your worlds need and already makes the next new one.
   In your own worlds it also loads the land at the other end of a Nether portal while you stand in it, and at your spawn point
-  while you look at "You died!" New land around you is there sooner too, because more of it is made at the same time, by more of
-  your processor's cores
+  while you look at "You died!" New land around you is there sooner too: more of it is made at the same time, by more of your
+  processor's cores, and each piece takes less work
 - Background FPS limit, particle reducer
 - Busy servers: works out the sidebar, the player list and the names over players once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
 - Faster drawing: finds out what is in view once for several frames, works out the hotbar, hearts and texts on the screen at most about 300 times a second, skips the sides of items and (on 1.21.11 with VulkanMod) mobs that you can't see, and does less work for texts, items, item frames, mobs, particles, rain, the F3 screen and see-through things, without changing how anything looks
