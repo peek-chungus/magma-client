@@ -48,6 +48,9 @@ set up, and two threads each start with another one, the game stops for good. So
 the main thread use a class first if the game uses it too. Never load parts of Mixin there. Always give a new thread a priority,
 because it gets the one of the thread that makes it, and the render thread has the highest.
 
+Work that can wait should ask `Frames.calm()` before it starts, also work for another thread. Right after a freeze, and while a
+server moves the player to another world, a second freeze makes the game catch up on many ticks at once. The server sees that.
+
 **Before a pull request**
 
 ```

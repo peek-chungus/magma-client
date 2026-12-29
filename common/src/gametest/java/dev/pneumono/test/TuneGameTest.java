@@ -92,6 +92,7 @@ public final class TuneGameTest implements FabricClientGameTest {
 		context.clickScreenButton("Undo everything");
 		same(original, settings(context), "undo after low-end mode");
 
+		smallestWindow(context, original);
 		damagedUndoFile(context, original);
 		valuesOutOfRange(context, original);
 		presetComesBack(context);
@@ -130,6 +131,36 @@ public final class TuneGameTest implements FabricClientGameTest {
 				.filter(w -> w.getX() < at[2] && at[0] < w.getX() + w.getWidth() && w.getY() < at[3] && at[1] < w.getY() + w.getHeight())
 				.map(w -> w.getMessage().getString()).findFirst().orElse(null));
 		check(covers == null, "a double click on \"" + label + "\" would also press \"" + covers + "\"");
+	}
+
+	/** "Force Unicode Font" never draws with single pixels, so in a small window there is only half as much room as the game wants. */
+	private static void smallestWindow(ClientGameTestContext context, List<Object> original) {
+		context.runOnClient(mc -> mc.options.forceUnicodeFont().set(true));
+		context.setScreen(() -> new TuneScreen(null, SLOW_PC));
+		context.clickScreenButton("Details");
+		for (int[] size : new int[][]{{320, 240}, {348, 996}, {640, 480}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			int width = context.computeOnClient(mc -> Game.screen().width);
+			check(width == size[0] / 2, "the test expects a screen of half the width, not " + width);
+			fits(context, "suggestion");
+			context.takeScreenshot("tune-1c-narrow-" + size[0]);
+			doubleClick(context, "Use these settings");
+			fits(context, "tuned");
+			context.clickScreenButton("Low-end mode: Off");
+			fits(context, "low-end mode");
+			context.clickScreenButton("Undo everything");
+			same(original, settings(context), "undo in a small window");
+		}
+		context.getInput().resizeWindow(854, 480);
+		context.runOnClient(mc -> mc.options.forceUnicodeFont().set(false));
+		context.waitTicks(2);
+		context.clickScreenButton("Hide details");
+	}
+
+	private static void fits(ClientGameTestContext context, String what) {
+		context.waitTicks(3);
+		String problem = context.computeOnClient(mc -> RobotTest.layoutProblem());
+		check(problem == null, what + ": " + problem);
 	}
 
 	/** Compares the whole options file, so that nothing the preset covers can be missed. */
