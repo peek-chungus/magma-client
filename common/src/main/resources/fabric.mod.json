@@ -3,9 +3,10 @@
 	"id": "pneumono",
 	"version": "${version}",
 	"name": "Pneumonoultramicroscopicsilicovolcanoconiosis Client",
-	"description": "A fast Minecraft client with a HUD editor, zoom and world-load timing.",
+	"description": "Makes the game faster and adds a HUD you can arrange, zoom, your own crosshair, capes, motion blur and more. Press Right Shift to open the menu.",
 	"authors": ["peek-chungus"],
 	"license": "All-Rights-Reserved",
+	"icon": "assets/pneumono/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"preLaunch": ["dev.pneumono.client.shaders.ShaderStart", "dev.pneumono.client.start.EarlyStart"],
