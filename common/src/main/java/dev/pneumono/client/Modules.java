@@ -33,7 +33,7 @@ public final class Modules {
 
 	public static final class QuickStart extends Module {
 		QuickStart() {
-			super("quick_start", "Quick start", "Shortens the logo fade that blocks clicks for two seconds after loading", Category.PERFORMANCE, true);
+			super("quick_start", "Quick start", "Gets you to the title screen sooner, without the logo fade that blocks clicks for two seconds", Category.PERFORMANCE, true);
 		}
 	}
 

@@ -21,7 +21,8 @@ claims here until they have been measured against normal Minecraft.
 - Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
   Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
   They cost nothing until you turn them on, because the game only loads them after that
-- Faster new-world loading, a short logo fade at the start, background FPS limit, particle reducer
+- Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade
+- Faster new-world loading, background FPS limit, particle reducer
 - Busy servers: works out the sidebar and player list once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
 - Faster drawing: skips the sides of items that face away from you, and does less work for particles and see-through things, without changing how anything looks
 - Auto-tune: looks at your PC on first launch, suggests turning down what is too heavy for it, and changes settings

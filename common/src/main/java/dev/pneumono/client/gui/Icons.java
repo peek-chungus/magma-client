@@ -136,7 +136,7 @@ final class Icons {
 			Map.entry("capes", "cloak cosmetics skin"),
 			Map.entry("shaders", "iris beryl pack graphics light sun shadow water"),
 			Map.entry("fast_world_load", "world load speed"),
-			Map.entry("quick_start", "startup launch"),
+			Map.entry("quick_start", "startup launch boot loading screen"),
 			Map.entry("smooth_motion", "smooth stutter lag"),
 			Map.entry("low_latency", "low latency input lag response"),
 			Map.entry("background_fps", "alt tab minimized afk max framerate"),

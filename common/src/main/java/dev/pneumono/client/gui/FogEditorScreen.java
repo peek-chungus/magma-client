@@ -29,6 +29,9 @@ public final class FogEditorScreen extends ClientScreen {
 	private Setting.Num dragging;
 	private Button onOff;
 	private Button reset;
+	/** The server that {@link #lockText} was written for. */
+	private String lock;
+	private String lockText;
 
 	public FogEditorScreen(Screen parent) {
 		super(Component.literal("Edit fog"), parent);
@@ -86,8 +89,16 @@ public final class FogEditorScreen extends ClientScreen {
 				draw.fill(x - 2, y + 12, x + 2, y + 20, text);
 			}
 		}
-		String banner = locked ? "Off while you are on " + fog.lockedBy() + ", because of its rules" : fog.on() && !fog.showing() ? NOT_HERE : "";
+		String banner = locked ? lockText() : fog.on() && !fog.showing() ? NOT_HERE : "";
 		if (!banner.isEmpty()) Backdrop.banner(draw, banner, Math.max(width / 2, draw.textWidth(banner) / 2 + 8), height - 20);
+	}
+
+	private String lockText() {
+		if (!fog.lockedBy().equals(lock)) {
+			lock = fog.lockedBy();
+			lockText = "Off while you are on " + lock + ", because of its rules";
+		}
+		return lockText;
 	}
 
 	private boolean isColor(Setting<?> s) {

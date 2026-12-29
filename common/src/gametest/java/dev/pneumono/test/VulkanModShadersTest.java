@@ -46,6 +46,17 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 			usePack(context, null);
 			check(pink(context, "vulkan-shader-removed") == 0, "the shader stayed after its pack was gone");
 			check(pipelines(context) <= pipelines, "old pipelines stay in memory: " + pipelines + " -> " + pipelines(context));
+			check(translated() > 100, "the shaders are translated again on every reload: only " + translated() + " were kept");
+			context.waitFor(mc -> Files.exists(FabricLoader.getInstance().getGameDir().resolve(".pneumono/vulkan-shaders.bin")), 200);
+		}
+	}
+
+	/** How often a kept shader was used. By name, because 26.4.1 does not have this. */
+	private static int translated() {
+		try {
+			return (int) Class.forName("dev.pneumono.client.start.CompiledShaders").getMethod("reused").invoke(null);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
 		}
 	}
 

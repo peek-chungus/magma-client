@@ -10,12 +10,19 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Repaints normal buttons in the theme's colors. They stay the game's own buttons underneath, so sounds, keyboard control,
  * tooltips and the narrator keep working, and buttons added by other mods match too.
  */
 public final class ThemedButtons {
+	/** The text of a switched-off button without the game's gray, and what it was made from. */
+	private record Plain(Component from, Component text) {}
+
+	private static final Map<Button, Plain> SWITCHED_OFF = new WeakHashMap<>();
+
 	private ThemedButtons() {}
 
 	static boolean themed(GuiEventListener child) {
@@ -35,6 +42,14 @@ public final class ThemedButtons {
 		}
 	}
 
+	/** The game makes the text of a switched-off button gray itself, which does not go with every theme. */
+	private static Component plain(Button button) {
+		Component message = button.getMessage();
+		Plain known = SWITCHED_OFF.get(button);
+		if (known == null || known.from != message) SWITCHED_OFF.put(button, known = new Plain(message, Component.literal(message.getString())));
+		return known.text;
+	}
+
 	private static void paint(Draw draw, Theme theme, Button button, boolean hovered) {
 		int x = button.getX();
 		int y = button.getY();
@@ -43,8 +58,7 @@ public final class ThemedButtons {
 		boolean lit = button.active && (hovered || button.isFocused());
 		draw.fill(x, y, right, bottom, lit ? theme.accent : button.active ? theme.hover : theme.panel);
 		draw.fill(x, bottom - 1, right, bottom, lit ? theme.lavaCool : button.active ? theme.dim : theme.hover);
-		// The game makes the text of a switched-off button gray itself, which does not go with every theme.
-		Component label = button.active ? button.getMessage() : Component.literal(button.getMessage().getString());
+		Component label = button.active ? button.getMessage() : plain(button);
 		int width = draw.textWidth(label);
 		int color = lit ? theme.onAccent : button.active ? theme.text : theme.dim;
 		int textY = y + (button.getHeight() - 8) / 2;

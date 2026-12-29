@@ -22,6 +22,13 @@
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
 the tick. Do not add anything that plays for the user or shows what the game hides.
 
+**Before the title screen**
+
+`common/.../client/start` moves work to other threads while the game starts. Two threads that load or set up the same classes
+in another order can wait for each other forever, so there are two rules. Other threads only load game classes that no mod
+changes. And what the main thread hands over may only run once everything it shares with the rest of the game is ready.
+`tools/start_classes.py` makes the class lists for both. Its first lines say when and how to run it again.
+
 **Before a pull request**
 
 ```

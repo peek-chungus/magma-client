@@ -141,6 +141,17 @@ class CoreTest {
 		assertEquals("{\"version\":2}", Files.readString(f).replaceAll("\\s", ""));
 	}
 
+	@Test void oneSwitchCanBeReadBeforeTheModulesExist(@TempDir Path dir) throws Exception {
+		Path file = dir.resolve("config.json");
+		assertFalse(Config.turnedOff(file, "quick_start"));
+		for (String on : List.of("{}", "{\"quick_start\":{}}", "{\"quick_start\":{\"enabled\":true}}", "{\"other\":{\"enabled\":false}}", "[]", "", "{", "{\"quick_start\":{\"enabled\":[]}}")) {
+			Files.writeString(file, on);
+			assertFalse(Config.turnedOff(file, "quick_start"), on);
+		}
+		Files.writeString(file, "{\"version\":2,\"quick_start\":{\"enabled\":false}}");
+		assertTrue(Config.turnedOff(file, "quick_start"));
+	}
+
 	@Test void searchKnowsOtherWords() {
 		Module light = new Module("light", "Fullbright", "Lights up caves", Module.Category.VISUAL, false);
 		Module idle = new Module("idle", "Background FPS limit", "Frees up your PC", Module.Category.PERFORMANCE, false);
