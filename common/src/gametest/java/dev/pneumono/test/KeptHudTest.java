@@ -183,10 +183,15 @@ public final class KeptHudTest implements FabricClientGameTest {
 			return new Shots(without, first, second);
 		});
 		context.waitFor(mc -> shots.without.isDone() && shots.first.isDone() && shots.second.isDone(), 200);
-		int added = Pictures.differences(shots.without.join(), shots.first.join()), wrong = Pictures.differences(shots.first.join(), shots.second.join());
+		int added = Pictures.differences(late(shots.without), late(shots.first)), wrong = Pictures.differences(late(shots.first), late(shots.second));
 		PneumonoClient.LOGGER.info("Kept HUD, something from another mod: {} pixels of it, {} pixels wrong", added, wrong);
 		if (added < 500) throw new AssertionError("What another mod adds is missing in the frame where it is noticed");
 		if (wrong > 0) throw new AssertionError("What another mod adds looks different in the frame where it is noticed");
+	}
+
+	/** Where {@link LateHud} draws. Elsewhere, a new HUD can show other numbers, like the FPS. */
+	private static BufferedImage late(CompletableFuture<BufferedImage> picture) {
+		return picture.join().getSubimage(76, 76, 72, 72);
 	}
 
 	private static CompletableFuture<BufferedImage> picture(Minecraft mc, String name) {
