@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.ReloadStep;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.FogEditorScreen;
@@ -1097,7 +1098,10 @@ public final class RobotTest implements FabricClientGameTest {
 			boolean ours = text.contains("pneumono");
 			if (event.getThrown() != null) {
 				text += " " + event.getThrown();
-				for (StackTraceElement e : event.getThrown().getStackTrace()) ours |= e.getClassName().contains("pneumono") || e.getMethodName().contains("pneumono");
+				for (StackTraceElement e : event.getThrown().getStackTrace()) {
+					// Everything that is loaded goes through this one, so it says nothing
+					if (!e.getClassName().equals(ReloadStep.class.getName())) ours |= e.getClassName().contains("pneumono") || e.getMethodName().contains("pneumono");
+				}
 			}
 			if (!ours && !event.getLevel().isMoreSpecificThan(org.apache.logging.log4j.Level.ERROR)) return;
 			if (ours || !NORMAL.matcher(text).find()) problems.add(text);
