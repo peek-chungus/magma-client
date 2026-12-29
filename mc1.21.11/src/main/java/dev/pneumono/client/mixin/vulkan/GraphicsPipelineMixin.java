@@ -20,6 +20,8 @@ abstract class GraphicsPipelineMixin implements VulkanPipelines.Access {
 	@Shadow @Final private Object2LongMap<PipelineState> graphicsPipelines;
 	@Unique private final Object pneumono$lock = new Object();
 	@Unique private boolean pneumono$freed;
+	@Unique private String pneumono$vertex;
+	@Unique private String pneumono$fragment;
 
 	@Shadow
 	private long createGraphicsPipeline(PipelineState state) {
@@ -46,6 +48,17 @@ abstract class GraphicsPipelineMixin implements VulkanPipelines.Access {
 	@Override
 	public boolean pneumono$freed() {
 		return pneumono$freed;
+	}
+
+	@Override
+	public void pneumono$setMadeFrom(String vertex, String fragment) {
+		pneumono$vertex = vertex;
+		pneumono$fragment = fragment;
+	}
+
+	@Override
+	public boolean pneumono$isMadeFrom(String vertex, String fragment) {
+		return vertex != null && vertex.equals(pneumono$vertex) && fragment != null && fragment.equals(pneumono$fragment);
 	}
 
 	/** Waits if a pipeline is being made from the shaders that are about to go. */

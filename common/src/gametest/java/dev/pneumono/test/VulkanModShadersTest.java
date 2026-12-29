@@ -1,5 +1,7 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import dev.pneumono.client.Modules;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -17,7 +19,9 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 
@@ -38,17 +42,62 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			check(pink(context, "vulkan-shader-none") == 0, "pink text before there was a pack");
 
+			// Beryl swaps the pipelines for its own, so next to that they are all made again
+			boolean kept = Modules.FEWER_FREEZES.on() && !FabricLoader.getInstance().isModLoaded("beryl");
+			Map<RenderPipeline, Object> first = made(context);
 			usePack(context, "pneumono-pink");
 			int pipelines = pipelines(context);
+			if (kept) onlyTextChanged(first, made(context));
 			check(pink(context, "vulkan-shader-pack") > 200, "the pack's shader does nothing");
 			usePack(context, "pneumono-broken");
 			check(pink(context, "vulkan-shader-broken") > 200, "a broken shader did not leave the last one that worked");
 			usePack(context, null);
 			check(pink(context, "vulkan-shader-removed") == 0, "the shader stayed after its pack was gone");
 			check(pipelines(context) <= pipelines, "old pipelines stay in memory: " + pipelines + " -> " + pipelines(context));
-			check(translated() > 100, "the shaders are translated again on every reload: only " + translated() + " were kept");
+			if (kept) onlyTextChanged(first, made(context));
+
+			Modules.FEWER_FREEZES.enabled.set(false);
+			int translated = translated();
+			usePack(context, null);
+			Modules.FEWER_FREEZES.enabled.reset();
+			translated = translated() - translated;
+			check(translated > 100, "the shaders are translated again on every reload: only " + translated + " were kept");
 			context.waitFor(mc -> Files.exists(FabricLoader.getInstance().getGameDir().resolve(".pneumono/vulkan-shaders.bin")), 200);
 		}
+	}
+
+	/** What VulkanMod draws with, for each of the game's own pipelines. By name, because 26.4.1 has them in another place. */
+	private static Map<RenderPipeline, Object> made(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			Map<RenderPipeline, Object> all = new IdentityHashMap<>();
+			try {
+				Object types = Class.forName("net.minecraft.client.renderer.RenderPipelines").getMethod("getStaticPipelines").invoke(null);
+				for (Object type : (Iterable<?>) types) all.put((RenderPipeline) type, type.getClass().getMethod("getPipeline").invoke(type));
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+			return all;
+		});
+	}
+
+	/** Loading a resource pack leaves everything as it was, except for what the pack changes. */
+	private static void onlyTextChanged(Map<RenderPipeline, Object> before, Map<RenderPipeline, Object> after) {
+		int same = 0;
+		for (RenderPipeline type : before.keySet()) {
+			boolean text;
+			try {
+				text = type.getClass().getMethod("getVertexShader").invoke(type).toString().equals("minecraft:core/rendertype_text");
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+			if (before.get(type) == after.get(type)) {
+				same++;
+				check(!text, type.getLocation() + " still has its old shader");
+			} else {
+				check(text, type.getLocation() + " was made again, although its shaders are the same");
+			}
+		}
+		check(same > 50, "only " + same + " pipelines");
 	}
 
 	/** How often a kept shader was used. By name, because 26.4.1 does not have this. */

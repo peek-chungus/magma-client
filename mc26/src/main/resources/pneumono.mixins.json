@@ -19,6 +19,7 @@
 		"CrosshairMixin",
 		"D3D12GpuSurfaceMixin",
 		"DeltaTrackerTimerMixin",
+		"DownloadedPackSourceMixin",
 		"FolderRepositorySourceMixin",
 		"FramerateLimitTrackerMixin",
 		"GuiGraphicsExtractorMixin",

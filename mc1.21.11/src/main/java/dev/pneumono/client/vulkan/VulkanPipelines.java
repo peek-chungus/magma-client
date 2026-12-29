@@ -8,6 +8,7 @@ import dev.pneumono.client.Frames;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Pipelines;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -45,6 +46,11 @@ public final class VulkanPipelines {
 		long pneumono$make(PipelineState state);
 
 		boolean pneumono$freed();
+
+		/** Remembers the shaders this was made from, as they are in the resource packs. */
+		void pneumono$setMadeFrom(String vertex, String fragment);
+
+		boolean pneumono$isMadeFrom(String vertex, String fragment);
 	}
 
 	/** Stands in for any picture with these formats, which is all a pipeline has to know. VulkanModPipelineStateMixin sees to that. */
@@ -63,6 +69,7 @@ public final class VulkanPipelines {
 
 	/** What the game's own clouds need at most, seen from inside. Two megabytes and a half on the graphics card. */
 	private static final int CLOUD_CORNERS = 430_000;
+	private static final boolean BERYL = FabricLoader.getInstance().isModLoaded("beryl");
 	private static final BackgroundJobs JOBS = new BackgroundJobs("Vulkan pipelines");
 	private static final Queue<Made> MADE = new ConcurrentLinkedQueue<>();
 	/** Which time the game loaded its shaders these were done for. */
@@ -75,6 +82,11 @@ public final class VulkanPipelines {
 	/** Whether VulkanMod has the shaders for this. */
 	public static boolean has(RenderPipeline type) {
 		return ExtendedRenderPipeline.of(type).getPipeline() != null;
+	}
+
+	/** Whether pipelines stay when the game loads the same shaders again. The shader mod Beryl swaps them for its own, so not next to that. */
+	public static boolean keepsSame() {
+		return Modules.FEWER_FREEZES.on() && !BERYL;
 	}
 
 	/** The game will not draw with this one again. VulkanMod waits until the frames that are on their way don't need it either. */
