@@ -1,5 +1,6 @@
 package dev.pneumono.client.start;
 
+import dev.pneumono.core.EarlySwitch;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.LanguageAdapter;
 import net.fabricmc.loader.api.LanguageAdapterException;
@@ -43,9 +44,8 @@ public final class JarsAhead implements LanguageAdapter {
 
 	/** The game works without this, so whatever goes wrong here must not stop it. */
 	public JarsAhead() {
-		if ("false".equals(System.getProperty("pneumono.startAhead")) || "false".equals(System.getProperty("pneumono.jarsAhead"))
-				|| Boolean.getBoolean("pneumono.baseline") || !(jars instanceof URLClassLoader)) return;
 		try {
+			if (!wanted() || "false".equals(System.getProperty("pneumono.jarsAhead")) || !(jars instanceof URLClassLoader)) return;
 			Object transformer = FabricLoaderImpl.INSTANCE.getGameProvider().getEntrypointTransformer();
 			Field field = transformer.getClass().getDeclaredField("patchedClasses");
 			field.setAccessible(true);
@@ -58,6 +58,12 @@ public final class JarsAhead implements LanguageAdapter {
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 			list = null;
 		}
+	}
+
+	/** Whether the player wants a quick start. -Dpneumono.startAhead=false leaves the game's own start alone, and a number sets how many threads load classes. */
+	static boolean wanted() {
+		return !"false".equals(System.getProperty("pneumono.startAhead")) && !Boolean.getBoolean("pneumono.baseline")
+				&& !EarlySwitch.turnedOff(FabricLoader.getInstance().getConfigDir().resolve("pneumono.json"), "quick_start");
 	}
 
 	private static void thread(String name, Runnable work) {
@@ -128,7 +134,7 @@ public final class JarsAhead implements LanguageAdapter {
 		if (inWorld && ahead.ticks++ == KEEP_TICKS) off();
 	}
 
-	/** The player doesn't want a quick start, or it is over. */
+	/** The start is over. */
 	static void off() {
 		if (installed != null) installed.list = null;
 	}

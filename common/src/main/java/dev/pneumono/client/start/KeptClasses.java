@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -342,11 +343,15 @@ public final class KeptClasses implements IMixinTransformer {
 	}
 
 	/** The classes that used lambdas in this game or an earlier one. None after a game that crashed because of a class, in case it was one of theirs. */
-	private Set<String> hosts() throws JMException {
+	private Set<String> hosts() {
 		String failure = set.failure(fingerprint);
 		if (failure != null && failure.startsWith(BAD_CLASS) || "false".equals(System.getProperty("pneumono.keepLambdas"))) return Set.of();
-		Set<String> hosts = KeptLambdas.hosts(ArchiveRequest.inMemory().getOrDefault("knot", List.of()));
-		hosts.addAll(lambdas().keySet());
+		Set<String> hosts = new TreeSet<>(lambdas().keySet());
+		try {
+			hosts.addAll(KeptLambdas.hosts(ArchiveRequest.inMemory().getOrDefault("knot", List.of())));
+		} catch (JMException | RuntimeException e) {
+			// Not every Java can say which classes it has. Then no lambdas are added, and the changed classes are kept all the same.
+		}
 		return hosts;
 	}
 
