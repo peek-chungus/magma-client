@@ -4,6 +4,7 @@
 	"plugin": "dev.pneumono.client.vulkan.KnownVersionOnly",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"AbstractClientPlayerMixin",
 		"AtmosphericFogMixin",
 		"AvatarRendererMixin",
 		"BackFacesLevelMixin",

@@ -36,6 +36,7 @@ public final class Capes extends Module {
 	 * @param ownShown whether the player shows the cape of their account, which the game then also puts on the elytra
 	 */
 	public PlayerSkin dress(PlayerSkin skin, boolean ownShown) {
+		if (skin == result) skin = lastSkin;
 		if (!skin.equals(lastSkin) || design.get() != lastDesign || elytra.get() != lastElytra || ownShown != lastShown) {
 			lastSkin = skin;
 			lastShown = ownShown;

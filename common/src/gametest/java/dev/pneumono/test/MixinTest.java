@@ -47,6 +47,7 @@ public final class MixinTest implements FabricClientGameTest {
 				check(OtherMod.usedDelay == 50, "another mod asked for a loading screen delay of 50 ms, but the game used " + OtherMod.usedDelay);
 				Chunks.waitFor(world);
 				chat(context);
+				capeForOthers(context);
 				hiddenCape(context, world);
 				pauseMenu(context);
 			}
@@ -199,6 +200,21 @@ public final class MixinTest implements FabricClientGameTest {
 			mc.options.broadcastOptions();
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 		});
+	}
+
+	/** Wavey Capes and others draw the cape that the player has. They ask for it in every frame. */
+	private void capeForOthers(ClientGameTestContext context) {
+		PlayerSkin own = context.computeOnClient(mc -> mc.player.getSkin());
+		Modules.CAPES.enabled.set(true);
+		for (Capes.Design design : Capes.Design.values()) {
+			Modules.CAPES.design.set(design);
+			PlayerSkin worn = context.computeOnClient(mc -> mc.player.getSkin());
+			String cape = worn.cape() == null ? "none" : worn.cape().id().toString();
+			check(cape.equals("pneumono:cape/" + design.name().toLowerCase()) && worn.body().equals(own.body()) && worn.model() == own.model(), "the cape " + design + " is " + cape + " for other mods");
+			check(context.computeOnClient(mc -> mc.player.getSkin() == worn && Modules.CAPES.dress(worn, true) == worn), "each question for the cape makes a new skin");
+		}
+		Modules.CAPES.enabled.set(false);
+		check(context.computeOnClient(mc -> mc.player.getSkin()).equals(own), "other mods still see a cape after Capes was switched off");
 	}
 
 	/** The texture the game picks for the player's elytra. */

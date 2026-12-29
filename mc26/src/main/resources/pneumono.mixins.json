@@ -3,6 +3,7 @@
 	"package": "dev.pneumono.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractClientPlayerMixin",
 		"AtmosphericFogMixin",
 		"AvatarRendererMixin",
 		"BackFacesLevelMixin",
