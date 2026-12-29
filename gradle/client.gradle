@@ -64,6 +64,7 @@ jar {
 // ./gradlew :mc26:runClientGameTest -PextraMods=/folder/of/jars tests the client next to other mods.
 // -PworldLoadSeeds=1,2,3 times new-world loading instead, with our loading features off and on for every seed.
 // -PworldLoadSeeds=1 -PfirstWorld=on (or off) times only the first world after launch.
+// -Pbaseline tests baseline mode instead.
 // -PstartTest=new runs only the tests of the start. -PstartTest=again does that in the folder of the last test, with what "Quick start" kept there.
 // -Probot=1,2,3 lets a robot play instead, one game per seed. -ProbotSteps=200 is how long, and 180-200 plays only those steps.
 loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
@@ -79,6 +80,7 @@ loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
 	if (project.hasProperty('robotSteps')) property 'pneumono.robotSteps', project.property('robotSteps')
 	if (project.hasProperty('robotControl')) property 'pneumono.robotControl', 'true'
 	if (project.hasProperty('worldLoadControl')) property 'pneumono.worldLoadControl', 'true'
+	if (project.hasProperty('baseline')) property 'pneumono.baseline', 'true'
 }
 
 // Stands in for a shader mod that is there but not loaded. It stays an empty file, because no test leaves shaders on for the next start.

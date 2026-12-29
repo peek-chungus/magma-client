@@ -3,6 +3,8 @@ package dev.pneumono.client;
 import dev.pneumono.core.Smooth;
 import dev.pneumono.client.platform.Game;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 
 public final class ZoomState {
 	private static final Smooth SMOOTH = new Smooth(1);
@@ -34,11 +36,18 @@ public final class ZoomState {
 		return lastFov;
 	}
 
-	public static boolean scroll(double amount) {
+	/**
+	 * Takes a turn of the wheel while zooming, and says whether it did. Reads it the way the hotbar does: with the game's two
+	 * scroll options, with touchpads that send many small steps, and sideways, which is what Shift does to the wheel on a Mac.
+	 */
+	public static boolean scroll(double x, double y) {
+		double amount = y == 0 ? -x : y;
 		if (!held() || !Modules.ZOOM.scroll.get() || amount == 0) return false;
+		Options options = Minecraft.getInstance().options;
+		double notches = (options.discreteMouseScroll().get() ? Math.signum(amount) : amount) * options.mouseWheelSensitivity().get();
 		// Stops where the zoom stops, so that scrolling back works right away.
 		double factor = Modules.ZOOM.factor.get();
-		scrolled = Math.clamp(scrolled * (amount > 0 ? 1.15 : 1 / 1.15), 1 / factor, MAX / factor);
+		scrolled = Math.clamp(scrolled * Math.pow(1.15, notches), 1 / factor, MAX / factor);
 		return true;
 	}
 

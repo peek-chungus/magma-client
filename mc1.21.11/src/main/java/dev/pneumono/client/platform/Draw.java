@@ -1,10 +1,13 @@
 package dev.pneumono.client.platform;
 
+import dev.pneumono.core.LeftToRight;
 import dev.pneumono.core.UiScale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
 /** The 2D drawing the client needs, in one shape for every Minecraft version. */
@@ -42,11 +45,16 @@ public final class Draw {
 	}
 
 	public void text(String text, int x, int y, int color) {
-		graphics.drawString(font, text, x, y, color);
+		text(text, x, y, color, true);
 	}
 
 	public void plainText(String text, int x, int y, int color) {
-		graphics.drawString(font, text, x, y, color, false);
+		text(text, x, y, color, false);
+	}
+
+	private void text(String text, int x, int y, int color, boolean shadow) {
+		if (LeftToRight.is(text)) graphics.drawString(font, FormattedCharSequence.forward(text, Style.EMPTY), x, y, color, shadow);
+		else graphics.drawString(font, text, x, y, color, shadow);
 	}
 
 	public int textWidth(Component text) {
@@ -58,7 +66,7 @@ public final class Draw {
 	}
 
 	public void centeredText(String text, int x, int y, int color) {
-		graphics.drawCenteredString(font, text, x, y, color);
+		text(text, x - textWidth(text) / 2, y, color);
 	}
 
 	public void fill(int x1, int y1, int x2, int y2, int color) {

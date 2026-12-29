@@ -212,6 +212,10 @@ public final class MenuScreen extends ClientScreen {
 			m.enabled.reset();
 			Snapshot.reset(m);
 		}));
+		if (PneumonoClient.BASELINE) {
+			footer(List.of(benchmark), List.of());
+			return;
+		}
 		// Found by the same words as what it takes back, so it is there right after a click on one of those.
 		Action undo = new Action("Undo", allOff.label + " " + allOff.words + " " + resetAll.label + " " + resetAll.words, () -> {
 			UNDOS.pop().restore();
@@ -251,7 +255,7 @@ public final class MenuScreen extends ClientScreen {
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
-		footer(actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
+		footer(PneumonoClient.BASELINE ? List.of() : actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
 	}
 
 	/** The words are for the search, next to the label. */
@@ -312,9 +316,12 @@ public final class MenuScreen extends ClientScreen {
 		return Math.max(0, (items + perRow - 1) / perRow - rows);
 	}
 
-	/** A server's rules decide about a locked feature, so a click must not change what the player picked for other servers. */
+	/**
+	 * A server's rules decide about a locked feature, so a click must not change what the player picked for other servers. In
+	 * baseline mode the menu is only there for the benchmark.
+	 */
 	private void toggle(Module m) {
-		if (m.lockedBy() != null) return;
+		if (m.lockedBy() != null || PneumonoClient.BASELINE) return;
 		m.enabled.toggle();
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
 	}
@@ -372,7 +379,7 @@ public final class MenuScreen extends ClientScreen {
 			Button b = tabs.get(i);
 			boolean chosen = !searching && tab.ordinal() == i;
 			draw.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), theme.panel);
-			int color = chosen ? theme.accent : b.isMouseOver(mouseX, mouseY) || byKeyboard(b) ? theme.text : theme.dim;
+			int color = byKeyboard(b) ? theme.text : chosen ? theme.accent : b.isMouseOver(mouseX, mouseY) ? theme.text : theme.dim;
 			draw.plainText(Tab.values()[i].label, b.getX() + 7, b.getY() + 4, color);
 			if (chosen) draw.fill(b.getX() + 7, b.getY() + 15, b.getX() + b.getWidth() - 7, b.getY() + 16, theme.accent);
 		}
@@ -545,6 +552,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private static String describe(Module m) {
+		if (PneumonoClient.BASELINE) return "The game was started in baseline mode, to measure it without the client's features";
 		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one in the game's Controls";

@@ -21,6 +21,7 @@ public final class Capes extends Module {
 	private PlayerSkin lastSkin;
 	private Design lastDesign;
 	private boolean lastElytra;
+	private boolean lastShown;
 	private PlayerSkin result;
 
 	public Capes() {
@@ -30,14 +31,18 @@ public final class Capes extends Module {
 		}
 	}
 
-	/** The player's skin with the chosen cape. The last answer is kept, because this runs every frame. */
-	public PlayerSkin dress(PlayerSkin skin) {
-		if (!skin.equals(lastSkin) || design.get() != lastDesign || elytra.get() != lastElytra) {
+	/**
+	 * The player's skin with the chosen cape. The last answer is kept, because this runs every frame.
+	 * @param ownShown whether the player shows the cape of their account, which the game then also puts on the elytra
+	 */
+	public PlayerSkin dress(PlayerSkin skin, boolean ownShown) {
+		if (!skin.equals(lastSkin) || design.get() != lastDesign || elytra.get() != lastElytra || ownShown != lastShown) {
 			lastSkin = skin;
+			lastShown = ownShown;
 			lastDesign = design.get();
 			lastElytra = elytra.get();
 			ClientAsset.Texture cape = textures[lastDesign.ordinal()];
-			ClientAsset.Texture wings = lastElytra ? cape : skin.elytra() != null ? skin.elytra() : skin.cape() != null ? skin.cape() : PLAIN_ELYTRA;
+			ClientAsset.Texture wings = lastElytra ? cape : skin.elytra() != null ? skin.elytra() : ownShown && skin.cape() != null ? skin.cape() : PLAIN_ELYTRA;
 			result = new PlayerSkin(skin.body(), cape, wings, skin.model(), skin.secure());
 		}
 		return result;
