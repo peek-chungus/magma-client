@@ -79,13 +79,13 @@ public final class FreezeTest implements FabricClientGameTest {
 	/** The game switches all resource packs off when an effect is broken, but only once it needs that effect. Here nothing glows yet. */
 	private static void brokenOutlines(ClientGameTestContext context) {
 		String pack = "pneumono-no-outlines";
-		VulkanModShadersTest.writePack(pack, "post_effect/entity_outline.json", """
+		Packs.write(pack, "post_effect/entity_outline.json", """
 				{"passes": [{"vertex_shader": "core/screenquad", "fragment_shader": "post/blit", "inputs": [{"sampler_name": "In", "target": "nowhere"}], "output": "main"}]}
 				""");
-		VulkanModShadersTest.usePack(context, pack);
+		Packs.use(context, pack);
 		context.waitFor(mc -> Pipelines.done(), 1200);
 		boolean used = context.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds().contains("file/" + pack));
-		VulkanModShadersTest.usePack(context, null);
+		Packs.use(context, null);
 		context.waitFor(mc -> Pipelines.done(), 1200);
 		if (!used) throw new AssertionError("loading the glowing outlines ahead of time switched a resource pack off");
 	}
