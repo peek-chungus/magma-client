@@ -28,6 +28,17 @@ public final class OtherHuds {
 		return found;
 	}
 
+	/** Something was on the HUD although the game did not work out a new one, so another mod adds it in a way that {@link #look} doesn't see. */
+	public static void foundLate() {
+		found = true;
+		PneumonoClient.LOGGER.info("Another mod adds to the HUD after the game, so it is worked out for every frame from now on");
+	}
+
+	/** Only for the test. */
+	public static void forget() {
+		found = null;
+	}
+
 	/** The classes of other mods that add to the HUD now. */
 	public static Set<String> look() {
 		Set<String> others = new TreeSet<>();

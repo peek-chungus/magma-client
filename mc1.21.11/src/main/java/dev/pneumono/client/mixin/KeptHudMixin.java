@@ -9,6 +9,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.render.GuiRenderer;
+import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class KeptHudMixin {
 	@Shadow @Final private Minecraft minecraft;
 	@Shadow @Final private GuiRenderer guiRenderer;
+	@Shadow @Final GuiRenderState guiRenderState;
 
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/state/GuiRenderState;reset()V"))
 	private void pneumono$start(DeltaTracker delta, boolean advance, CallbackInfo info) {
@@ -29,7 +31,9 @@ abstract class KeptHudMixin {
 		// The spyglass opens a little further with each new HUD.
 		boolean plain = advance && minecraft.level != null && minecraft.screen == null && minecraft.getOverlay() == null
 				&& minecraft.isGameLoadFinished() && (minecraft.player == null || !minecraft.player.isScoping());
-		KeptHud.start((KeptHud.Drawer) guiRenderer, plain, window.getWidth(), window.getHeight(), window.getGuiScale());
+		if (KeptHud.start((KeptHud.Drawer) guiRenderer, plain, window.getWidth(), window.getHeight(), window.getGuiScale())) {
+			((HudStateAccessor) guiRenderState).pneumono$setLast(null);
+		}
 	}
 
 	@WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"))

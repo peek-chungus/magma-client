@@ -73,9 +73,11 @@ public final class KeptHudTest implements FabricClientGameTest {
 				Modules.FAST_DRAWING.enabled.reset();
 			});
 			context.runOnClient(mc -> foundOnTheHud());
+			neverFlickers(context);
 		} finally {
 			context.runOnClient(mc -> {
-				Still.on = false;
+				Still.on = LateHud.on = false;
+				OtherHuds.forget();
 				KeptHud.nanos = KeptHud.NANOS;
 				Modules.FAST_DRAWING.enabled.reset();
 			});
@@ -159,6 +161,32 @@ public final class KeptHudTest implements FabricClientGameTest {
 		if (OtherHuds.look().size() != 1) throw new AssertionError("Another mod's part of the HUD was not noticed: " + OtherHuds.look());
 		HudElementRegistry.removeElement(id);
 		if (!OtherHuds.look().isEmpty()) throw new AssertionError("It is gone, but still counts: " + OtherHuds.look());
+	}
+
+	/** What another mod adds after the game's HUD has to be there in every frame, also in the first one where that is noticed. */
+	private static void neverFlickers(ClientGameTestContext context) {
+		record Shots(CompletableFuture<BufferedImage> without, CompletableFuture<BufferedImage> first, CompletableFuture<BufferedImage> second) {}
+		Shots shots = context.computeOnClient(mc -> {
+			KeptHud.nanos = 0;
+			mustBeNew(mc, "it was not made just now");
+			CompletableFuture<BufferedImage> without = picture(mc, "kept-hud-late-without");
+			KeptHud.nanos = LONG;
+			mustBeOld(mc);
+			LateHud.on = true;
+			mustBeOld(mc);
+			CompletableFuture<BufferedImage> first = picture(mc, "kept-hud-late-first");
+			mustBeNew(mc, "another mod adds to it");
+			mustBeNew(mc, "another mod still adds to it");
+			CompletableFuture<BufferedImage> second = picture(mc, "kept-hud-late-second");
+			LateHud.on = false;
+			OtherHuds.forget();
+			return new Shots(without, first, second);
+		});
+		context.waitFor(mc -> shots.without.isDone() && shots.first.isDone() && shots.second.isDone(), 200);
+		int added = Pictures.differences(shots.without.join(), shots.first.join()), wrong = Pictures.differences(shots.first.join(), shots.second.join());
+		PneumonoClient.LOGGER.info("Kept HUD, something from another mod: {} pixels of it, {} pixels wrong", added, wrong);
+		if (added < 500) throw new AssertionError("What another mod adds is missing in the frame where it is noticed");
+		if (wrong > 0) throw new AssertionError("What another mod adds looks different in the frame where it is noticed");
 	}
 
 	private static CompletableFuture<BufferedImage> picture(Minecraft mc, String name) {

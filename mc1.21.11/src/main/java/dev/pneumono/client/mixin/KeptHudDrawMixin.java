@@ -6,6 +6,7 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.pneumono.client.KeptHud;
+import dev.pneumono.client.OtherHuds;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.state.GuiRenderState;
@@ -42,9 +43,13 @@ abstract class KeptHudDrawMixin implements KeptHud.Drawer {
 		if (step == KeptHud.Step.AGAIN) {
 			bufferSource.endBatch();
 			draw(fog);
-			renderState.reset();
-			info.cancel();
-			return;
+			if (((HudStateAccessor) renderState).pneumono$last() == null) {
+				renderState.reset();
+				info.cancel();
+				return;
+			}
+			// Another mod adds something after the game's HUD. This once it is drawn on top.
+			OtherHuds.foundLate();
 		}
 		pneumono$keep = step == KeptHud.Step.KEEP;
 		if (!pneumono$kept) return;

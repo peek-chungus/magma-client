@@ -4,9 +4,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.pneumono.client.KeptHud;
+import dev.pneumono.client.OtherHuds;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.StagedVertexBuffer;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,6 +22,7 @@ import java.util.List;
 /** Keeps what the game drew for the last HUD and draws it again, see {@link KeptHud}. */
 @Mixin(GuiRenderer.class)
 abstract class KeptHudDrawMixin implements KeptHud.Drawer {
+	@Shadow @Final private GuiRenderState renderState;
 	@Shadow @Final private List<?> draws;
 	@Shadow @Final private StagedVertexBuffer vertexBuffer;
 	@Shadow private int firstDrawIndexAfterBlur;
@@ -34,8 +37,12 @@ abstract class KeptHudDrawMixin implements KeptHud.Drawer {
 		KeptHud.Step step = KeptHud.take(this);
 		if (step == KeptHud.Step.AGAIN) {
 			draw();
-			info.cancel();
-			return;
+			if (((HudStateAccessor) renderState).pneumono$last() == null) {
+				info.cancel();
+				return;
+			}
+			// Another mod adds something after the game's HUD. This once it is drawn on top.
+			OtherHuds.foundLate();
 		}
 		pneumono$keep = step == KeptHud.Step.KEEP;
 		if (!pneumono$kept) return;

@@ -41,6 +41,7 @@
 		"GameRendererMixin",
 		"GizmosMixin",
 		"HudDrawAccessor",
+		"HudStateAccessor",
 		"ItemFaceMixin",
 		"ItemFacesMixin",
 		"ItemIconMixin",

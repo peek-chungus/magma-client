@@ -23,6 +23,8 @@ abstract class KeptHudMixin {
 	private boolean pneumono$hud(Gui gui, DeltaTracker delta, boolean inWorld, boolean loaded) {
 		WindowRenderState window = gameRenderState.windowRenderState;
 		boolean plain = inWorld && loaded && gui.screen() == null && gui.overlay() == null;
-		return !KeptHud.start((KeptHud.Drawer) guiRenderer, plain, window.width, window.height, window.guiScale);
+		boolean again = KeptHud.start((KeptHud.Drawer) guiRenderer, plain, window.width, window.height, window.guiScale);
+		if (again) ((HudStateAccessor) gameRenderState.guiRenderState).pneumono$setLast(null);
+		return !again;
 	}
 }
