@@ -262,6 +262,7 @@ public final class LeftoverTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		float turned = context.computeOnClient(mc -> ((Camera) read(GameRenderer.class, "mainCamera", mc.gameRenderer)).yRot());
 		check(Math.abs(turned) > 10, "the benchmark turns the camera by " + turned + " degrees in a second");
+		context.runOnClient(mc -> mc.options.save()); // As the game does when the player presses F11.
 		stop.run();
 		context.waitTicks(3);
 		context.runOnClient(mc -> {
