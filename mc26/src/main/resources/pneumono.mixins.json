@@ -29,6 +29,7 @@
 		"CreativeModeTabMixin",
 		"CrosshairMixin",
 		"D3D12GpuSurfaceMixin",
+		"DarkEdgeMixin",
 		"DebugFactAccess",
 		"DebugLinesMixin",
 		"DebugTextMixin",

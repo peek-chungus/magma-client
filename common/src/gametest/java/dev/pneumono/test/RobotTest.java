@@ -184,9 +184,9 @@ public final class RobotTest implements FabricClientGameTest {
 	private int step;
 	private Random random;
 	private String lastAction = "";
-	/** The settings of a fresh start, and those that the menu's undo would bring back. */
+	/** The settings of a fresh start, and those from before each big change. */
 	private Map<String, Object> defaults;
-	private Map<String, Object> beforeBigChange;
+	private final List<Map<String, Object>> beforeBigChanges = new ArrayList<>();
 	/** What the robot chose in the game's options. */
 	private int fpsLimit;
 	private boolean vsync;
@@ -395,8 +395,9 @@ public final class RobotTest implements FabricClientGameTest {
 		if (!changed.isEmpty()) PneumonoClient.LOGGER.info("ROBOT {} {} changed {}", seed, step, changed);
 		int most = lastAction.startsWith("type") ? 0 : 1;
 		if (changed.stream().map(key -> key.split("\\.")[0]).distinct().count() <= most) return;
-		boolean undone = after.equals(beforeBigChange);
-		beforeBigChange = before;
+		// The menu's undo takes a big change back. What was changed since then stays.
+		boolean undone = beforeBigChanges.stream().anyMatch(old -> changed.stream().allMatch(key -> after.get(key).equals(old.get(key))));
+		beforeBigChanges.add(before);
 		boolean allOff = changed.stream().allMatch(key -> after.get(key).equals(false) && !key.contains("."));
 		check(undone || allOff || after.equals(defaults), "changed more than it should: " + changed);
 	}

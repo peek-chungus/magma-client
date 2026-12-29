@@ -28,7 +28,8 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 	private static final String TEXT = "shaders/core/rendertype_text.vsh";
 	private static final String ITEMS = "shaders/core/rendertype_item_entity_translucent_cull";
 	private static final String BLUR = "shaders/post/box_blur.fsh";
-	private static final int PINK = 0xFF00FF, BLUE = 0x0000FF, YELLOW = 0xFFFF55;
+	private static final String FOG = "shaders/include/fog.glsl";
+	private static final int PINK = 0xFF00FF, BLUE = 0x0000FF, YELLOW = 0xFFFF55, GREEN = 0x00FF00;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -44,6 +45,9 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 		// One more thing that the first shader hands to the second
 		change(context, "pneumono-items", ITEMS + ".vsh", s -> s.replace("void main() {", "out vec3 paint;\n\nvoid main() {\n    paint = vec3(1.0, 0.0, 1.0);"));
 		change(context, "pneumono-items", ITEMS + ".fsh", s -> s.replace("void main() {", "in vec3 paint;\n\nvoid main() {").replace("fragColor = ", "fragColor = vec4(paint, 1.0) + 0.0 * "));
+		change(context, "pneumono-fog", FOG, s -> s.replace("return vec4(mix(", "if (sphericalVertexDistance > 4.0) return vec4(0.0, FogColor.a, 0.0, 1.0);\n    return vec4(mix("));
+		change(context, "pneumono-broken-fog", FOG, s -> s.replace("return vec4(mix(", "this is not a shader;\n    return vec4(mix("));
+		change(context, "pneumono-odd-fog", FOG, s -> s.replace("layout(std140)", "#moj_import <Not a file name>\nlayout(std140)"));
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
 			world.getServer().runCommand("title @a times 0 9999 0");
@@ -76,6 +80,17 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 			check(count(context, "vulkan-shader-removed", PINK) == 0, "the shader stayed after its pack was gone");
 			check(pipelines(context) <= pipelines, "old pipelines stay in memory: " + pipelines + " -> " + pipelines(context));
 			if (kept) onlyChanged(first, made(context), TEXT, ITEMS + ".vsh");
+
+			// VulkanMod draws the land with shaders of its own, and only the land is in the lower half
+			usePack(context, "pneumono-fog");
+			check(count(context, "vulkan-shader-fog", GREEN, 0.5) > 50_000, "the pack's fog does nothing to the land");
+			for (String broken : new String[] {"pneumono-broken-fog", "pneumono-odd-fog"}) {
+				usePack(context, broken);
+				check(count(context, "vulkan-shader-broken-fog", YELLOW) > 200, "no text with " + broken);
+			}
+			usePack(context, null);
+			check(count(context, "vulkan-shader-fog-removed", GREEN) == 0, "the fog stayed after its pack was gone");
+			check(pipelines(context) <= pipelines, "old pipelines stay in memory: " + pipelines + " -> " + pipelines(context));
 
 			Modules.FEWER_FREEZES.enabled.set(false);
 			int translated = translated();
@@ -139,18 +154,27 @@ public final class VulkanModShadersTest implements FabricClientGameTest {
 
 	private static void usePack(ClientGameTestContext context, String name) {
 		Packs.use(context, name);
+		check(name == null || context.computeOnClient(mc -> mc.getResourcePackRepository().getSelectedIds().contains("file/" + name)), "the game threw out " + name + ", and with it all other packs");
 		// The loading screen fades out, and VulkanMod frees old pipelines a few frames later
 		context.waitTicks(60);
 		// Those for blur and outlines are made when the game runs smoothly, which takes longer on a busy computer
 		context.waitFor(mc -> Pipelines.done(), 1200);
 	}
 
-	/** How many dots of a new picture have this color. */
 	private static int count(ClientGameTestContext context, String name, int color) {
+		return count(context, name, color, 0);
+	}
+
+	/**
+	 * How many dots of a new picture have this color.
+	 *
+	 * @param from what part of the picture to leave out, from the top
+	 */
+	private static int count(ClientGameTestContext context, String name, int color, double from) {
 		try {
 			BufferedImage image = ImageIO.read(context.takeScreenshot(name).toFile());
-			int count = 0;
-			for (int rgb : image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth())) {
+			int top = (int) (image.getHeight() * from), count = 0;
+			for (int rgb : image.getRGB(0, top, image.getWidth(), image.getHeight() - top, null, 0, image.getWidth())) {
 				if (near(rgb >> 16, color >> 16) && near(rgb >> 8, color >> 8) && near(rgb, color)) count++;
 			}
 			return count;

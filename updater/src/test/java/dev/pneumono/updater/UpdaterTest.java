@@ -30,8 +30,8 @@ class UpdaterTest {
 		game = Files.createDirectories(dir.resolve("minecraft/mods")).getParent();
 		Files.createDirectories(dir.resolve("feed"));
 		Files.writeString(dir.resolve("feed/pack.toml"), PACK);
-		Files.writeString(game.resolve("mods/one-1.0+mc1.21.11.jar"), "");
-		Files.writeString(game.resolve("mods/It's & two.jar"), "");
+		Files.writeString(game.resolve("mods/one-1.0+mc1.21.11.jar"), "one");
+		Files.writeString(game.resolve("mods/It's & two.jar"), "two\0\0");
 		Files.writeString(game.resolve("packwiz.json"), """
 				{"packFileHash":{"type":"sha256","value":"%s"},"indexFileHash":{"type":"sha256","value":"aa42"},"cachedFiles":{\
 				"mods/one.pw.toml":{"hash":{"type":"sha256","value":"fe"},"cachedLocation":"mods/one-1.0+mc1.21.11.jar","optionValue":true},\
@@ -55,6 +55,34 @@ class UpdaterTest {
 	@Test void missingModComesBack() throws IOException {
 		Files.delete(game.resolve("mods/It's & two.jar"));
 		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
+	}
+
+	/** A PC that goes down while Windows still has the files in memory. */
+	@Test void updateThatWasCutOff() throws IOException {
+		Path one = game.resolve("mods/one-1.0+mc1.21.11.jar"), two = game.resolve("mods/It's & two.jar"), installed = game.resolve("packwiz.json");
+		Updater.deleteUnwritten(game);
+		assertTrue(Files.exists(one) && Files.exists(two) && Files.exists(installed), "all of them are fine");
+		Files.write(one, Arrays.copyOf(new byte[] {'P', 'K', 3, 4}, 5000));
+		Files.write(two, new byte[0]);
+		Updater.deleteUnwritten(game);
+		assertFalse(Files.exists(one) || Files.exists(two));
+		assertFalse(Updater.nothingToDo(game, "../feed/pack.toml"));
+		Files.write(installed, new byte[400]);
+		Updater.deleteUnwritten(game);
+		assertFalse(Files.exists(installed));
+		Updater.deleteUnwritten(game);
+	}
+
+	/** Fabric Loader only looks at the size of the jars that it made at an earlier start. */
+	@Test void firstStartThatWasCutOff() throws IOException {
+		Path mods = Files.createDirectories(game.resolve(".fabric/processedMods")), good = mods.resolve("good.jar"), bad = mods.resolve("bad.jar");
+		Path minecraft = Files.createDirectories(game.resolve(".fabric/remappedJars/minecraft-1.21.11")).resolve("client-intermediary.jar");
+		Files.writeString(good, "a jar");
+		Files.write(bad, new byte[300]);
+		Files.write(minecraft, Arrays.copyOf(new byte[] {'P', 'K', 3, 4}, 70_000));
+		Updater.deleteUnwritten(game);
+		assertTrue(Files.exists(good) && Files.exists(game.resolve("packwiz.json")));
+		assertFalse(Files.exists(bad) || Files.exists(minecraft));
 	}
 
 	/** In Prism, every mod has a switch. */
