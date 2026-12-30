@@ -7,6 +7,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Clicks;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.gui.MenuTap;
 import dev.pneumono.client.platform.NewestMouse;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.gui.screens.Overlay;
@@ -23,6 +24,21 @@ abstract class KeyboardHandlerMixin {
 	@Inject(method = "keyPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;click(Lcom/mojang/blaze3d/platform/InputConstants$Key;)V"))
 	private void pneumono$countClick(long handle, int action, KeyEvent event, CallbackInfo info, @Local InputConstants.Key key) {
 		if (action == InputConstants.PRESS) Clicks.pressed(key);
+	}
+
+	@Inject(method = "keyPress", at = @At("HEAD"))
+	private void pneumono$beforeKey(long window, int action, KeyEvent event, CallbackInfo info) {
+		MenuTap.before();
+	}
+
+	@Inject(method = "keyPress", at = @At("RETURN"))
+	private void pneumono$menuKey(long window, int action, KeyEvent event, CallbackInfo info) {
+		MenuTap.key(action, event);
+	}
+
+	@Inject(method = "charTyped", at = @At("HEAD"))
+	private void pneumono$letter(long window, CharacterEvent event, CallbackInfo info) {
+		MenuTap.typed();
 	}
 
 	@WrapMethod(method = "keyPress")

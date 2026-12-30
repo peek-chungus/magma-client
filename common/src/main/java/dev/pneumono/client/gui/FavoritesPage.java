@@ -3,7 +3,6 @@ package dev.pneumono.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
-import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Theme;
@@ -40,7 +39,7 @@ final class FavoritesPage {
 	private static final int BETWEEN = 17;
 	private static final int CONTROL = 88;
 	private static final int VALUE = 38;
-	private static final int SWITCH = 22;
+	private static final int SWITCH = Shapes.SWITCH_WIDTH;
 	private static final int DOTS = 12;
 	private static final int UNLIMITED = Options.UNLIMITED_FRAMERATE_CUTOFF;
 
@@ -51,6 +50,9 @@ final class FavoritesPage {
 		private int left;
 		int right;
 		private KeyStop stop;
+		/** One of the pictures in icons.txt, or null. */
+		private String icon;
+		private final Motion light = new Motion();
 
 		Row(String name) {
 			this.name = name;
@@ -61,7 +63,8 @@ final class FavoritesPage {
 		/** What it is set to, for the narrator. */
 		abstract String value();
 
-		abstract void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX);
+		/** @param light how far it is lit, from 0 to 1 */
+		abstract void draw(Paint paint, Theme theme, float middle, float light, int mouseX);
 
 		abstract void click(double x);
 
@@ -124,6 +127,8 @@ final class FavoritesPage {
 						new Group("Looks", new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE))));
 		rows = columns.stream().flatMap(List::stream).flatMap(group -> group.rows.stream()).toList();
 		for (Row row : rows) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);
+		// The features of the client have the same pictures here as on their tiles.
+		for (Group group : columns.get(1)) for (Row row : group.rows) row.icon = settings(row).id;
 		stops = rows.stream().map(row -> row.stop).toList();
 	}
 
@@ -197,28 +202,35 @@ final class FavoritesPage {
 		return line >= first && line < first + visible;
 	}
 
-	/** Returns what the row under the mouse or chosen with the keyboard does, or null. */
-	String draw(Draw draw, Theme theme, int mouseX, int mouseY) {
+	/**
+	 * Returns what the row under the mouse or chosen with the keyboard does, or null.
+	 *
+	 * @param sink how far below its place everything still is while the page comes up
+	 */
+	String draw(Paint paint, Theme theme, float sink, int mouseX, int mouseY) {
 		Row chosen = null;
 		for (Row row : rows) if (row.stop.chosen()) chosen = row;
 		Row lit = chosen != null ? chosen : at(mouseX, mouseY);
 		for (List<Group> column : columns) {
 			for (Group group : column) {
-				if (shows(group.line)) draw.plainText(group.title, group.rows.getFirst().left + 4, y(group.line) + (group == column.getFirst() ? 2 : 5), group == column.getFirst() ? theme.accent : theme.dim);
+				if (shows(group.line)) paint.text(group.title, group.rows.getFirst().left + 1, y(group.line) + (group == column.getFirst() ? 6 : 8) + sink, Shapes.SMALL, true, group == column.getFirst() ? theme.accent : theme.dim);
 			}
 		}
 		for (Row row : rows) {
 			if (!shows(row.line)) continue;
-			int y = y(row.line);
-			if (row == lit) draw.fill(row.left, y, row.right, y + ROW, Theme.mix(theme.panel, theme.hover, 0.6));
-			draw.plainText(row.name, row.left + 4, y + 3, theme.text);
-			row.draw(draw, theme, y, row == lit, mouseX);
+			float y = y(row.line) + sink, middle = y + ROW / 2F, light = row.light.go(row == lit), name = row.left + 5;
+			Shapes.lit(paint, theme, row.left, y, row.right - row.left, ROW, light);
+			if (row.icon != null) {
+				paint.icon(row.icon, name, middle - 4.5F, 9, theme.accent, theme.text);
+				name += 14;
+			}
+			paint.text(row.name, name, middle, Shapes.TEXT, false, theme.text);
+			row.draw(paint, theme, middle, light, mouseX);
 		}
 		Group second = columns.get(1).getFirst();
-		int middle = second.rows.getFirst().left;
-		int line = Theme.mix(theme.panel, theme.dim, 0.5);
-		if (middle > left) draw.fill(middle - BETWEEN / 2 - 1, top + 2, middle - BETWEEN / 2, top + visible * ROW - 2, line);
-		else if (shows(second.line)) draw.fill(left, y(second.line), right, y(second.line) + 1, line);
+		int middle = second.rows.getFirst().left, line = Theme.alpha(theme.text, 26);
+		if (middle > left) paint.rect(middle - BETWEEN / 2F, top + 2, paint.hair(), visible * ROW - 4, line);
+		else if (shows(second.line)) paint.rect(left, y(second.line), right - left, paint.hair(), line);
 		return waiting ? "Press the key to zoom with. Escape for no key" : lit == null ? null : lit.help();
 	}
 
@@ -303,6 +315,7 @@ final class FavoritesPage {
 	private final class Toggle extends Row {
 		private final String help;
 		private final OptionInstance<Boolean> option;
+		private final Motion on = new Motion();
 
 		Toggle(String name, String help, OptionInstance<Boolean> option) {
 			super(name);
@@ -318,8 +331,8 @@ final class FavoritesPage {
 			return option.get() ? "On" : "Off";
 		}
 
-		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
-			MenuScreen.drawSwitch(draw, theme, option.get(), right - 4 - SWITCH, y + 1);
+		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
+			Shapes.toggle(paint, theme, right - 4 - SWITCH, middle - Shapes.SWITCH_HEIGHT / 2F, on.at(option.get()));
 		}
 
 		@Override void click(double x) {
@@ -363,12 +376,8 @@ final class FavoritesPage {
 			return text;
 		}
 
-		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
-			int from = right - CONTROL, to = right - 4;
-			String value = value();
-			draw.plainText("<", from, y + 3, theme.dim);
-			draw.plainText(">", to - 5, y + 3, theme.dim);
-			draw.plainText(value, (from + to - draw.textWidth(value)) / 2, y + 3, theme.accent);
+		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
+			Shapes.choice(paint, theme, value(), right - CONTROL, right - 4, middle, light, mouseX);
 		}
 
 		@Override void click(double x) {
@@ -431,13 +440,10 @@ final class FavoritesPage {
 			return right - 4 - VALUE;
 		}
 
-		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
+		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
 			String value = value();
-			draw.plainText(value, right - 4 - draw.textWidth(value), y + 3, theme.accent);
-			int x = from() + (int) (Math.clamp((get.get() - min) / (max - min), 0.0, 1.0) * (to() - from()));
-			draw.fill(from(), y + 6, to(), y + 8, theme.dim);
-			draw.fill(from(), y + 6, x, y + 8, theme.accent);
-			draw.fill(x - 2, y + 2, x + 2, y + 12, theme.text);
+			paint.text(value, right - 4 - paint.width(value, Shapes.TEXT, false), middle, Shapes.TEXT, false, theme.accent);
+			Shapes.slider(paint, theme, from(), to(), middle, (float) Math.clamp((get.get() - min) / (max - min), 0.0, 1.0), dragging == this ? 1 : light, true);
 		}
 
 		@Override void click(double x) {
@@ -489,8 +495,8 @@ final class FavoritesPage {
 			return OPEN;
 		}
 
-		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
-			button(draw, theme, right, y, lit, OPEN);
+		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
+			button(paint, theme, right, middle, light, OPEN);
 		}
 
 		@Override void click(double x) {
@@ -504,18 +510,16 @@ final class FavoritesPage {
 		}
 	}
 
-	private static void button(Draw draw, Theme theme, int right, int y, boolean lit, String label) {
-		int left = right - CONTROL;
-		draw.fill(left, y + 1, right - 4, y + ROW - 1, lit ? theme.accent : theme.hover);
-		int width = Math.min(draw.textWidth(label), CONTROL - 8);
-		draw.clip(left + 2, y, right - 6, y + ROW);
-		draw.plainText(label, left + (CONTROL - 4 - width) / 2, y + 3, lit ? theme.onAccent : theme.text);
-		draw.unclip();
+	private static void button(Paint paint, Theme theme, int right, float middle, float light, String label) {
+		float left = right - CONTROL - 4, width = CONTROL, height = ROW - 2;
+		paint.round(left, middle - height / 2, width, height, 4, Paint.mix(Theme.alpha(theme.text, 20), theme.accent, light));
+		paint.centered(paint.fit(label, Shapes.TEXT, false, width - 8), left + width / 2, middle, Shapes.TEXT, false, Paint.mix(theme.text, theme.onAccent, light));
 	}
 
 	/** A feature of the client, with the same dots and right click as on its tile. */
 	private final class Mod extends Row {
 		private final Module module;
+		private final Motion on = new Motion();
 
 		Mod(Module module) {
 			super(Icons.label(module));
@@ -534,11 +538,11 @@ final class FavoritesPage {
 			return right - 4 - SWITCH - 4 - DOTS;
 		}
 
-		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
-			MenuScreen.drawSwitch(draw, theme, module.on(), right - 4 - SWITCH, y + 1);
-			if (module.lockedBy() != null) MenuScreen.drawLock(draw, dots() - 10, y + 3, theme.text);
-			boolean over = lit && mouseX >= dots() - 2 && mouseX < right - 4 - SWITCH - 2;
-			for (int i = 0; i < 3; i++) draw.fill(dots() + 2 + 3 * i, y + 6, dots() + 3 + 3 * i, y + 8, over ? theme.accent : lit ? theme.text : theme.dim);
+		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
+			Shapes.toggle(paint, theme, right - 4 - SWITCH, middle - Shapes.SWITCH_HEIGHT / 2F, on.at(module.on()));
+			if (module.lockedBy() != null) paint.icon("lock", dots() - 11, middle - 4, 8, theme.text, theme.text);
+			boolean over = light > 0 && mouseX >= dots() - 2 && mouseX < right - 4 - SWITCH - 2;
+			Shapes.dots(paint, dots() + 2, middle, over ? theme.accent : Paint.mix(Theme.alpha(theme.dim, 150), theme.text, light));
 		}
 
 		@Override void click(double x) {
@@ -567,8 +571,8 @@ final class FavoritesPage {
 			return PneumonoClient.ZOOM_KEY.isUnbound() ? "Not set" : PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
 		}
 
-		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
-			button(draw, theme, right, y, lit || waiting, value());
+		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
+			button(paint, theme, right, middle, waiting ? 1 : light, value());
 		}
 
 		@Override void click(double x) {

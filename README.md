@@ -11,7 +11,9 @@ claims here until they have been measured against normal Minecraft.
 - First start: one page with the settings nearly everyone changes, Minecraft's own on one side and the client's on the other.
   It stays the first tab, Favorites, of the menu
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab of its own for PvP, search by typing, and a drag-and-drop HUD editor
-- Its own title screen with a moving volcano, and five themes that recolor every client menu
+- Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
+  recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
+  client's settings from there too. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
@@ -122,3 +124,5 @@ Each version's jar ends up in its own `build/libs/`.
 | `mc1.21.11/` | What is specific to Minecraft 1.21.11 |
 | `pack/` | Makes the files people install |
 | `updater/` | A small program in those files that starts the updater only when there is something to update |
+
+The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.

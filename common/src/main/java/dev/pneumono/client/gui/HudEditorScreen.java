@@ -47,7 +47,8 @@ public final class HudEditorScreen extends ClientScreen {
 		stops.clear();
 		// Where the boxes are is known once they are drawn.
 		for (HudItem item : Modules.HUD) if (item.on()) stops.put(item, addRenderableWidget(new KeyStop(0, 0, 0, 0, () -> says(item), event -> key(item, event))));
-		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(width / 2 + 2, height / 2 + 14, 80, 20).build());
+		Button done = addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(width / 2 + 2, height / 2 + 14, 80, 20).build());
+		ButtonLook.set(done, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
 		addRenderableWidget(Button.builder(Component.literal("Presets"), b -> Game.setScreen(new HudPresetScreen(this))).bounds(width / 2 - 82, height / 2 + 14, 80, 20).build());
 	}
 
@@ -94,17 +95,19 @@ public final class HudEditorScreen extends ClientScreen {
 		if (chosen() == null) {
 			help(draw, "Drag to move, scroll to resize, right-click to reset", height / 2 - 24, 0xFFFFFFFF);
 		} else {
-			help(draw, "Arrow keys move the box, faster with Shift", height / 2 - 36, 0xFFFFFFFF);
+			help(draw, "Arrow keys move the box, faster with Shift", height / 2 - 39, 0xFFFFFFFF);
 			help(draw, "Page Up and Page Down resize it, Delete resets it", height / 2 - 24, 0xFFFFFFFF);
 		}
-		if (Modules.HUD.stream().noneMatch(item -> item.on() && item.hasTile())) help(draw, "Turn on some HUD features first", height / 2 - 38, 0xFFFFAB91);
+		if (Modules.HUD.stream().noneMatch(item -> item.on() && item.hasTile())) help(draw, "Turn on some HUD features first", height / 2 - 40, 0xFFFFAB91);
 	}
 
 	/** In a small window a box can lie here, so the text has its own dark background. */
 	private void help(Draw draw, String text, int y, int color) {
-		int half = draw.textWidth(text) / 2 + 3;
-		draw.fill(width / 2 - half, y - 2, width / 2 + half, y + 10, 0xE0000000);
-		draw.centeredText(text, width / 2, y, color);
+		Paint paint = Paint.on(draw);
+		float wide = paint.width(text, Shapes.TEXT, false) + 14;
+		paint.round(width / 2F - wide / 2, y - 3, wide, 13, 5, 0xE0101014);
+		paint.centered(text, width / 2F, y + 3.5F, Shapes.TEXT, false, color);
+		paint.done();
 	}
 
 	/**
@@ -116,24 +119,26 @@ public final class HudEditorScreen extends ClientScreen {
 		Theme theme = Theme.current();
 		HudItem byKeyboard = chosen();
 		HudItem hovered = dragging != null ? dragging : byKeyboard != null ? byKeyboard : at(mouseX, mouseY);
+		Paint paint = Paint.on(draw);
 		for (HudItem item : Modules.HUD) {
 			HudLayout.Box box = HudRenderer.OWN.box(item);
-			if (box.shown()) outline(draw, box, item == hovered ? theme.accent : 0x80FFFFFF);
+			if (box.shown()) outline(paint, box, item == hovered ? theme.accent : 0x80FFFFFF);
 			// The arrow keys go from a button to the box that lies in that direction.
 			KeyStop stop = stops.get(item);
 			if (stop == null) continue;
 			stop.setRectangle(box.width(), box.height(), box.x(), box.y());
 			stop.active = box.shown();
 		}
+		paint.done();
 	}
 
 	/** Around the content as well, because a fifth potion needs more than the usual space. */
-	private static void outline(Draw draw, HudLayout.Box box, int color) {
+	private static void outline(Paint paint, HudLayout.Box box, int color) {
 		int left = Math.min(box.left(), box.x()) - 1;
 		int top = Math.min(box.top(), box.y()) - 1;
 		int right = Math.max(box.left() + box.fullWidth(), box.x() + box.width()) + 1;
 		int bottom = Math.max(box.top() + box.fullHeight(), box.y() + box.height()) + 1;
-		draw.outline(left, top, right - left, bottom - top, color);
+		paint.ring(left, top, right - left, bottom - top, 3, color);
 	}
 
 	/** The box whose content is under the mouse, or else the one whose free space is. */
