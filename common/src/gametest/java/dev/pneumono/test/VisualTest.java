@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.Button;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -179,7 +180,39 @@ public final class VisualTest implements FabricClientGameTest {
 		});
 	}
 
+	/** Shows what every cape looks like, and takes the one that is clicked. */
+	private static void capeSettings(ClientGameTestContext context) {
+		int width = context.computeOnClient(mc -> mc.getWindow().getScreenWidth()), height = context.computeOnClient(mc -> mc.getWindow().getScreenHeight());
+		context.setScreen(() -> new MenuScreen(null));
+		context.getInput().typeChars("capes");
+		context.waitTick();
+		MenuTest.click(context, "Capes", InputConstants.MOUSE_BUTTON_RIGHT);
+		MenuTest.settle(context);
+		for (int[] size : new int[][] {{640, 480}, {854, 480}, {1920, 1080}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.waitTicks(3);
+			for (Capes.Design design : new Capes.Design[] {Capes.Design.FROST, Capes.Design.EMBER}) {
+				double[] at = context.computeOnClient(mc -> {
+					Button back = Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("< Back")).map(Button.class::cast).findFirst().orElseThrow();
+					double unit = (double) mc.getWindow().getGuiScale() * Game.uiScale(), all = Math.min(Game.screen().width - 16, 396) - 20;
+					return new double[] {(back.getX() + all * (design.ordinal() + 0.5) / Capes.Design.values().length) * unit, (back.getY() + 23 + 2 * 17 + 40) * unit};
+				});
+				context.getInput().setCursorPos(at[0], at[1]);
+				context.waitTick();
+				context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				context.waitTicks(2);
+				check(Modules.CAPES.design.get() == design, "a click on the picture of the " + design + " cape chose " + Modules.CAPES.design.get());
+			}
+			context.takeScreenshot("cape-settings-" + size[0] + "x" + size[1]);
+		}
+		Modules.CAPES.design.reset();
+		context.setScreen(() -> null);
+		context.getInput().resizeWindow(width, height);
+		context.waitTicks(3);
+	}
+
 	private static void capes(ClientGameTestContext context, TestSingleplayerContext world) {
+		capeSettings(context);
 		world.getServer().runCommand("gamemode creative @a");
 		world.getServer().runCommand("fill -5 109 -5 5 109 5 stone");
 		world.getServer().runCommand("tp @a 0 110 0 0 0");

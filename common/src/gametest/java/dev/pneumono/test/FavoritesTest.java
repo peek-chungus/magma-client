@@ -38,9 +38,10 @@ import java.util.stream.Stream;
 /** The first start of a new install, and the page with what nearly everyone changes. */
 public final class FavoritesTest implements FabricClientGameTest {
 	/** Every row, in the order of the page. */
-	private static final List<String> ROWS = List.of("GUI scale", "Max FPS", "VSync", "FOV", "View bobbing", "FOV effects", "Damage tilt", "Toggle sprint", "Sensitivity",
-			"Particles", "Music", "Key binds", "Resource packs", "FPS", "Ping", "Coords", "Keys", "CPS", "Potions", "Armor", "Saturation", "Fullbright", "Crosshair",
-			"Low fire", "Block outline", "No fog", "Zoom key");
+	private static final List<String> ROWS = List.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
+			"GUI scale", "Particles", "Key binds", "Resource packs", "Fullbright", "FPS", "Ping", "No fog", "Zoom key", "Coords", "Armor", "Potion timer", "Saturation",
+			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline");
+	private static final List<String> TITLES = List.of("Minecraft", "On or off", "More", "Client mods", "On your screen", "Looks");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -123,6 +124,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 			context.waitTick();
 		}
 		check(seen.containsAll(ROWS), "not every row can be seen at " + at + ", only " + seen.stream().distinct().toList());
+		check(seen.containsAll(TITLES), "not every group has its title at " + at + ", only " + seen.stream().distinct().toList());
 		context.takeScreenshot("favorites-end-" + at);
 		context.getInput().scroll(40);
 		for (int i = 0; i < 40; i++) context.getInput().scroll(1);
@@ -272,7 +274,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 			context.takeScreenshot("favorites-keyboard");
 			context.runOnClient(mc -> mc.options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(before));
 		}
-		check(found.containsAll(ROWS), "Tab does not get to every row, only to " + found);
+		check(found.stream().filter(ROWS::contains).distinct().toList().equals(ROWS), "Tab does not get to every row in their order, but to " + found);
 		check(found.contains("Done"), "Tab does not get to Done");
 		context.setScreen(() -> null);
 		context.getInput().resizeWindow(1920, 1080);

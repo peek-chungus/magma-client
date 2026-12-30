@@ -8,6 +8,7 @@ import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Search;
 import dev.pneumono.core.Setting;
@@ -37,31 +38,32 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites"), HUD("HUD"), GAME("Game"), SPEED("Boost");
+		FAVORITES("Favorites", List.of()), HUD("HUD", TileGroup.HUD), GAME("Game", TileGroup.GAME), SPEED("Boost", TileGroup.SPEED);
 
 		private final String label;
+		private final List<TileGroup> groups;
 
-		Tab(String label) {
+		Tab(String label, List<TileGroup> groups) {
 			this.label = label;
-		}
-
-		private boolean has(Module m) {
-			return this == switch (m.category) {
-				case HUD -> HUD;
-				case VISUAL, GAMEPLAY -> GAME;
-				case PERFORMANCE -> SPEED;
-			};
+			this.groups = groups;
 		}
 	}
 
 	/** The dots open the settings. They are null for a feature without any. */
-	private record Tile(Module module, Button button, Button dots) {}
+	private record Tile(Module module, Button button, Button dots, int row) {}
 
-	private static final int COLUMNS = 5;
+	/** Tiles next to each other. The title is null if they go on with the group above them. */
+	private record TileRow(String title, List<Module> modules) {}
+
+	private static final int COLUMNS = 4;
 	private static final int GAP = 4;
 	private static final int PAD = 10;
 	private static final int HEADER = 30;
-	private static final int TILE_HEIGHT = 58;
+	private static final int TILE_HEIGHT = 66;
+	/** Where two rows of the others have no room. */
+	private static final int SMALL_TILE_HEIGHT = 58;
+	/** The title of a group. */
+	private static final int TITLE = 12;
 	private static final int HINT = 30;
 	private static final int FOOTER = 26;
 	private static final int SEARCH = 100;
@@ -79,8 +81,8 @@ public final class MenuScreen extends ClientScreen {
 	/** What "All off" and "Reset all" changed, the newest first. */
 	private static final Deque<Snapshot> UNDOS = new ArrayDeque<>();
 
-	/** The features of the open tab, or the ones found, also those that are not scrolled into view. */
-	private List<Module> shown = List.of();
+	/** The tiles of the open tab, or the ones found, also those that are not scrolled into view. */
+	private List<TileRow> tileRows = List.of();
 	private final List<Tile> tiles = new ArrayList<>();
 	private final List<Button> tileButtons = new ArrayList<>();
 	private final List<Button> tabs = new ArrayList<>();
@@ -94,6 +96,7 @@ public final class MenuScreen extends ClientScreen {
 	private boolean welcome;
 	/** Rows of tiles on screen. */
 	private int rows;
+	private int tileHeight;
 	/** The height of the tiles or settings, and of the favorites. The first of the three is the one that shows now. */
 	private int body;
 	private int tilesBody;
@@ -115,6 +118,8 @@ public final class MenuScreen extends ClientScreen {
 	private boolean keyReleased;
 	/** The hint while nothing is chosen. */
 	private String idleHelp = HELP;
+	/** The same for the favorites. Built when they are placed. */
+	private String favoritesHelp = "";
 	/** The feature that was described last, so that its text is not built again for each frame. */
 	private Module described;
 	private String describedLock;
@@ -138,13 +143,6 @@ public final class MenuScreen extends ClientScreen {
 	/** Whether the favorites show, and not tiles that were searched or settings. */
 	private boolean favorites() {
 		return open == null && tab == Tab.FAVORITES && (search == null || search.getValue().isBlank());
-	}
-
-	/** Two, or three where a tab needs it and the window has room. */
-	private int rows() {
-		int most = 0;
-		for (Tab t : TABS) most = Math.max(most, (int) Modules.TILES.stream().filter(t::has).count());
-		return most > 2 * COLUMNS && height >= HEADER + 3 * (TILE_HEIGHT + GAP) + HINT + FOOTER ? 3 : 2;
 	}
 
 	private int panelWidth() {
@@ -186,12 +184,14 @@ public final class MenuScreen extends ClientScreen {
 
 	@Override
 	protected void build() {
-		rows = rows();
-		body = tilesBody = rows * (TILE_HEIGHT + GAP) - GAP;
-		favorites.layOut(left() + PAD, right() - PAD);
 		int room = height - HEADER - HINT - FOOTER;
+		tileHeight = room >= 2 * (TITLE + TILE_HEIGHT + GAP) - GAP ? TILE_HEIGHT : SMALL_TILE_HEIGHT;
+		// Each of them can have a title.
+		int row = TITLE + tileHeight + GAP;
+		rows = room >= 3 * row - GAP ? 3 : 2;
+		body = tilesBody = rows * row - GAP;
+		favorites.layOut(left() + PAD, right() - PAD);
 		favoritesBody = PneumonoClient.BASELINE ? 0 : Math.min(favorites.lines(), room / FavoritesPage.ROW) * FavoritesPage.ROW;
-		idleHelp = menuKeyTypes() ? HELP + " Escape closes the menu." : HELP;
 		described = null;
 		// The panel may have another width now.
 		wrapped = "";
@@ -307,7 +307,7 @@ public final class MenuScreen extends ClientScreen {
 	/** Tab only stops at rows that have a setting. */
 	private void placeRows() {
 		int settings = open.shownSettings().size();
-		firstRow = Math.clamp(firstRow, 0, extraRows(settings, 1, settingRows()));
+		firstRow = Math.clamp(firstRow, 0, lastRow());
 		for (int i = 0; i < rowStops.size(); i++) rowStops.get(i).active = firstRow + i < settings;
 	}
 
@@ -331,10 +331,16 @@ public final class MenuScreen extends ClientScreen {
 		return x + w + GAP;
 	}
 
-	private List<Module> findShown() {
+	private List<TileRow> findRows() {
 		String query = search.getValue();
-		if (!query.isBlank()) return Search.find(Modules.TILES, query, Icons::words);
-		return Modules.TILES.stream().filter(tab::has).toList();
+		List<TileRow> found = new ArrayList<>();
+		if (!query.isBlank()) addRows(found, null, Search.find(Modules.TILES, query, Icons::words));
+		else for (TileGroup group : tab.groups) addRows(found, group.title(), group.modules());
+		return found;
+	}
+
+	private static void addRows(List<TileRow> rows, String title, List<Module> modules) {
+		for (int i = 0; i < modules.size(); i += COLUMNS) rows.add(new TileRow(i == 0 ? title : null, modules.subList(i, Math.min(i + COLUMNS, modules.size()))));
 	}
 
 	/** Puts a button under every tile that is on screen. The search box stays, so it keeps the cursor. */
@@ -346,35 +352,42 @@ public final class MenuScreen extends ClientScreen {
 		favorites.stops().forEach(this::removeWidget);
 		if (favorites()) {
 			body = favoritesBody;
-			shown = List.of();
+			tileRows = List.of();
 			firstRow = Math.clamp(firstRow, 0, lastRow());
 			placeFavorites();
+			favoritesHelp = favoritesHelp();
 			favorites.stops().forEach(this::addRenderableWidget);
 			tileFooter();
 			return;
 		}
 		body = tilesBody;
-		shown = findShown();
-		firstRow = Math.clamp(firstRow, 0, extraRows(shown.size(), COLUMNS, rows));
-		int inner = panelWidth() - 2 * PAD + GAP;
-		for (int i = firstRow * COLUMNS; i < Math.min(shown.size(), (firstRow + rows) * COLUMNS); i++) {
-			Module m = shown.get(i);
-			int column = i % COLUMNS;
-			int x = left() + PAD + inner * column / COLUMNS;
-			int w = left() + PAD + inner * (column + 1) / COLUMNS - GAP - x;
-			int y = bodyTop() + (i / COLUMNS - firstRow) * (TILE_HEIGHT + GAP);
-			Button button = Button.builder(Component.literal(m.name), b -> toggle(m))
-					.createNarration(text -> Component.literal(m.name + (m.on() ? ", on. " : ", off. ") + describe(m))).bounds(x, y, w, TILE_HEIGHT).build();
-			tileButtons.add(addRenderableWidget(button));
-			Button dots = null;
-			if (hasSettings(m)) {
-				// After its tile, so that Tab goes there second. clicked() gives it the mouse first.
-				dots = Button.builder(Component.literal(m.name + " settings"), b -> openSettings(m)).bounds(x + w - DOTS, y, DOTS, DOTS).build();
-				tileButtons.add(addRenderableWidget(dots));
+		tileRows = findRows();
+		firstRow = Math.clamp(firstRow, 0, lastRow());
+		idleHelp = HELP + (lastRow() > 0 ? " Scroll for more." : "") + (menuKeyTypes() ? " Escape closes the menu." : "");
+		int inner = panelWidth() - 2 * PAD + GAP, y = bodyTop();
+		for (int row = firstRow; row < Math.min(tileRows.size(), firstRow + rows); row++) {
+			TileRow tileRow = tileRows.get(row);
+			if (tileRow.title != null) y += TITLE;
+			for (int column = 0; column < tileRow.modules.size(); column++) {
+				int x = left() + PAD + inner * column / COLUMNS;
+				addTile(tileRow.modules.get(column), row, x, y, left() + PAD + inner * (column + 1) / COLUMNS - GAP - x);
 			}
-			tiles.add(new Tile(m, button, dots));
+			y += tileHeight + GAP;
 		}
 		tileFooter();
+	}
+
+	private void addTile(Module m, int row, int x, int y, int w) {
+		Button button = Button.builder(Component.literal(m.name), b -> toggle(m))
+				.createNarration(text -> Component.literal(m.name + (m.on() ? ", on. " : ", off. ") + describe(m))).bounds(x, y, w, tileHeight).build();
+		tileButtons.add(addRenderableWidget(button));
+		Button dots = null;
+		if (hasSettings(m)) {
+			// After its tile, so that Tab goes there second. clicked() gives it the mouse first.
+			dots = Button.builder(Component.literal(m.name + " settings"), b -> openSettings(m)).bounds(x + w - DOTS, y, DOTS, DOTS).build();
+			tileButtons.add(addRenderableWidget(dots));
+		}
+		tiles.add(new Tile(m, button, dots, row));
 	}
 
 	private void placeFavorites() {
@@ -383,11 +396,7 @@ public final class MenuScreen extends ClientScreen {
 
 	private int lastRow() {
 		if (favorites()) return Math.max(0, favorites.lines() - favoritesBody / FavoritesPage.ROW);
-		return open == null ? extraRows(shown.size(), COLUMNS, rows) : extraRows(open.shownSettings().size(), 1, settingRows());
-	}
-
-	private static int extraRows(int items, int perRow, int rows) {
-		return Math.max(0, (items + perRow - 1) / perRow - rows);
+		return Math.max(0, open == null ? tileRows.size() - rows : open.shownSettings().size() - settingRows());
 	}
 
 	/**
@@ -463,8 +472,17 @@ public final class MenuScreen extends ClientScreen {
 			String help = favorites.draw(draw, theme, mouseX, mouseY);
 			scrollBar(draw, theme, favorites.lines(), favoritesBody / FavoritesPage.ROW);
 			if (help == null) help = footerHelp(mouseX, mouseY);
-			drawHint(draw, help != null ? help : favoritesHelp(), theme);
+			drawHint(draw, help != null ? help : favoritesHelp, theme);
 			return;
+		}
+		int titleTop = bodyTop();
+		for (int row = firstRow; row < Math.min(tileRows.size(), firstRow + rows); row++) {
+			String title = tileRows.get(row).title;
+			if (title != null) {
+				draw.plainText(title, left() + PAD, titleTop + 1, theme.dim);
+				titleTop += TITLE;
+			}
+			titleTop += tileHeight + GAP;
 		}
 		Module chosen = null;
 		boolean overTile = tiles.stream().anyMatch(t -> t.button.isMouseOver(mouseX, mouseY));
@@ -477,7 +495,7 @@ public final class MenuScreen extends ClientScreen {
 			if (hover || chosen == null && lit) chosen = tile.module;
 		}
 		if (tiles.isEmpty()) Backdrop.centered(draw, footer.isEmpty() ? "Nothing found" : "See the buttons below", width / 2, bodyTop() + body / 2 - 4, theme.dim);
-		scrollBar(draw, theme, (shown.size() + COLUMNS - 1) / COLUMNS, rows);
+		scrollBar(draw, theme, tileRows.size(), rows);
 		String help = footerHelp(mouseX, mouseY);
 		if (help == null) help = chosen != null ? description(chosen) : tiles.isEmpty() ? "" : idleHelp;
 		drawHint(draw, help, theme);
@@ -518,7 +536,7 @@ public final class MenuScreen extends ClientScreen {
 		int x = tile.button.getX();
 		int y = tile.button.getY();
 		int w = tile.button.getWidth();
-		int bottom = y + TILE_HEIGHT;
+		int bottom = y + tileHeight;
 		boolean on = m.on();
 		int stone = Theme.mix(theme.panel, theme.hover, lit ? 1 : 0.5);
 		// The frame is what the stone leaves free. A thin line on top can end up under the stone, because the game sorts by rounded sizes.
@@ -537,7 +555,8 @@ public final class MenuScreen extends ClientScreen {
 		String label = Icons.label(m);
 		int space = label.indexOf(' ');
 		boolean twoLines = space > 0 && draw.textWidth(label) > w - 4;
-		Icons.draw(draw, m, x + (w - Icons.SIZE * 2) / 2, y + (twoLines ? 6 : 9), 2, main, Theme.mix(stone, on ? theme.text : theme.dim, on ? 0.75 : 0.5));
+		int cell = tileHeight == TILE_HEIGHT ? 3 : 2;
+		Icons.draw(draw, m, x + (w - Icons.SIZE * cell) / 2, y + (twoLines ? 4 : 7), cell, main, Theme.mix(stone, on ? theme.text : theme.dim, on ? 0.75 : 0.5));
 		if (twoLines) drawLabel(draw, label.substring(0, space), x, w, bottom - 22, on ? theme.text : theme.dim);
 		drawLabel(draw, twoLines ? label.substring(space + 1) : label, x, w, bottom - (twoLines ? 12 : 15), on ? theme.text : theme.dim);
 		if (tile.dots == null) return;
@@ -577,6 +596,7 @@ public final class MenuScreen extends ClientScreen {
 				for (Theme t : Theme.values()) if (byKeyboard ? t == c.get() : overSwatch(t, mouseX)) hint = t.name().charAt(0) + t.name().substring(1).toLowerCase(Locale.ROOT);
 			}
 		}
+		if (m == Modules.CAPES) drawCapes(draw, theme, mouseX, mouseY);
 		scrollBar(draw, theme, settings.size(), settingRows());
 		drawHint(draw, hint, theme);
 	}
@@ -610,6 +630,42 @@ public final class MenuScreen extends ClientScreen {
 				draw.fill(x - 2, y + 4, x + 2, y + 14, theme.text);
 			}
 		}
+	}
+
+	/** Every cape next to each other, because a name does not say what it looks like. */
+	private void drawCapes(Draw draw, Theme theme, int mouseX, int mouseY) {
+		int cell = capeCell();
+		for (Capes.Design design : Capes.Design.values()) {
+			int x = capeLeft(design.ordinal()), w = capeLeft(design.ordinal() + 1) - GAP - x;
+			boolean chosen = design == Modules.CAPES.design.get(), hover = capeAt(mouseX, mouseY) == design;
+			if (chosen || hover) draw.fill(x, capesTop(), x + w, capesTop() + capesHeight(), chosen ? theme.accent : theme.dim);
+			draw.fill(x + 1, capesTop() + 1, x + w - 1, capesTop() + capesHeight() - 1, Theme.mix(theme.panel, theme.hover, hover ? 1 : 0.5));
+			Modules.CAPES.drawPreview(draw, design, x + (w - 10 * cell) / 2, capesTop() + 5, cell);
+			drawLabel(draw, design.label, x, w, capesTop() + capesHeight() - 12, chosen ? theme.text : theme.dim);
+		}
+	}
+
+	private int capesTop() {
+		return bodyTop() + Modules.CAPES.shownSettings().size() * SETTING_ROW + 6;
+	}
+
+	/** Real cells of the picture, so that every one of them is as big as the others. */
+	private int capeCell() {
+		return Math.min((bodyTop() + body - capesTop() - 22) / 16, (panelWidth() - 2 * PAD) / Capes.Design.values().length / 12);
+	}
+
+	private int capesHeight() {
+		return 16 * capeCell() + 22;
+	}
+
+	private int capeLeft(int i) {
+		return left() + PAD + (panelWidth() - 2 * PAD + GAP) * i / Capes.Design.values().length;
+	}
+
+	private Capes.Design capeAt(double x, double y) {
+		if (y < capesTop() || y >= capesTop() + capesHeight()) return null;
+		for (Capes.Design design : Capes.Design.values()) if (x >= capeLeft(design.ordinal()) && x < capeLeft(design.ordinal() + 1) - GAP) return design;
+		return null;
 	}
 
 	private int nameWidth(Setting<?> s) {
@@ -734,6 +790,10 @@ public final class MenuScreen extends ClientScreen {
 		if (event.y() >= top() && event.y() < bodyTop()) {
 			if (event.x() < switchLeft() - 4) return false;
 			toggle(open);
+			return true;
+		}
+		if (open == Modules.CAPES && capeAt(event.x(), event.y()) != null) {
+			Modules.CAPES.design.set(capeAt(event.x(), event.y()));
 			return true;
 		}
 		int row = (int) Math.floor((event.y() - bodyTop()) / SETTING_ROW);
@@ -872,12 +932,14 @@ public final class MenuScreen extends ClientScreen {
 		int at = -1;
 		for (int i = 0; i < tiles.size(); i++) if (getFocused() == tiles.get(i).button || tiles.get(i).dots != null && getFocused() == tiles.get(i).dots) at = i;
 		if (at < 0) return false;
-		boolean leaves = tab ? getFocused() == (way > 0 ? tileButtons.getLast() : tileButtons.getFirst()) : way > 0 ? at >= (rows - 1) * COLUMNS : at < COLUMNS;
+		boolean leaves = tab ? getFocused() == (way > 0 ? tileButtons.getLast() : tileButtons.getFirst()) : tiles.get(at).row == (way > 0 ? firstRow + rows - 1 : firstRow);
 		if (!leaves) return false;
-		int next = Math.min(firstRow * COLUMNS + at + (tab ? way : way * COLUMNS), shown.size() - 1);
+		int next = tiles.get(at).row + way, column = 0;
+		while (at > column && tiles.get(at - column - 1).row == tiles.get(at).row) column++;
 		firstRow += way;
 		placeTiles();
-		Tile tile = tiles.get(next - firstRow * COLUMNS);
+		List<Tile> there = tiles.stream().filter(t -> t.row == next).toList();
+		Tile tile = tab ? way > 0 ? there.getFirst() : there.getLast() : there.get(Math.min(column, there.size() - 1));
 		setFocused(tab && way < 0 && tile.dots != null ? tile.dots : tile.button);
 		triggerImmediateNarration(true);
 		return true;
