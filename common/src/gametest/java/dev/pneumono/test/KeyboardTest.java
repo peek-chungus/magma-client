@@ -66,8 +66,8 @@ public final class KeyboardTest implements FabricClientGameTest {
 				if (m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
 				if (tab) check(found.contains(m.name), "Tab does not get to the tile of " + m.name + ", only to " + found);
 			}
-			// The last row, which has only this tile or a few others.
-			check(found.contains(Modules.LOOK.name), (tab ? "Tab" : "the down key") + " does not get to the last tile, only to " + found);
+			// The down key stays in its column, so it gets to any tile of the last row.
+			if (!tab) check(lastRow(context).stream().anyMatch(found::contains), "the down key does not get to the last row, only to " + found);
 			// And back up again.
 			Set<String> back = new LinkedHashSet<>();
 			for (int i = 0; i < 45; i++) {
@@ -78,6 +78,16 @@ public final class KeyboardTest implements FabricClientGameTest {
 			}
 			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Toggle sprint", "Low fire").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
 		}
+	}
+
+	/** The tiles next to the last one, and that one. It has to be scrolled into view. */
+	private static List<String> lastRow(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			List<Button> buttons = Game.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+			int y = buttons.stream().filter(b -> b.getMessage().getString().equals(Modules.LOOK.name)).findFirst().orElseThrow().getY();
+			List<String> tiles = Modules.TILES.stream().map(m -> m.name).toList();
+			return buttons.stream().filter(b -> b.getY() == y).map(b -> b.getMessage().getString()).filter(tiles::contains).toList();
+		});
 	}
 
 	/** Presses a key this many times, and returns the names of everything that it went to. */
