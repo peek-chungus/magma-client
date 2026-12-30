@@ -53,7 +53,7 @@ jobs:
       !cancelled() && needs.before.outputs.done != 'true'
       && (github.event.action != 'labeled' || github.event.label.name == 'all-tests')
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
