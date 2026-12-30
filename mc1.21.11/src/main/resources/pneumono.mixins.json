@@ -142,6 +142,7 @@
 		"RenderSystemMixin",
 		"RenderTypeAccessor",
 		"ScreenEffectRendererMixin",
+		"SearchInBlocksMixin",
 		"SelectWorldScreenMixin",
 		"SerializableChunkDataMixin",
 		"ServerChunkCacheMixin",
