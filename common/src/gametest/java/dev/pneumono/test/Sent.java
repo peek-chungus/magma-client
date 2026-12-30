@@ -20,6 +20,8 @@ public final class Sent {
 	/** The frame that is being drawn. */
 	public static Sent now = new Sent();
 	private static List<Sent> frames;
+	/** Gets called after each frame is drawn. Null if nobody watches. */
+	static Runnable watcher;
 	/** Whether the game had a tick in it. */
 	private boolean ticked;
 
@@ -28,6 +30,10 @@ public final class Sent {
 	}
 
 	private Sent() {}
+
+	public static void frameIsDrawn() {
+		if (watcher != null) watcher.run();
+	}
 
 	/** With each tick, the game also draws the moving textures. A slow computer has little more than one frame for each tick, so those with one don't count. */
 	public static void nextFrame() {
