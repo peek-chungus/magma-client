@@ -20,17 +20,18 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.DoubleFunction;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /**
  * What nearly everyone changes on a new install, on one page: Minecraft's own settings and the features of the client, with a
- * line between them. In a narrow window the two are below each other.
+ * line between them. In a narrow window the two are below each other. What most players want is on top, and what is alike is
+ * together.
  */
 final class FavoritesPage {
 	static final int ROW = 14;
@@ -42,7 +43,6 @@ final class FavoritesPage {
 	private static final int SWITCH = 22;
 	private static final int DOTS = 12;
 	private static final int UNLIMITED = Options.UNLIMITED_FRAMERATE_CUTOFF;
-	private static final String[] HEADINGS = {"Minecraft", "Client mods"};
 
 	/** One line with a name on the left and something to change it on the right. */
 	private abstract static class Row {
@@ -69,9 +69,23 @@ final class FavoritesPage {
 		abstract boolean key(KeyEvent event);
 	}
 
+	/** Rows that belong together, with a line above them that says what they are. */
+	private static final class Group {
+		final String title;
+		final List<Row> rows;
+		private int line;
+
+		Group(String title, Row... rows) {
+			this.title = title;
+			this.rows = List.of(rows);
+		}
+	}
+
 	private final MenuScreen menu;
 	private final Options options = Minecraft.getInstance().options;
-	private final List<List<Row>> columns;
+	private final List<List<Group>> columns;
+	private final List<Row> rows;
+	private final List<KeyStop> stops;
 	private int left;
 	private int right;
 	private int top;
@@ -86,24 +100,31 @@ final class FavoritesPage {
 
 	FavoritesPage(MenuScreen menu) {
 		this.menu = menu;
-		List<Row> game = List.of(
-				new Choice("GUI scale", "How big Minecraft's menus, hotbar and chat are. The client's own menus keep their size", this::guiScale, this::stepGuiScale),
-				new Slider("Max FPS", "The most frames per second. No limit is the fastest", options.framerateLimit(), 10, UNLIMITED, 10, fps -> fps >= UNLIMITED ? "No limit" : Math.round(fps) + ""),
-				new Toggle("VSync", "Shows only whole frames, but limits FPS to your monitor and adds input delay", options.enableVsync()),
-				new Slider("FOV", "How wide you see", options.fov(), 30, 110, 1, fov -> Math.round(fov) + ""),
-				new Toggle("View bobbing", "Moves the camera up and down while you walk", options.bobView()),
-				new Percent("FOV effects", "How much sprinting, speed and bows change the FOV", options.fovEffectScale(), 1),
-				new Percent("Damage tilt", "How much the camera shakes when you get hurt", options.damageTiltStrength(), 1),
-				new Mod(Modules.SPRINT_TOGGLE),
-				new Percent("Sensitivity", "How fast the mouse turns the camera", options.sensitivity(), 2),
-				new Choice("Particles", "How many particles Minecraft shows: all, decreased or minimal", () -> options.particles().get().caption().getString(), by -> step(options.particles(), by)),
-				new Percent("Music", "How loud the music is", options.getSoundSourceOptionInstance(SoundSource.MUSIC), 1),
-				new Link("Key binds", "Opens Minecraft's own key binds", () -> new KeyBindsScreen(menu, options)),
-				new Link("Resource packs", "Opens Minecraft's own list of resource packs", this::packs));
-		Stream<Module> mods = Stream.of(hud("fps"), hud("ping"), hud("coordinates"), hud("keystrokes"), hud("cps"), hud("effects"), Modules.ARMOR, Modules.FOOD,
-				Modules.FULLBRIGHT, Modules.CROSSHAIR, Modules.LOW_FIRE, Modules.BLOCK_OUTLINE, Modules.NO_FOG);
-		columns = List.of(game, Stream.concat(mods.map(Mod::new), Stream.of(new ZoomKey())).toList());
-		for (List<Row> column : columns) for (Row row : column) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);
+		columns = List.of(
+				List.of(
+						new Group("Minecraft",
+								new Slider("Max FPS", "The most frames per second. No limit is the fastest", options.framerateLimit(), 10, UNLIMITED, 10, fps -> fps >= UNLIMITED ? "No limit" : Math.round(fps) + ""),
+								new Slider("FOV", "How wide you see", options.fov(), 30, 110, 1, fov -> Math.round(fov) + ""),
+								new Percent("FOV effects", "How much sprinting, speed and bows change the FOV", options.fovEffectScale(), 1),
+								new Percent("Damage tilt", "How much the camera shakes when you get hurt", options.damageTiltStrength(), 1),
+								new Percent("Sensitivity", "How fast the mouse turns the camera", options.sensitivity(), 2),
+								new Percent("Music", "How loud the music is", options.getSoundSourceOptionInstance(SoundSource.MUSIC), 1)),
+						new Group("On or off",
+								new Toggle("VSync", "Shows only whole frames, but limits FPS to your monitor and adds input delay", options.enableVsync()),
+								new Toggle("View bobbing", "Moves the camera up and down while you walk", options.bobView()),
+								new Mod(Modules.SPRINT_TOGGLE)),
+						new Group("More",
+								new Choice("GUI scale", "How big Minecraft's menus, hotbar and chat are. The client's own menus keep their size", options.guiScale()::get, scale -> scale == 0 ? "Auto" : scale + "", this::stepGuiScale),
+								new Choice("Particles", "How many particles Minecraft shows: all, decreased or minimal", () -> options.particles().get().ordinal(), amount -> options.particles().get().caption().getString(), by -> step(options.particles(), by)),
+								new Link("Key binds", "Opens Minecraft's own key binds", () -> new KeyBindsScreen(menu, options)),
+								new Link("Resource packs", "Opens Minecraft's own list of resource packs", this::packs))),
+				List.of(
+						new Group("Client mods", new Mod(Modules.FULLBRIGHT), new Mod(hud("fps")), new Mod(hud("ping")), new Mod(Modules.NO_FOG), new ZoomKey()),
+						new Group("On your screen", new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(hud("effects")), new Mod(Modules.FOOD), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR)),
+						new Group("Looks", new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE))));
+		rows = columns.stream().flatMap(List::stream).flatMap(group -> group.rows.stream()).toList();
+		for (Row row : rows) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);
+		stops = rows.stream().map(row -> row.stop).toList();
 	}
 
 	private static Module hud(String id) {
@@ -120,11 +141,13 @@ final class FavoritesPage {
 		for (int i = 0; i < columns.size(); i++) {
 			if (two) line = 0;
 			int x = two ? left + i * (width + BETWEEN) : left;
-			line++;
-			for (Row row : columns.get(i)) {
-				row.line = line++;
-				row.left = x;
-				row.right = x + width;
+			for (Group group : columns.get(i)) {
+				group.line = line++;
+				for (Row row : group.rows) {
+					row.line = line++;
+					row.left = x;
+					row.right = x + width;
+				}
 			}
 			lines = Math.max(lines, line);
 		}
@@ -139,30 +162,28 @@ final class FavoritesPage {
 		this.top = top;
 		this.visible = visible;
 		this.first = first;
-		for (List<Row> column : columns) {
-			for (Row row : column) {
-				row.stop.setX(row.left);
-				row.stop.setY(y(row.line));
-				row.stop.setWidth(row.right - row.left);
-			}
+		for (Row row : rows) {
+			row.stop.setX(row.left);
+			row.stop.setY(y(row.line));
+			row.stop.setWidth(row.right - row.left);
 		}
 	}
 
 	/** For the keyboard, one for each row, also for those that are not scrolled into view. */
 	List<KeyStop> stops() {
-		List<KeyStop> stops = new ArrayList<>();
-		for (List<Row> column : columns) for (Row row : column) stops.add(row.stop);
 		return stops;
 	}
 
 	/** The first line to show so that this can be seen. */
 	int firstFor(GuiEventListener focused) {
-		for (List<Row> column : columns) {
-			for (Row row : column) {
-				if (row.stop != focused) continue;
-				// Going up to the first row brings its heading as well.
-				int from = row == column.getFirst() ? row.line - 1 : row.line;
-				return Math.clamp(first, row.line - visible + 1, from);
+		for (List<Group> column : columns) {
+			for (Group group : column) {
+				for (Row row : group.rows) {
+					if (row.stop != focused) continue;
+					// Going up to the first row of a group brings its title as well.
+					int from = row == group.rows.getFirst() ? group.line : row.line;
+					return Math.clamp(first, row.line - visible + 1, from);
+				}
 			}
 		}
 		return first;
@@ -178,32 +199,33 @@ final class FavoritesPage {
 
 	/** Returns what the row under the mouse or chosen with the keyboard does, or null. */
 	String draw(Draw draw, Theme theme, int mouseX, int mouseY) {
-		boolean byKeyboard = stops().stream().anyMatch(KeyStop::chosen);
-		Row lit = byKeyboard ? null : at(mouseX, mouseY);
-		for (int i = 0; i < columns.size(); i++) {
-			List<Row> column = columns.get(i);
-			Row start = column.getFirst();
-			if (shows(start.line - 1)) draw.plainText(HEADINGS[i], start.left + 4, y(start.line - 1) + 2, theme.accent);
-			for (Row row : column) {
-				if (byKeyboard && row.stop.chosen()) lit = row;
-				if (!shows(row.line)) continue;
-				int y = y(row.line);
-				if (row == lit) draw.fill(row.left, y, row.right, y + ROW, Theme.mix(theme.panel, theme.hover, 0.6));
-				draw.plainText(row.name, row.left + 4, y + 3, theme.text);
-				row.draw(draw, theme, y, row == lit, mouseX);
+		Row chosen = null;
+		for (Row row : rows) if (row.stop.chosen()) chosen = row;
+		Row lit = chosen != null ? chosen : at(mouseX, mouseY);
+		for (List<Group> column : columns) {
+			for (Group group : column) {
+				if (shows(group.line)) draw.plainText(group.title, group.rows.getFirst().left + 4, y(group.line) + (group == column.getFirst() ? 2 : 5), group == column.getFirst() ? theme.accent : theme.dim);
 			}
 		}
-		Row second = columns.get(1).getFirst();
+		for (Row row : rows) {
+			if (!shows(row.line)) continue;
+			int y = y(row.line);
+			if (row == lit) draw.fill(row.left, y, row.right, y + ROW, Theme.mix(theme.panel, theme.hover, 0.6));
+			draw.plainText(row.name, row.left + 4, y + 3, theme.text);
+			row.draw(draw, theme, y, row == lit, mouseX);
+		}
+		Group second = columns.get(1).getFirst();
+		int middle = second.rows.getFirst().left;
 		int line = Theme.mix(theme.panel, theme.dim, 0.5);
-		if (second.left > left) draw.fill(second.left - BETWEEN / 2 - 1, top + 2, second.left - BETWEEN / 2, top + visible * ROW - 2, line);
-		else if (shows(second.line - 1)) draw.fill(left, y(second.line - 1), right, y(second.line - 1) + 1, line);
+		if (middle > left) draw.fill(middle - BETWEEN / 2 - 1, top + 2, middle - BETWEEN / 2, top + visible * ROW - 2, line);
+		else if (shows(second.line)) draw.fill(left, y(second.line), right, y(second.line) + 1, line);
 		return waiting ? "Press the key to zoom with. Escape for no key" : lit == null ? null : lit.help();
 	}
 
 	private Row at(double x, double y) {
 		int line = first + (int) Math.floor((y - top) / ROW);
 		if (!shows(line)) return null;
-		for (List<Row> column : columns) for (Row row : column) if (row.line == line && x >= row.left && x < row.right) return row;
+		for (Row row : rows) if (row.line == line && x >= row.left && x < row.right) return row;
 		return null;
 	}
 
@@ -264,11 +286,6 @@ final class FavoritesPage {
 		set(option, all[Math.floorMod(option.get().ordinal() + by, all.length)]);
 	}
 
-	private String guiScale() {
-		int scale = options.guiScale().get();
-		return scale == 0 ? "Auto" : scale + "";
-	}
-
 	/** Has the game lay out this screen again, which must be the last thing that happens. */
 	private void stepGuiScale(int by) {
 		int most = options.guiScale().values() instanceof OptionInstance.ClampingLazyMaxIntRange range ? range.maxInclusive() : 4;
@@ -318,13 +335,18 @@ final class FavoritesPage {
 
 	private static final class Choice extends Row {
 		private final String help;
-		private final Supplier<String> value;
+		private final IntSupplier get;
+		private final IntFunction<String> show;
 		private final IntConsumer step;
+		/** The text for this value, so that it is not built again for each frame. */
+		private int shown;
+		private String text;
 
-		Choice(String name, String help, Supplier<String> value, IntConsumer step) {
+		Choice(String name, String help, IntSupplier get, IntFunction<String> show, IntConsumer step) {
 			super(name);
 			this.help = help;
-			this.value = value;
+			this.get = get;
+			this.show = show;
 			this.step = step;
 		}
 
@@ -333,7 +355,12 @@ final class FavoritesPage {
 		}
 
 		@Override String value() {
-			return value.get();
+			int now = get.getAsInt();
+			if (text == null || now != shown) {
+				shown = now;
+				text = show.apply(now);
+			}
+			return text;
 		}
 
 		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
@@ -364,6 +391,9 @@ final class FavoritesPage {
 		private final double max;
 		private final double step;
 		private final DoubleFunction<String> show;
+		/** The text for this value, so that it is not built again for each frame. */
+		private double shown;
+		private String text;
 
 		Slider(String name, String help, OptionInstance<Integer> option, double min, double max, double step, DoubleFunction<String> show) {
 			this(name, help, () -> (double) option.get(), value -> FavoritesPage.this.set(option, (int) Math.round(value)), min, max, step, show);
@@ -385,7 +415,12 @@ final class FavoritesPage {
 		}
 
 		@Override String value() {
-			return show.apply(get.get());
+			double now = get.get();
+			if (text == null || now != shown) {
+				shown = now;
+				text = show.apply(now);
+			}
+			return text;
 		}
 
 		private int from() {

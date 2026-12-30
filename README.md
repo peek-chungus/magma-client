@@ -13,7 +13,7 @@ claims here until they have been measured against normal Minecraft.
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, search by typing, and a drag-and-drop HUD editor
 - Its own title screen with a moving volcano, and five themes that recolor every client menu
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timers, clock, saturation, item counter
+- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there

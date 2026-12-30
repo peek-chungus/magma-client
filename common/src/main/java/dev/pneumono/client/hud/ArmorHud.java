@@ -17,6 +17,8 @@ public final class ArmorHud extends HudItem {
 	/** So many of the slots are armor. The rest are the hands. */
 	private static final int ARMOR = 4;
 	private static final int WIDTH = 50;
+	/** More room between the armor and the hands than between two pieces of armor. */
+	private static final int HANDS_GAP = 6;
 	private static final int TEXT_X = 20;
 	private final List<ItemStack> items = new ArrayList<>();
 	private final Label[] labels = new Label[SLOTS.length];
@@ -78,7 +80,7 @@ public final class ArmorHud extends HudItem {
 	}
 
 	@Override public int height() {
-		return height(Math.max(1, items.size()));
+		return height(Math.max(1, items.size()), gap());
 	}
 
 	@Override public int fullWidth() {
@@ -86,11 +88,15 @@ public final class ArmorHud extends HudItem {
 	}
 
 	@Override public int fullHeight() {
-		return height(SLOTS.length);
+		return height(SLOTS.length, HANDS_GAP);
 	}
 
-	private static int height(int items) {
-		return items * 17 + 1;
+	private static int height(int items, int gap) {
+		return items * 17 + 1 + gap;
+	}
+
+	private int gap() {
+		return worn > 0 && worn < items.size() ? HANDS_GAP : 0;
 	}
 
 	@Override
@@ -104,6 +110,8 @@ public final class ArmorHud extends HudItem {
 		for (int i = 0; i < items.size(); i++) {
 			ItemStack stack = items.get(i);
 			int y = 1 + 17 * (handsFirst ? (i + items.size() - worn) % items.size() : i);
+			// Whichever of the two is lower.
+			if (handsFirst == (i < worn)) y += gap();
 			draw.item(stack, 1, y);
 			if (labels[i].text.isEmpty()) continue;
 			draw.text(labels[i].text, TEXT_X, y + 4, stack.isDamageableItem() ? 0xFF000000 | stack.getBarColor() : TEXT);

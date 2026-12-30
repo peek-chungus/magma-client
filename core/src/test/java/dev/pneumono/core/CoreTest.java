@@ -342,7 +342,7 @@ class CoreTest {
 		assertTrue(Search.matches("Auto-tune low-end mode", "low end"));
 		assertFalse(Search.matches("Auto-tune low-end mode", "tune up"));
 		assertFalse(Search.matches("Auto-tune", "-"));
-		Module effects = new Module("effects", "Potion timers", "Your active effects", Module.Category.HUD, false);
+		Module effects = new Module("effects", "Potion timer", "Your active effects", Module.Category.HUD, false);
 		assertEquals(List.of(effects), Search.find(List.of(effects), "potion effects", m -> ""));
 		assertEquals(List.of(), Search.find(List.of(effects), "?", m -> ""));
 	}
