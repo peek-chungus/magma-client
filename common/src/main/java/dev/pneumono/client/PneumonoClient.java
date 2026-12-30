@@ -7,6 +7,7 @@ import dev.pneumono.client.platform.Game;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.Scenery;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.FullSpeed;
@@ -102,11 +103,15 @@ public final class PneumonoClient implements ClientModInitializer {
 			UpdateCheck.tick();
 			SecondCopy.tick();
 			saveOpenMenu();
+			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null && OwnKeys.takenBy(MENU_KEY) == null) Game.setScreen(new MenuScreen(null));
 			}
 		});
-		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
+		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> {
+			Modules.SHADERS.gameStarted();
+			if (Modules.LOOK.on()) Scenery.SHARED.prepare();
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop();
 			Modules.SHADERS.gameStops();
