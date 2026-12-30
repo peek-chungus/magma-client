@@ -39,7 +39,10 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
   expects the mob to take the item, and it works that out from its own copy of the mob.
 - `--toggle` adds 13 situations with the sprint and sneak keys set to Toggle, such as opening the inventory, chatting and
   dying. Normal Minecraft gets them from its options. In our client the sprint toggle of
-  `launch-ours-toggle-26.4.1.json` switches the same options on. `launch-ours-always-26.4.1.json` has "Always sprint" on.
+  `launch-ours-toggle-26.4.1.json` switches the same options on.
+- `--always-sprint` holds the sprint key down from before joining until the end, and adds 17 situations for it, such as walls,
+  eating, menus, being too hungry and dying. Our client does not press the key. It has to send the same with "Always sprint",
+  which `launch-ours-always-26.4.1.json` switches on.
 - `--crowd` adds a fight between dropped items, item displays, stained glass and thousands of particles. Without a graphics
   card the game gets slow there and bunches up ticks, so compare it with runs that draw the same way.
 - `--duel` adds a fight against a player-like target that runs around the player at the edge of their reach, while the
