@@ -57,13 +57,16 @@ public final class KeyboardTest implements FabricClientGameTest {
 
 	/** Not every tile has room in a small window. Going past the last one brings the next row. */
 	private static void tiles(ClientGameTestContext context) {
+		menu(context, "PvP");
+		Set<String> pvp = walk(context, InputConstants.KEY_TAB, 20);
+		check(pvp.contains(Modules.ANTI_DROP.name), "Tab does not get to the tile of Anti-drop, only to " + pvp);
 		for (int key : new int[] {InputConstants.KEY_TAB, InputConstants.KEY_DOWN}) {
 			boolean tab = key == InputConstants.KEY_TAB;
 			menu(context, "Game");
 			Set<String> found = walk(context, key, 45);
 			context.takeScreenshot("keyboard-tiles-" + (tab ? "tab" : "down"));
 			for (Module m : Modules.TILES) {
-				if (m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
+				if (m == Modules.ANTI_DROP || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
 				if (tab) check(found.contains(m.name), "Tab does not get to the tile of " + m.name + ", only to " + found);
 			}
 			// The down key stays in its column, so it gets to any tile of the last row.

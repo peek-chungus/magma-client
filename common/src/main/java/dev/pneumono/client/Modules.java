@@ -144,6 +144,7 @@ public final class Modules {
 	public static final SidebarAndChat SIDEBAR_AND_CHAT = new SidebarAndChat();
 	public static final KeepPlaying KEEP_PLAYING = new KeepPlaying();
 	public static final AutoClicker AUTO_CLICKER = new AutoClicker();
+	public static final AntiDrop ANTI_DROP = new AntiDrop();
 	public static final MotionBlur MOTION_BLUR = new MotionBlur();
 	public static final NoFog NO_FOG = new NoFog();
 	public static final Fog FOG = new Fog();
@@ -157,7 +158,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, KEEP_PLAYING, AUTO_CLICKER, FREELOOK, FREECAM, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, KEEP_PLAYING, AUTO_CLICKER, ANTI_DROP, FREELOOK, FREECAM, LOOK),
 			HUD.stream().map(HudModule.class::cast)).toList();
 
 	/** The features with a tile in the menu. */

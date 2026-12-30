@@ -51,6 +51,8 @@ public final class PneumonoClient implements ClientModInitializer {
 
 	/** Starts and stops the auto clicker. Minecraft does not use K. */
 	public static final KeyMapping AUTO_CLICK_KEY = new KeyMapping("key.pneumono.auto_clicker", InputConstants.KEY_K, CATEGORY);
+	/** While it is held, anti-drop lets items go. Z is close to Q, and Minecraft does not use it. */
+	public static final KeyMapping ANTI_DROP_KEY = new KeyMapping("key.pneumono.anti_drop", InputConstants.KEY_Z, CATEGORY);
 
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
@@ -66,12 +68,14 @@ public final class PneumonoClient implements ClientModInitializer {
 		} else {
 			CONFIG.load(Modules.ALL).forEach(problem -> LOGGER.warn("Config: {}", problem));
 		}
+		if (!BASELINE) Modules.ANTI_DROP.load();
 		AutoTune.load();
 		Game.registerKey(MENU_KEY);
 		Game.registerKey(ZOOM_KEY);
 		Game.registerKey(FREELOOK_KEY);
 		Game.registerKey(FREECAM_KEY);
 		Game.registerKey(AUTO_CLICK_KEY);
+		Game.registerKey(ANTI_DROP_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -98,6 +102,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			ServerNotice.tick(minecraft);
 			Modules.SPRINT_TOGGLE.tick(minecraft);
 			Modules.AUTO_CLICKER.tick(minecraft);
+			Modules.ANTI_DROP.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();

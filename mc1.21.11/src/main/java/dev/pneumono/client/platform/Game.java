@@ -12,7 +12,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.core.UiScale;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.CameraType;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -146,6 +149,26 @@ public final class Game {
 	/** The key or mouse button the player put this on. */
 	public static InputConstants.Key boundKey(KeyMapping mapping) {
 		return KeyBindingHelper.getBoundKeyOf(mapping);
+	}
+
+	/** Whether the key is down right now, also while a screen is open. */
+	public static boolean held(KeyMapping mapping) {
+		InputConstants.Key key = boundKey(mapping);
+		int value = key.getValue();
+		if (key.equals(InputConstants.UNKNOWN)) return false;
+		return switch (key.getType()) {
+			case MOUSE -> GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().handle(), value) == GLFW.GLFW_PRESS;
+			case KEYSYM -> InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), value);
+			default -> false;
+		};
+	}
+
+	/** A command for the chat that the server never hears of. */
+	public static void registerCommand(String name, Runnable run) {
+		ClientCommandRegistrationCallback.EVENT.register((commands, registries) -> commands.register(ClientCommandManager.literal(name).executes(context -> {
+			run.run();
+			return 1;
+		})));
 	}
 
 	/** Whether a boss is thickening the fog. */

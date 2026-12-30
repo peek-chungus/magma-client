@@ -24,6 +24,8 @@ claims here until they have been measured against normal Minecraft.
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
+- Anti-drop, off until you switch it on in the PvP tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
+  drop one anyway
 - A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too

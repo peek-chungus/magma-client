@@ -10,7 +10,7 @@ import java.util.List;
 /** Which tiles each tab of the menu has, and in which order. */
 final class TileOrder {
 	/** What nobody else needs. Whoever does not fight other players never has to open this tab. */
-	static final List<Module> PVP = modules("cps", "keystrokes");
+	static final List<Module> PVP = modules("cps", "keystrokes", "anti_drop");
 	static final List<Module> HUD = tab(List.of(Module.Category.HUD), "fps", "ping", "coordinates", "clock", "armor", "effects", "food", "items");
 	static final List<Module> GAME = tab(List.of(Module.Category.VISUAL, Module.Category.GAMEPLAY), "fullbright", "no_fog", "zoom", "crosshair",
 			"sprint_toggle", "sidebar_and_chat", "keep_playing", "auto_clicker", "freelook", "freecam",
