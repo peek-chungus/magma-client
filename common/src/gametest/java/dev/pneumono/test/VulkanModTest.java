@@ -30,12 +30,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -66,6 +68,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 			pictureOfAnotherSize(context);
 			spectatorView(context, world);
 			clouds(context, world);
+			frameNumbers(context, world);
 			anotherWorld(context, world);
 			landMemory(context, world);
 			changesWithoutSearch(context, world);
@@ -573,6 +576,83 @@ public final class VulkanModTest implements FabricClientGameTest {
 			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
 			((List<?>) field(renderer.getClass(), "onAllChangedCallbacks").get(renderer)).remove(count);
 		});
+	}
+
+	/**
+	 * How wide the game looks, the time and the like are new in every frame. VulkanMod gave the graphics card a job of its own before each
+	 * frame, only to copy these few numbers. Without that a normal frame is one job. And the card has to see the numbers of this frame, not
+	 * of an older one: here the view gets wider with every picture, and each must be the same as with VulkanMod's way.
+	 */
+	private static void frameNumbers(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		if (!WideView.on()) return; // Next to a shader mod VulkanMod copies them as ever.
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runCommand("tp @a 8 150 8 0 10");
+		for (int i = 0; i < 5; i++) {
+			world.getServer().runCommand("summon armor_stand " + (4 + i * 2) + " 148 " + (12 + i) + " {NoGravity:1b,equipment:{head:{id:\"minecraft:diamond_block\",count:1},chest:{id:\"minecraft:iron_chestplate\",count:1}}}");
+		}
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		int view = context.computeOnClient(mc -> mc.options.fov().get());
+		context.runOnClient(mc -> Overlay.hide(mc, true)); // The FPS are never the same twice.
+		List<BufferedImage> normal = wider(context, true), ours = wider(context, false);
+		context.runOnClient(mc -> {
+			Overlay.hide(mc, false);
+			mc.options.fov().set(view);
+		});
+		for (int i = 0; i < normal.size(); i++) {
+			if (Pictures.differences(normal.get(i), ours.get(i)) > 0) throw new AssertionError("with the numbers of the frame right in memory, picture " + i + " is different");
+			if (i > 0 && Pictures.differences(ours.get(i - 1), ours.get(i)) < 1000) throw new AssertionError("the view did not get wider in picture " + i);
+		}
+		double before = jobs(context, true), after = jobs(context, false);
+		System.out.printf(Locale.ROOT, "Jobs for the graphics card in each frame: %.2f, and %.2f without a copy of the frame's numbers%n", before, after);
+		if (before < 1.9) throw new AssertionError("VulkanMod does not copy the numbers of a frame any more, or this test counts wrong: " + before + " jobs per frame");
+		if (after > 1.1) throw new AssertionError("a normal frame is " + after + " jobs for the graphics card instead of one");
+		context.runOnClient(VulkanModTest::fewerNumbers);
+		world.getServer().runCommand("kill @e[type=armor_stand]");
+	}
+
+	/** Writes only the last 4 of the 16 numbers for how wide the game looks. The others have to be there too, and those of the last frame must stay, because the card may still read them. */
+	private static void fewerNumbers(Minecraft minecraft) throws ReflectiveOperationException {
+		Object view = field(GameRenderer.class, "levelProjectionMatrixBuffer").get(minecraft.gameRenderer);
+		Object buffer = field(view.getClass(), "buffer").get(view);
+		long last = memory(buffer);
+		float[] before = new float[16], after = new float[16];
+		MemoryUtil.memFloatBuffer(last, 16).get(before);
+		float[] wanted = before.clone();
+		ByteBuffer numbers = MemoryUtil.memAlloc(16);
+		for (int i = 0; i < 4; i++) numbers.putFloat(i * 4, wanted[12 + i] = i + 100);
+		Class.forName("dev.pneumono.client.vulkan.FrameNumbers$Holder").getMethod("pneumono$write", long.class, ByteBuffer.class).invoke(buffer, 48L, numbers);
+		MemoryUtil.memFree(numbers);
+		MemoryUtil.memFloatBuffer(memory(buffer), 16).get(after);
+		if (!Arrays.equals(after, wanted)) throw new AssertionError("the card would get " + Arrays.toString(after) + " instead of " + Arrays.toString(wanted));
+		MemoryUtil.memFloatBuffer(last, 16).get(after);
+		if (!Arrays.equals(after, before)) throw new AssertionError("the numbers of the last frame changed while the card may still read them");
+	}
+
+	/** Where the card finds what is in this buffer. */
+	private static long memory(Object buffer) throws ReflectiveOperationException {
+		return (long) Class.forName("net.vulkanmod.vulkan.memory.buffer.Buffer").getMethod("getDataPtr").invoke(field(buffer.getClass(), "buffer").get(buffer));
+	}
+
+	private static List<BufferedImage> wider(ClientGameTestContext context, boolean copy) throws ReflectiveOperationException {
+		set("FrameNumbers", "copyAll", copy);
+		context.waitTicks(5);
+		List<BufferedImage> pictures = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			int view = 50 + i * 10;
+			context.runOnClient(mc -> mc.options.fov().set(view));
+			pictures.add(Pictures.take(context, "vulkan-view-" + view + (copy ? "-normal" : "")));
+		}
+		return pictures;
+	}
+
+	private static double jobs(ClientGameTestContext context, boolean copy) throws ReflectiveOperationException {
+		set("FrameNumbers", "copyAll", copy);
+		context.waitTicks(10);
+		context.runOnClient(mc -> Work.reset());
+		context.waitTicks(60);
+		return context.computeOnClient(mc -> Work.jobs / (double) Work.frames);
 	}
 
 	/**

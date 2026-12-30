@@ -1,5 +1,6 @@
 package dev.pneumono.client.mixin.vulkan;
 
+import dev.pneumono.client.vulkan.FrameNumbers;
 import dev.pneumono.client.vulkan.VulkanPipelines;
 import net.vulkanmod.vulkan.Renderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +13,11 @@ abstract class RendererMixin {
 	@Inject(method = "beginFrame", at = @At("RETURN"))
 	private void pneumono$newFrame(CallbackInfo info) {
 		VulkanPipelines.newFrame();
+	}
+
+	@Inject(method = "submitFrame", at = @At("RETURN"))
+	private void pneumono$sent(CallbackInfo info) {
+		FrameNumbers.frames++;
 	}
 
 	@Inject(method = "cleanUpResources", at = @At("HEAD"))

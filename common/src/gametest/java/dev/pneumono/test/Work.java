@@ -4,9 +4,9 @@ package dev.pneumono.test;
 public final class Work {
 	private Work() {}
 
-	public static int sidebar, playerList, icons, names, scores, orders, pages, matrices, rooms, copies, rotations, faces, blocks, copied, sorted, letters, frames;
+	public static int sidebar, playerList, icons, names, scores, orders, pages, matrices, rooms, copies, rotations, faces, blocks, copied, sorted, letters, jobs, frames;
 
 	static void reset() {
-		sidebar = playerList = icons = names = scores = orders = pages = matrices = rooms = copies = rotations = faces = blocks = copied = sorted = letters = frames = 0;
+		sidebar = playerList = icons = names = scores = orders = pages = matrices = rooms = copies = rotations = faces = blocks = copied = sorted = letters = jobs = frames = 0;
 	}
 }
