@@ -15,12 +15,14 @@ public final class ServerRules {
 	private static final List<Rule> RULES = List.of(
 			// "Allowed Modifications", read 2026-12-29: a HUD may not add information the player would not normally have,
 			// and anything that does not clearly fit an allowed kind counts as disallowed. It names auto-sprint as disallowed.
+			// Seeing and playing on while a resource pack loads fits none of the allowed kinds.
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
-			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint")),
+			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint", "keep_playing")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
 			// "Auto-movement mods" are not.
+			// Seeing more than the normal game while a resource pack loads is not listed either.
 			// https://mcchampionship.com/help/mods
-			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint")));
+			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "keep_playing")));
 
 	private ServerRules() {}
 

@@ -31,8 +31,10 @@ like that has to bring installed copies along, also in Prism's `instance.cfg`, w
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
-the tick. Do not add anything that plays for the user or shows what the game hides. There is one exception, which the owner of the
-client decided: "No fog" is on by default. Server lock (`ServerLock`) keeps it off on servers whose rules do not allow it.
+the tick. Do not add anything that plays for the user or shows what the game hides. There are two exceptions, which the owner of the
+client asked for: "No fog", and "Play while loading" (`KeepPlaying`), which shows the world behind the loading screen of resource packs
+and lets the player go on. It must not change when a server hears that a pack is loaded. Both are on by default, and Server lock
+(`ServerLock`) keeps them off on servers whose rules do not allow them.
 
 **Before the title screen**
 

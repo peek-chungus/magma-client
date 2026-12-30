@@ -18,6 +18,12 @@ class ServerRulesTest {
 		}
 	}
 
+	@Test void nobodySeesMoreThereWhileAPackLoads() {
+		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net"}) {
+			assertTrue(ServerRules.find(address).modules().contains("keep_playing"), address);
+		}
+	}
+
 	@Test void aLockKeepsThePlayersChoice() {
 		Module m = new Module("m", "m", "m", Module.Category.VISUAL, false);
 		m.enabled.set(true);
