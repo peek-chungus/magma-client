@@ -326,7 +326,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private void bindOpen(InputConstants.Key key) {
-		if (key.equals(Game.boundKey(PneumonoClient.MENU_KEY))) {
+		if (!key.equals(InputConstants.UNKNOWN) && key.equals(Game.boundKey(PneumonoClient.MENU_KEY))) {
 			message = "That key opens this menu. Pick another one";
 			return;
 		}

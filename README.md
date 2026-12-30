@@ -51,7 +51,7 @@ claims here until they have been measured against normal Minecraft.
 It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
 fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
 are off by default. No fog is on, and Server lock turns off what the servers we know do not allow. The auto clicker sends what a click of
-your own sends, once per game tick at most. It waits while a player is in front of you, and it does nothing to hide from anticheats.
+your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
 
 ## Install (Windows)
 
