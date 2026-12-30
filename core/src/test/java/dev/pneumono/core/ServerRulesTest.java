@@ -12,6 +12,13 @@ class ServerRulesTest {
 		assertEquals("MCC Island", ServerRules.find("play.mccisland.net").server());
 	}
 
+	@Test void noAutoClickerWhereTheRulesForbidIt() {
+		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net", "donutsmp.net", "play.pika-network.net", "mp.pika.host"}) {
+			assertTrue(ServerRules.find(address).modules().contains("auto_clicker"), address);
+		}
+		assertEquals("PikaNetwork", ServerRules.find("mp.pika.host").server());
+	}
+
 	@Test void leavesOtherServersAlone() {
 		for (String address : new String[] {null, "", "localhost", "127.0.0.1:25565", "[::1]:25565", "nothypixel.net", "hypixel.net.example.com"}) {
 			assertNull(ServerRules.find(address), address);

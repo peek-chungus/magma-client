@@ -21,6 +21,7 @@ claims here until they have been measured against normal Minecraft.
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
+- Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
 - Server lock: features that Hypixel, MCC Island, DonutSMP or PikaNetwork do not allow turn themselves off while you play there
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
@@ -48,8 +49,9 @@ claims here until they have been measured against normal Minecraft.
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
 It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
-fullbright, Freelook, Freecam, seeing without fog or sprinting without a key. All but No fog are off by default. No fog is on,
-and Server lock turns it off on the servers we know do not allow it.
+fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
+are off by default. No fog is on, and Server lock turns off what the servers we know do not allow. The auto clicker sends what a click of
+your own sends, once per game tick at most. It waits while a player is in front of you, and it does nothing to hide from anticheats.
 
 ## Install (Windows)
 
