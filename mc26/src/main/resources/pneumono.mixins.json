@@ -69,6 +69,7 @@
 		"KeptHudPartsMixin",
 		"KeptHudToastsMixin",
 		"KeyMappingAccess",
+		"KeyMappingMixin",
 		"KeyboardHandlerMixin",
 		"KeyboardInputMixin",
 		"LayerLightSectionStorageMixin",
