@@ -32,7 +32,10 @@ abstract class LayerLightSectionStorageMixin {
 		if (chunk != pneumono$last) pneumono$changed.add(pneumono$last = chunk);
 	}
 
-	/** The new light can be seen, and saved, from here on. */
+	/**
+	 * The new light can be seen, and saved, from the middle of this method on. Noted before that, because a chunk that is saved right after it
+	 * has to be written, and once more afterwards, because a chunk that was saved right before it was written with the old light.
+	 */
 	@Inject(method = "swapSectionMap", at = @At("HEAD"))
 	private void pneumono$note(CallbackInfo info) {
 		if (pneumono$changed.isEmpty() || !(chunkSource instanceof SavedLand.Chunks server) || !Modules.FAST_WORLD_LOAD.on()) return;
@@ -50,6 +53,7 @@ abstract class LayerLightSectionStorageMixin {
 
 	@Inject(method = "swapSectionMap", at = @At("RETURN"))
 	private void pneumono$told(CallbackInfo info) {
+		pneumono$note(info);
 		pneumono$changed.clear();
 		pneumono$last = Long.MAX_VALUE;
 	}
