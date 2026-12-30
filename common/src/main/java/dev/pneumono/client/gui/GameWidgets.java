@@ -63,12 +63,14 @@ public final class GameWidgets {
 		CHANGED.clear();
 	}
 
-	/** Returns false if the game should draw its own picture. */
-	public static boolean draw(Draw draw, Identifier picture, int x, int y, int width, int height, int color) {
-		// The hearts and the hotbar come through here too, in every frame.
-		if (Game.screen() == null || !Modules.LOOK.buttons()) return false;
+	/** False if the game should draw its own picture. The hearts and the hotbar are asked about too, in every frame, so nothing is made for them. */
+	public static boolean wants(Identifier picture) {
+		return Game.screen() != null && Modules.LOOK.buttons() && SHAPES.containsKey(picture) && !CHANGED.computeIfAbsent(picture, GameWidgets::changed);
+	}
+
+	/** Only for those that {@link #wants}. */
+	public static void draw(Draw draw, Identifier picture, int x, int y, int width, int height, int color) {
 		Shape shape = SHAPES.get(picture);
-		if (shape == null || CHANGED.computeIfAbsent(picture, GameWidgets::changed)) return false;
 		Theme theme = Theme.current();
 		// The game writes in white on all of them.
 		int panel = theme.light() ? DARK : theme.panel, hover = theme.light() ? DARK_LIT : theme.hover, text = theme.light() ? 0xFFFFFFFF : theme.text;
@@ -120,7 +122,6 @@ public final class GameWidgets {
 			}
 		}
 		paint.done();
-		return true;
 	}
 
 	private static float light(int x, int y, int width, int height, boolean lit) {

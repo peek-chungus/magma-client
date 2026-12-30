@@ -53,6 +53,8 @@ abstract class GuiGraphicsExtractorMixin implements ClippedElements {
 	/** Buttons, sliders and text boxes of every menu are pictures that come through here. */
 	@Inject(method = "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true)
 	private void pneumono$widget(GuiPipeline pipeline, Identifier picture, int x, int y, int width, int height, int color, CallbackInfo info) {
-		if (GameWidgets.draw(new Draw((GuiGraphicsExtractor) (Object) this), picture, x, y, width, height, color)) info.cancel();
+		if (!GameWidgets.wants(picture)) return;
+		GameWidgets.draw(new Draw((GuiGraphicsExtractor) (Object) this), picture, x, y, width, height, color);
+		info.cancel();
 	}
 }

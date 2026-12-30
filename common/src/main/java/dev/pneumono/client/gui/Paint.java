@@ -1,5 +1,6 @@
 package dev.pneumono.client.gui;
 
+import dev.pneumono.client.Look;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Draw;
@@ -287,10 +288,20 @@ public final class Paint {
 	/** The same without painting. */
 	static String fit(String text, float size, boolean bold, float room, float dots) {
 		if (width(text, size, bold, dots) <= room) return text;
+		Shortened known = SHORTENED.get(text);
+		if (known != null && known.size == size && known.bold == bold && known.room == room && known.dots == dots && known.font == Modules.LOOK.font.get()) return known.text;
 		int end = text.length();
 		while (end > 0 && width(text.substring(0, end) + "...", size, bold, dots) > room) end--;
-		return text.substring(0, end).stripTrailing() + "...";
+		String shorter = text.substring(0, end).stripTrailing() + "...";
+		if (SHORTENED.size() > 500) SHORTENED.clear();
+		SHORTENED.put(text, new Shortened(shorter, size, bold, room, dots, Modules.LOOK.font.get()));
+		return shorter;
 	}
+
+	/** Texts that did not fit where they were last drawn, so that they are not measured letter by letter in every frame. */
+	private static final Map<String, Shortened> SHORTENED = new HashMap<>();
+
+	private record Shortened(String text, float size, boolean bold, float room, float dots, Look.Font font) {}
 
 	// The big picture
 
