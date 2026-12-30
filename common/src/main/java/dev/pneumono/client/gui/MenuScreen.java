@@ -38,7 +38,7 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites", List.of()), HUD("HUD", TileGroup.HUD), GAME("Game", TileGroup.GAME), SPEED("Boost", TileGroup.SPEED);
+		FAVORITES("Favorites", List.of()), HUD("HUD", TileGroup.HUD), GAME("Game", TileGroup.GAME), SPEED("Boost", TileGroup.SPEED), PVP("PvP", TileGroup.PVP);
 
 		private final String label;
 		private final List<TileGroup> groups;
@@ -66,6 +66,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final int TITLE = 12;
 	private static final int HINT = 30;
 	private static final int FOOTER = 26;
+	/** Less where the tabs need the room. */
 	private static final int SEARCH = 100;
 	private static final int DOTS = 12;
 	private static final int SETTING_ROW = 17;
@@ -75,7 +76,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
 	/** The settings on the first one are not there to measure the game without the client. */
-	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED) : List.of(Tab.values());
+	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED, Tab.PVP) : List.of(Tab.values());
 	/** Stays the same the next time the menu opens. */
 	private static Tab tab = TABS.getFirst();
 	/** What "All off" and "Reset all" changed, the newest first. */
@@ -91,6 +92,10 @@ public final class MenuScreen extends ClientScreen {
 	private KeyStop powerStop;
 	private final List<KeyStop> rowStops = new ArrayList<>();
 	private EditBox search;
+	/** Where the last tab ends. */
+	private int tabsRight;
+	/** What the empty search box says. */
+	private String searchHint = "";
 	private final FavoritesPage favorites = new FavoritesPage(this);
 	/** Whether this is the first thing that a new player sees. */
 	private boolean welcome;
@@ -167,7 +172,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private int searchLeft() {
-		return right() - PAD - SEARCH;
+		return Math.max(right() - PAD - SEARCH, tabsRight + 4);
 	}
 
 	private int bodyTop() {
@@ -215,8 +220,10 @@ public final class MenuScreen extends ClientScreen {
 			tabs.add(addRenderableWidget(button));
 			x += w + 2;
 		}
+		tabsRight = x - 2;
+		searchHint = font.width("Type to search") <= right() - PAD - searchLeft() - 14 ? "Type to search" : "Search";
 		String query = search == null ? "" : search.getValue();
-		search = new EditBox(font, searchLeft() + 5, top() + 12, SEARCH - 10, 10, Component.literal("Search"));
+		search = new EditBox(font, searchLeft() + 5, top() + 12, right() - PAD - searchLeft() - 10, 10, Component.literal("Search"));
 		search.setBordered(false);
 		search.setTextColor(Theme.current().text);
 		search.setTextShadow(false);
@@ -260,7 +267,7 @@ public final class MenuScreen extends ClientScreen {
 		}
 		switch (tab) {
 			case FAVORITES -> footer(List.of(tune, move), List.of(new Action("Done", "", this::onClose)));
-			case HUD -> footer(List.of(move, presets), List.of());
+			case HUD, PVP -> footer(List.of(move, presets), List.of());
 			case GAME -> footer(List.of(theme), everything);
 			case SPEED -> footer(List.of(tune, benchmark), List.of());
 		}
@@ -467,7 +474,7 @@ public final class MenuScreen extends ClientScreen {
 			if (chosen) draw.fill(b.getX() + 7, b.getY() + 15, b.getX() + b.getWidth() - 7, b.getY() + 16, theme.accent);
 		}
 		// Not the box's own hint, because that one has a shadow, which smears on the light theme. Leaves room for the cursor.
-		if (!searching) draw.plainText("Type to search", searchLeft() + 12, top() + 12, theme.dim);
+		if (!searching) draw.plainText(searchHint, searchLeft() + 12, top() + 12, theme.dim);
 		if (favorites()) {
 			String help = favorites.draw(draw, theme, mouseX, mouseY);
 			scrollBar(draw, theme, favorites.lines(), favoritesBody / FavoritesPage.ROW);
@@ -919,11 +926,25 @@ public final class MenuScreen extends ClientScreen {
 		triggerImmediateNarration(true);
 	}
 
+	/** The arrow keys go straight up and down, so they would jump over a row that has no tile in this column. */
+	private boolean toShorterRow(int way) {
+		Tile from = tiles.stream().filter(t -> getFocused() == t.button || t.dots != null && getFocused() == t.dots).findFirst().orElse(null);
+		if (from == null) return false;
+		List<Tile> there = tiles.stream().filter(t -> t.row == from.row + way).toList();
+		long column = tiles.stream().filter(t -> t.row == from.row && t.button.getX() < from.button.getX()).count();
+		if (there.isEmpty() || column < there.size()) return false;
+		setFocused(there.getLast().button);
+		triggerImmediateNarration(true);
+		return true;
+	}
+
 	/** Tab and the arrow keys only know what is on screen. At the first and the last row of it, this scrolls on to the next one. */
 	private boolean scrolledByKey(KeyEvent event) {
 		boolean tab = event.isCycleFocus();
 		int way = event.isDown() || tab && !event.hasShiftDown() ? 1 : event.isUp() || tab ? -1 : 0;
-		if (way == 0 || firstRow + way < 0 || firstRow + way > lastRow()) return false;
+		if (way == 0) return false;
+		if (!tab && toShorterRow(way)) return true;
+		if (firstRow + way < 0 || firstRow + way > lastRow()) return false;
 		if (open != null) {
 			if (getFocused() != rowStops.get(way > 0 ? settingRows() - 1 : 0)) return false;
 			// The stop stays where it is, and the next setting comes to it.

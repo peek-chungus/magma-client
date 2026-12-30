@@ -21,6 +21,7 @@ import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -70,7 +71,7 @@ public final class MenuTest implements FabricClientGameTest {
 	/** Every feature has a tile on exactly one tab. */
 	private static void tabs(ClientGameTestContext context) {
 		int found = 0;
-		for (String tab : List.of("HUD", "Game", "Boost")) {
+		for (String tab : List.of("HUD", "Game", "Boost", "PvP")) {
 			context.clickScreenButton(tab);
 			context.getInput().setCursorPos(0, 0);
 			context.waitTick();
@@ -123,7 +124,7 @@ public final class MenuTest implements FabricClientGameTest {
 
 	/** Tab goes from a tile to its dots, and typing searches from anywhere. */
 	private static void keyboard(ClientGameTestContext context) {
-		click(context, "CPS", InputConstants.MOUSE_BUTTON_MIDDLE);
+		click(context, "Ping", InputConstants.MOUSE_BUTTON_MIDDLE);
 		context.takeScreenshot("menu-hover-column-2");
 		context.getInput().setCursorPos(0, 0);
 		for (String expected : new String[] {"FPS", "FPS settings"}) {
@@ -135,7 +136,7 @@ public final class MenuTest implements FabricClientGameTest {
 		}
 		context.getInput().typeChars("zoom");
 		context.waitTick();
-		check(exists(context, "Zoom") && !exists(context, "CPS"), "typing did not search after Tab");
+		check(exists(context, "Zoom") && !exists(context, "Ping"), "typing did not search after Tab");
 		context.clickScreenButton("Game");
 	}
 
@@ -400,6 +401,8 @@ public final class MenuTest implements FabricClientGameTest {
 					check(w.getX() >= 0 && w.getY() >= 0 && w.getRight() <= screen.width && w.getBottom() <= screen.height,
 							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
 				}
+				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
+				check(button("PvP").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);
