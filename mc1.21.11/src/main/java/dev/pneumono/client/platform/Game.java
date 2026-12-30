@@ -1,5 +1,6 @@
 package dev.pneumono.client.platform;
 
+import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.ZoomState;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -17,10 +18,12 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.ChatVisiblity;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -34,6 +37,9 @@ public final class Game {
 	public static final boolean SPACES_FRAMES = true;
 	/** The class that works out the HUD. */
 	public static final Class<?> HUD = Gui.class;
+
+	/** Long enough to read two sentences. */
+	private static final SystemToast.SystemToastId NOTE = new SystemToast.SystemToastId(10_000L);
 
 	private Game() {}
 
@@ -49,16 +55,36 @@ public final class Game {
 		return Minecraft.getInstance().gui.getChat();
 	}
 
+	/** Has the game look again whether VSync should be on. A benchmark runs without it, whatever the player has set. */
+	public static void vsyncChanged() {
+		Minecraft minecraft = Minecraft.getInstance();
+		minecraft.getWindow().updateVsync(!Benchmark.running() && minecraft.options.enableVsync().get());
+	}
+
 	/** Whether the loading screen with the logo is still up. */
 	public static boolean loading() {
 		return Minecraft.getInstance().getOverlay() != null;
 	}
 
-	/** Shows a line in chat to this player only, and reads it to players who use the narrator. Nothing is sent. */
+	/**
+	 * Shows a line in chat to this player only, and reads it to players who use the narrator. Nothing is sent. With the chat set to
+	 * "Hidden", this version would hide it as well, so it becomes a note in the corner then.
+	 */
 	public static void showMessage(String text) {
+		if (Minecraft.getInstance().options.chatVisibility().get() == ChatVisiblity.HIDDEN) {
+			showNote("Client", text);
+			return;
+		}
 		Component message = Component.literal(text);
 		chat().addMessage(message);
 		Minecraft.getInstance().getNarrator().saySystemQueued(message);
+	}
+
+	/** Shows a note in the corner of the screen, also outside a world, and reads it to players who use the narrator. */
+	public static void showNote(String title, String text) {
+		Minecraft minecraft = Minecraft.getInstance();
+		minecraft.getToastManager().addToast(SystemToast.multiline(minecraft, NOTE, Component.literal(title), Component.literal(text)));
+		minecraft.getNarrator().saySystemQueued(Component.literal(title + ". " + text));
 	}
 
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */

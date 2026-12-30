@@ -40,6 +40,9 @@ public abstract sealed class Setting<T> {
 		return next;
 	}
 
+	/** One step up for 1 or down for -1, as the arrow keys do it. */
+	public abstract void step(int by);
+
 	/** Text shown next to the setting in the menu. */
 	public abstract String display();
 
@@ -55,6 +58,10 @@ public abstract sealed class Setting<T> {
 
 		public void toggle() {
 			set(!get());
+		}
+
+		@Override public void step(int by) {
+			set(by > 0);
 		}
 
 		@Override public String display() {
@@ -96,6 +103,10 @@ public abstract sealed class Setting<T> {
 			set(min + Math.clamp(fraction, 0.0, 1.0) * (max - min));
 		}
 
+		@Override public void step(int by) {
+			set(get() + by * step);
+		}
+
 		@Override Double sanitize(Double next) {
 			if (!Double.isFinite(next)) return defaultValue;
 			double snapped = min + Math.round((next - min) / step) * step;
@@ -127,6 +138,10 @@ public abstract sealed class Setting<T> {
 
 		public void cycle(int by) {
 			set(options[Math.floorMod(get().ordinal() + by, options.length)]);
+		}
+
+		@Override public void step(int by) {
+			cycle(by);
 		}
 
 		@Override public String display() {

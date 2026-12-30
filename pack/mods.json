@@ -1,8 +1,8 @@
 {
 	"26.4.1": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
-		"shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders"],
-	"1.21.11": ["fabric-api", "vulkanmod", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
-		"shader-mod/beryl@alpha"],
+		"shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders", "shaderpacks/mellow", "shaderpacks/glimmer-shaders"],
+	"1.21.11": ["fabric-api", "no-shader-mod/vulkanmod", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
+		"shader-mod/sodium", "shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders", "shaderpacks/mellow", "shaderpacks/glimmer-shaders"],
 	"1.21.11-sodium": ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "badoptimizations",
-		"shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders"]
+		"shader-mod/iris", "shaderpacks/makeup-ultra-fast-shaders", "shaderpacks/mellow", "shaderpacks/glimmer-shaders"]
 }

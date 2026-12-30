@@ -56,8 +56,15 @@ JAVA_OPTIONS = {
 }
 
 # Mods in the "shader-mod" folder wait there. Fabric Loader loads them only if this file names the folder, and the client
-# writes it when a player turns shaders on. OnDemandMod.java has the same two names.
-SHADER_LIST = "config/pneumono-shader-mod.txt"
+# writes it when a player turns shaders on. In all other starts it names the second folder, if a pack has mods there.
+# OnDemandMod.java and Updater.java have the same names.
+SHADER_LIST = ".pneumono/shader-mod.txt"
+WITHOUT_SHADERS = "no-shader-mod"
+
+# Where a file of a pack may come from, where it may go, and what it may be called.
+MOD_URL = "https://cdn.modrinth.com/data/"
+MOD_FOLDERS = {"mods": ".jar", "shader-mod": ".jar", WITHOUT_SHADERS: ".jar", "shaderpacks": ".zip"}
+MOD_NAME = re.compile(r"\w[\w .+-]*")
 
 
 def fetch(url):
@@ -126,6 +133,15 @@ def q(text):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def check(pack, mods):
+    """lock.json is long, and nobody reads each line of a change to it. So a wrong one stops the build."""
+    for slug, mod in mods.items():
+        ending = MOD_FOLDERS.get(mod.get("folder", "mods"))
+        if not ending or not mod["url"].startswith(MOD_URL) or not MOD_NAME.fullmatch(slug) \
+                or not MOD_NAME.fullmatch(mod["filename"]) or not mod["filename"].endswith(ending):
+            sys.exit(f"{slug} in {pack} is not a plain file from Modrinth, stopping")
 
 
 def own_jar(minecraft, version, path, release_url):
@@ -224,7 +240,7 @@ def write_prism(path, pack, minecraft, loader, updater, pack_toml, feed=None):
 
 def write_mrpack(path, pack, minecraft, version, loader, mods):
     # This file cannot set Java options, so a shader mod would load in every start. It comes without shaders.
-    mods = {slug: mod for slug, mod in mods.items() if "folder" not in mod}
+    mods = {slug: mod for slug, mod in mods.items() if mod.get("folder") in (None, WITHOUT_SHADERS)}
     index = {
         "formatVersion": 1,
         "game": "minecraft",
@@ -247,6 +263,8 @@ def write_mrpack(path, pack, minecraft, version, loader, mods):
 
 def build(version, jars, out, pack_url, release_url, private):
     lock = json.loads((HERE / "lock.json").read_text())
+    for pack, entry in lock.items():
+        check(pack, entry["mods"])
     updater = {name: fetch(url) for name, (url, _) in UPDATER.items()}
     for name, data in updater.items():
         if sha256(data) != UPDATER[name][1]:

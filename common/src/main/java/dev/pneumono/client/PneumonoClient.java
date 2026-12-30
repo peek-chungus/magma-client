@@ -1,6 +1,7 @@
 package dev.pneumono.client;
 
 import dev.pneumono.client.early.EarlyWorld;
+import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Game;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
@@ -16,6 +17,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
@@ -40,6 +42,9 @@ public final class PneumonoClient implements ClientModInitializer {
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.pneumono.menu", InputConstants.KEY_RSHIFT, CATEGORY);
 	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.KEY_C, CATEGORY);
 
+	private static final int SAVE_TICKS = 20;
+	private static int ticks;
+	private static boolean cannotSave;
 	private static final Config CONFIG = new Config(FabricLoader.getInstance().getConfigDir().resolve("pneumono.json"));
 
 	@Override
@@ -59,7 +64,8 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
 		Game.wrapSidebar(Modules.SIDEBAR_AND_CHAT::drawSidebar);
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
-		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.joinedServer());
+		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> TextHuds.PING.connect());
+		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.PING.join(System.nanoTime()));
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Modules.FOOD.describe(stack, lines));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
@@ -78,13 +84,15 @@ public final class PneumonoClient implements ClientModInitializer {
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();
+			SecondCopy.tick();
+			saveOpenMenu();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null) Game.setScreen(new MenuScreen(null));
 			}
 		});
 		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
-			Benchmark.stop(minecraft);
+			Benchmark.stop();
 			Modules.SHADERS.gameStops();
 			save();
 			KeptClasses.stopping();
@@ -96,11 +104,32 @@ public final class PneumonoClient implements ClientModInitializer {
 	}
 
 	public static void save() {
+		save(() -> {
+			CONFIG.save(Modules.ALL);
+			return true;
+		});
+	}
+
+	/** If the game crashes, what the player has changed in a menu that is still open would be lost. */
+	private static void saveOpenMenu() {
+		if (++ticks % SAVE_TICKS == 0 && Game.screen() instanceof ClientScreen) save(() -> CONFIG.saveSettled(Modules.ALL));
+	}
+
+	private interface Save {
+		/** Returns whether everything is saved now. */
+		boolean run() throws IOException;
+	}
+
+	/** The player hears about a problem once, until it has worked again. */
+	private static void save(Save how) {
 		if (BASELINE) return;
 		try {
-			CONFIG.save(Modules.ALL);
+			if (how.run()) cannotSave = false;
 		} catch (IOException e) {
+			if (cannotSave) return;
+			cannotSave = true;
 			LOGGER.error("Could not save config", e);
+			Game.showNote("Settings not saved", "They will be gone after you quit. The game can't write to its config folder. It may be read-only, or the disk may be full.");
 		}
 	}
 }

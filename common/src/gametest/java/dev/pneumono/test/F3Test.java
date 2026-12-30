@@ -3,13 +3,21 @@ package dev.pneumono.test;
 import dev.pneumono.client.DebugText;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.hud.HudItem;
+import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
 
+import java.awt.Rectangle;
+import java.awt.geom.Rectangle2D;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /** Checks that "Faster drawing" puts the lines of the F3 screen together only once per tick, and that they are the lines of the game. */
 public final class F3Test implements FabricClientGameTest {
@@ -51,11 +59,52 @@ public final class F3Test implements FabricClientGameTest {
 				context.waitTicks(5);
 				Pictures.take(context, "f3-" + (on ? "on" : "off"));
 			}
+			pinned(context);
 		} finally {
 			context.runOnClient(F3::reset);
 			context.runOnClient(mc -> mc.options.guiScale().set(scale));
 			for (Module m : Modules.ALL) m.enabled.reset();
 		}
+	}
+
+	/** Lines that the player keeps on the screen start in the same corner as our boxes, which make room for them. */
+	private static void pinned(ClientGameTestContext context) {
+		HudItem fps = Modules.HUD.getFirst();
+		fps.enabled.set(true);
+		for (int scale : new int[] {1, 3}) {
+			for (boolean on : new boolean[] {false, true}) {
+				context.runOnClient(mc -> {
+					F3.reset(mc);
+					mc.options.guiScale().set(scale);
+					Modules.FAST_DRAWING.enabled.set(on);
+				});
+				context.waitTicks(80);
+				check(context.computeOnClient(mc -> HudRenderer.OWN.box(fps).x() == 4 && HudRenderer.OWN.box(fps).y() == 4), "the FPS box is not in its corner without the lines");
+				context.runOnClient(mc -> F3.pin(mc, Set.of("fps", "tps", "memory", "player_position")));
+				context.waitTicks(5);
+				context.takeScreenshot("f3-pinned-" + scale + (on ? "-on" : "-off"));
+				context.runOnClient(mc -> {
+					List<Rectangle> lines = F3.pieces(mc).stream().map(F3Test::area).filter(Objects::nonNull).toList();
+					check(lines.stream().anyMatch(l -> l.x < 5) && lines.stream().anyMatch(l -> l.x > 5), "the pinned lines are not on both sides, so this tests nothing: " + lines);
+					HudLayout.Box box = HudRenderer.OWN.box(fps);
+					float unit = Game.uiScale();
+					Rectangle2D ours = new Rectangle2D.Float(box.x() * unit, box.y() * unit, box.width() * unit, box.height() * unit);
+					check(lines.stream().noneMatch(ours::intersects), "the FPS box at " + ours + " is on a pinned line: " + lines);
+				});
+			}
+		}
+		fps.enabled.set(false);
+	}
+
+	/** The place of a box, or null for a text. */
+	private static Rectangle area(Piece piece) {
+		if (!piece.what.startsWith("box of ")) return null;
+		String[] size = piece.what.substring(7).split(" x ");
+		return new Rectangle(piece.x, piece.y, Integer.parseInt(size[0]), Integer.parseInt(size[1]));
+	}
+
+	private static void check(boolean ok, String problem) {
+		if (!ok) throw new AssertionError(problem);
 	}
 
 	/** What is wrong, or null. */

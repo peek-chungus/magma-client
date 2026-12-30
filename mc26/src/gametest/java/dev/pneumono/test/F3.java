@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 final class F3 {
 	private F3() {}
@@ -18,6 +19,11 @@ final class F3 {
 	static void all(Minecraft mc) {
 		for (var entry : BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.registryKeySet()) mc.debugEntries.setStatus(entry, DebugScreenEntryStatus.IN_OVERLAY);
 		mc.debugEntries.setOverlayVisible(true);
+	}
+
+	/** Keeps these lines on the screen, also without F3. */
+	static void pin(Minecraft mc, Set<String> lines) {
+		for (var entry : BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.registryKeySet()) if (lines.contains(entry.identifier().getPath())) mc.debugEntries.setStatus(entry, DebugScreenEntryStatus.ALWAYS_ON);
 	}
 
 	static void reset(Minecraft mc) {
