@@ -926,11 +926,25 @@ public final class MenuScreen extends ClientScreen {
 		triggerImmediateNarration(true);
 	}
 
+	/** The arrow keys go straight up and down, so they would jump over a row that has no tile in this column. */
+	private boolean toShorterRow(int way) {
+		Tile from = tiles.stream().filter(t -> getFocused() == t.button || t.dots != null && getFocused() == t.dots).findFirst().orElse(null);
+		if (from == null) return false;
+		List<Tile> there = tiles.stream().filter(t -> t.row == from.row + way).toList();
+		long column = tiles.stream().filter(t -> t.row == from.row && t.button.getX() < from.button.getX()).count();
+		if (there.isEmpty() || column < there.size()) return false;
+		setFocused(there.getLast().button);
+		triggerImmediateNarration(true);
+		return true;
+	}
+
 	/** Tab and the arrow keys only know what is on screen. At the first and the last row of it, this scrolls on to the next one. */
 	private boolean scrolledByKey(KeyEvent event) {
 		boolean tab = event.isCycleFocus();
 		int way = event.isDown() || tab && !event.hasShiftDown() ? 1 : event.isUp() || tab ? -1 : 0;
-		if (way == 0 || firstRow + way < 0 || firstRow + way > lastRow()) return false;
+		if (way == 0) return false;
+		if (!tab && toShorterRow(way)) return true;
+		if (firstRow + way < 0 || firstRow + way > lastRow()) return false;
 		if (open != null) {
 			if (getFocused() != rowStops.get(way > 0 ? settingRows() - 1 : 0)) return false;
 			// The stop stays where it is, and the next setting comes to it.
