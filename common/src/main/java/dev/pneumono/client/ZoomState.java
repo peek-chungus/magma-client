@@ -27,18 +27,18 @@ public final class ZoomState {
 	}
 
 	/**
-	 * What has the key instead of this zoom, or null. Zoomify, OK Zoomer, Logical Zoom and Essential all start out on C, like this
-	 * one, and both zooms at once would multiply. The player added that mod to zoom with it, so this one steps back.
+	 * What has the key instead of this zoom, or null. Zoomify, OK Zoomer, Logical Zoom and Essential all start out on C, which
+	 * many pick for this one too, and both zooms at once would multiply. The player added that mod to zoom with it, so this one steps back.
 	 */
 	public static KeyMapping takenBy() {
 		for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
 			if (other != PneumonoClient.ZOOM_KEY && zooms(other) && PneumonoClient.ZOOM_KEY.same(other)) return other;
 		}
-		return OwnKeys.takenBy(PneumonoClient.ZOOM_KEY);
+		return null;
 	}
 
 	/** Whether this is the zoom of another mod. */
-	public static boolean zooms(KeyMapping other) {
+	private static boolean zooms(KeyMapping other) {
 		return other.getName().toLowerCase(Locale.ROOT).endsWith("zoom");
 	}
 

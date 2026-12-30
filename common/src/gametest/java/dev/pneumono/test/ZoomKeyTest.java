@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 /**
  * Zoom is on C, where the game also has "Save Hotbar Activator". Zooming must not touch a creative player's saved hotbars. And
- * what the player put on C or Right Shift goes before the zoom and the menu that start out there.
+ * what the player put on Right Shift goes before the menu that starts out there.
  */
 public final class ZoomKeyTest implements FabricClientGameTest {
 	@Override
@@ -58,7 +58,6 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 			slotWhileHolding(context, 4);
 			check(status(context).isEmpty(), "zooming and pressing 5 in survival said \"" + status(context) + "\"");
 			otherZoom(context);
-			ownKey(context);
 			menuKey(context);
 		} finally {
 			context.runOnClient(mc -> {
@@ -87,24 +86,6 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 		check(!wheel(context), "zooming with X, the wheel changed the slot");
 		hint = hint(context);
 		check(hint.contains("Hold X to look closer"), "another mod zooms with C, ours with X, and the menu says: " + hint);
-	}
-
-	/** Many players sneak with C. That must not zoom in as well. */
-	private static void ownKey(ClientGameTestContext context) {
-		context.runOnClient(mc -> {
-			OtherMod.ZOOM_KEY.setKey(InputConstants.UNKNOWN);
-			mc.options.keyShift.setKey(InputConstants.getKey("key.keyboard.c"));
-		});
-		bindZoom(context, "c");
-		context.waitTicks(20);
-		double zoom = zoom(context);
-		check(Math.abs(zoom - 1) < 0.1, "the player sneaks with C, and that zoomed in " + zoom + " times");
-		String hint = hint(context);
-		check(hint.contains("C is already \"Sneak\""), "the player sneaks with C, and the menu says about our zoom: " + hint);
-
-		bindZoom(context, "x");
-		zoom = zoom(context);
-		check(Math.abs(zoom - 4) < 0.1, "the player sneaks with C, and zooming with X zoomed " + zoom + " times");
 	}
 
 	/** Others sneak with Right Shift. That must not open the menu, and the pause menu has to say why it does not. */

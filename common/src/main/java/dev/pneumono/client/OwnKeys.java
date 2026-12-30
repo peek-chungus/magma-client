@@ -4,7 +4,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 
-/** The menu starts out on Right Shift and the zoom on C. Many players sneak with one of these, often with settings from an older Minecraft. */
+/** The menu starts out on Right Shift. Some players sneak with that, often with settings from an older Minecraft. */
 public final class OwnKeys {
 	private OwnKeys() {}
 
@@ -17,7 +17,7 @@ public final class OwnKeys {
 		return null;
 	}
 
-	/** Like: C is already "Sneak" */
+	/** Like: Right Shift is already "Sneak" */
 	public static String taken(KeyMapping ours, KeyMapping other) {
 		return ours.getTranslatedKeyMessage().getString() + " is already \"" + I18n.get(other.getName()) + "\"";
 	}
