@@ -325,10 +325,11 @@ public final class OutOfSightTest implements FabricClientGameTest {
 		return new Pair(ours, everything(mc), drawn, left);
 	}
 
-	/** Has VulkanMod draw all land in front of the eyes, no matter what is before it. */
-	private static CompletableFuture<BufferedImage> everything(Minecraft mc) {
+	/** Has VulkanMod draw all land in front of the eyes, no matter what is before it. It has another search for that, which leaves nothing out. */
+	private CompletableFuture<BufferedImage> everything(Minecraft mc) {
 		mc.smartCull = false;
 		Frames.draw(mc);
+		if (count() > 0) throw new AssertionError("Not a good test: " + count() + " parts of the world are left out of the picture that should have all of them");
 		CompletableFuture<BufferedImage> all = Pictures.drawn(mc);
 		mc.smartCull = true;
 		return all;
