@@ -92,6 +92,10 @@ public class TextHud extends HudItem {
 
 	@Override
 	public void draw(Draw draw) {
-		for (int i = 0; i < lines.size(); i++) draw.text(lines.get(i), 3, 3 + i * 10, TEXT);
+		for (int i = 0; i < lines.size(); i++) draw.text(lines.get(i), 3, 3 + i * 10, color());
+	}
+
+	int color() {
+		return TEXT;
 	}
 }

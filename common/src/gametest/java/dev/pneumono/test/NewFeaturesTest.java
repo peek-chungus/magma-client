@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.ToggleSprint;
 import dev.pneumono.client.gui.HudEditorScreen;
@@ -65,7 +66,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		reset();
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 			Chunks.waitFor(connection);
-			Modules.SPRINT_TOGGLE.status.set(true);
+			indicator(context);
 			toggle(context, server, "sprint", o -> o.keySprint, () -> context.getInput().holdKey(o -> o.keyUp));
 			hungry(context, server);
 			context.getInput().releaseKey(o -> o.keyUp);
@@ -499,6 +500,35 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
+	/** The text says whether the toggle is on while the player stands still, and also while the chat is open. */
+	private static void indicator(ClientGameTestContext context) {
+		context.waitTicks(3);
+		check(!Modules.SPRINT_TOGGLE.on() && shown(Modules.SPRINT_STATUS).isEmpty(), "the sprint box shows while it is off");
+		Modules.HUD.stream().filter(m -> m.id.equals("coordinates")).forEach(m -> m.enabled.set(true));
+		Modules.SPRINT_TOGGLE.status.set(true);
+		context.waitTicks(5);
+		check(Modules.SPRINT_TOGGLE.on(), "the sprint box does nothing, because the feature is off");
+		check(shown(Modules.SPRINT_STATUS).equals(List.of("Sprint: off")), "before the key is pressed, the sprint box says " + shown(Modules.SPRINT_STATUS));
+		context.takeScreenshot("features-4-indicator-off");
+		context.getInput().pressKey(o -> o.keySprint);
+		context.waitTicks(5);
+		check(context.computeOnClient(mc -> !mc.player.isSprinting()), "the player sprints without walking");
+		check(shown(Modules.SPRINT_STATUS).equals(List.of("Sprint: on")), "after the key was pressed, the sprint box says " + shown(Modules.SPRINT_STATUS));
+		context.takeScreenshot("features-4-indicator-on");
+		context.getInput().pressKey(InputConstants.KEY_T);
+		context.waitTicks(5);
+		check(shown(Modules.SPRINT_STATUS).equals(List.of("Sprint: on")), "in the chat, the sprint box says " + shown(Modules.SPRINT_STATUS));
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+		check(shown(Modules.SPRINT_STATUS).equals(List.of("Sprint: on")), "after the chat, the sprint box says " + shown(Modules.SPRINT_STATUS));
+		context.getInput().pressKey(o -> o.keySprint);
+		context.waitTicks(5);
+		check(shown(Modules.SPRINT_STATUS).equals(List.of("Sprint: off")), "after the key was pressed again, the sprint box says " + shown(Modules.SPRINT_STATUS));
+		Modules.HUD.stream().filter(m -> m.id.equals("coordinates")).forEach(m -> m.enabled.set(false));
+		Modules.SPRINT_TOGGLE.enabled.set(false);
+		context.waitTicks(3);
+	}
+
 	/** The toggle stays on while the player is too hungry to sprint, but the box must not claim a sprint. */
 	private static void hungry(ClientGameTestContext context, TestDedicatedServerContext server) {
 		Modules.SPRINT_TOGGLE.enabled.set(true);
@@ -507,7 +537,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		for (int food : new int[] {20, 5}) {
 			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));
 			context.waitTicks(10);
-			check(shown(Modules.SPRINT_STATUS).equals(List.of(food == 5 ? "Too hungry" : "Sprint on")), "the sprint box says " + shown(Modules.SPRINT_STATUS) + " with food " + food);
+			check(shown(Modules.SPRINT_STATUS).equals(List.of(food == 5 ? "Too hungry" : "Sprint: on")), "the sprint box says " + shown(Modules.SPRINT_STATUS) + " with food " + food);
 		}
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(20));
 		context.getInput().pressKey(o -> o.keySprint);
