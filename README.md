@@ -35,6 +35,9 @@ claims here until they have been measured against normal Minecraft.
 - Background FPS limit, particle reducer
 - Busy servers: works out the sidebar, the player list and the names over players once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
 - Faster drawing: finds out what is in view once for several frames, works out the hotbar, hearts and texts on the screen at most about 300 times a second, leaves out the texture filter and the dark edge of the screen where they change nothing, skips the sides of items and (on 1.21.11 with VulkanMod) mobs that you can't see, and does less work for texts, items, item frames, mobs, players and their heads, particles, rain, the F3 screen and see-through things, without changing how anything looks
+- Smoother singleplayer: long redstone lines no longer slow your own worlds down when they switch. Every farm and every
+  contraption works exactly as before, because all updates still happen in the same order. On 1.21.11 a world also stops for a
+  shorter time when a villager learns to sell a map, or when you use `/locate`
 - Auto-tune: looks at your PC when you press its button, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
@@ -52,7 +55,7 @@ You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlau
 1. Open Prism and sign in with Microsoft, if you have not already.
 2. Go to the [latest release](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/latest)
    and download `Pneumonoultramicroscopicsilicovolcanoconiosis-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
-   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, or you want Xaero's Minimap, get `1.21.11-sodium` instead.
+   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, get `1.21.11-sodium` instead.
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
 

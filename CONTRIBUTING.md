@@ -22,6 +22,12 @@
 4. Nothing may allocate, search or format text every frame. Cache it.
 5. Add an in-game test class in `common/src/gametest` and list it in the gametest `fabric.mod.json`.
 
+**Files that are already there**
+
+Nothing was released yet. Until the first release, a file or a Java option may get another name without a way over for the old one:
+the only packs are private ones for testing, which never update themselves and are imported again. From the first release on, a change
+like that has to bring installed copies along, also in Prism's `instance.cfg`, which only the updater can change. Take this part out then.
+
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
@@ -32,7 +38,8 @@ client decided: "No fog" is on by default. Server lock (`ServerLock`) keeps it o
 
 `common/.../client/start` moves work to other threads while the game starts. Two threads that load or set up the same classes
 in another order can wait for each other forever, so there are two rules. Other threads only load game classes that no mod
-changes. And what the main thread hands over may only run once everything it shares with the rest of the game is ready.
+changes, and only link them (which can load any other class) if Mixin has nothing to do in this start, see
+`KeptClasses.complete()`. And what the main thread hands over may only run once everything it shares with the rest of the game is ready.
 `tools/start_classes.py` makes the class lists for both. Its first lines say when and how to run it again.
 
 When the player closes the game, `KeptClasses` has Mixin change every class that mods change and keeps the results. The next
@@ -40,7 +47,14 @@ start uses them instead of Mixin, unless a mod, the game or Java is not the same
 that, run the in-game tests and then the same command with `-PstartTest=again`. `-Dpneumono.keepClasses=false` turns it off,
 for example to look for the cause of a problem with a mixin.
 
-After that, `ArchiveMaker` runs for about ten seconds as a program of its own. It has Java put all classes that the game used,
+Java makes a class for every lambda when the game first gets to it, 11000 in a start. `KeptLambdas` writes the ones of the game down
+as ordinary classes, several lambdas in each, and `KeptClasses` keeps them with the rest. Their names end in `$$P` and a number, so
+that is what a stack trace can show now. `-Dpneumono.keepLambdas=false` leaves them all to Java.
+
+`JarsAhead` makes a list of what is in which jar, because Fabric Loader would look through a hundred of them for each class. It runs
+before Mixin gets ready, so it can't use Mixin, the game or the libraries of the game. `-Dpneumono.jarsAhead=false` turns it off.
+
+After the game, `ArchiveMaker` runs for about ten seconds as a program of its own. It has Java put all classes that the game used,
 with the changes of mods, into one file, `.pneumono/classes.jsa`, from which Java takes them in the next start. That only
 happens if the Java options name the file, as the ones in our Prism packs do. Java checks by itself that a class is still the
 same, so nobody ever gets an old one. `.pneumono/classes.log` has what Java said while it made the file.

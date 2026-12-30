@@ -266,13 +266,28 @@ class CoreTest {
 
 	@Test void oneSwitchCanBeReadBeforeTheModulesExist(@TempDir Path dir) throws Exception {
 		Path file = dir.resolve("config.json");
-		assertFalse(Config.turnedOff(file, "quick_start"));
-		for (String on : List.of("{}", "{\"quick_start\":{}}", "{\"quick_start\":{\"enabled\":true}}", "{\"other\":{\"enabled\":false}}", "[]", "", "{", "{\"quick_start\":{\"enabled\":[]}}")) {
+		assertFalse(EarlySwitch.turnedOff(file, "quick_start"));
+		for (String on : List.of("{}", "{\"quick_start\":{}}", "{\"quick_start\":{\"enabled\":true}}", "{\"other\":{\"enabled\":false}}", "[]", "", "{", "{\"quick_start\":{\"enabled\":[]}}",
+				"{\"quick_start\":{},\"other\":{\"enabled\":false}}", "{\"no_quick_start\":{\"enabled\":false}}", "{\"text\":\"\\\"quick_start\\\":{\\\"enabled\\\":false}\"}")) {
 			Files.writeString(file, on);
-			assertFalse(Config.turnedOff(file, "quick_start"), on);
+			assertFalse(EarlySwitch.turnedOff(file, "quick_start"), on);
 		}
-		Files.writeString(file, "{\"version\":2,\"quick_start\":{\"enabled\":false}}");
-		assertTrue(Config.turnedOff(file, "quick_start"));
+		for (String off : List.of("{\"version\":2,\"quick_start\":{\"enabled\":false}}", "{ \"quick_start\" : {\r\n \"new\": 1, \"enabled\"\t: false } }")) {
+			Files.writeString(file, off);
+			assertTrue(EarlySwitch.turnedOff(file, "quick_start"), off);
+		}
+	}
+
+	@Test void theSwitchIsFoundInASavedFile(@TempDir Path dir) throws Exception {
+		Module quick = new Module("quick_start", "Quick start", "Starts sooner", Module.Category.PERFORMANCE, true), other = new Module("other", "Other", "Something else", Module.Category.PERFORMANCE, true);
+		Path file = dir.resolve("config.json");
+		Config config = new Config(file);
+		for (boolean on : new boolean[] {true, false, true}) {
+			quick.enabled.set(on);
+			other.enabled.set(!on);
+			config.save(List.of(other, quick));
+			assertEquals(!on, EarlySwitch.turnedOff(file, "quick_start"), Files.readString(file));
+		}
 	}
 
 	@Test void searchKnowsOtherWords() {
@@ -348,6 +363,15 @@ class CoreTest {
 		assertEquals(1, UiScale.of(1, 2560, 1440));
 		assertEquals(6 / 9f, UiScale.of(9, 3840, 2160));
 		assertEquals(640, UiScale.units(427, 4 / 6f), 1);
+	}
+
+	@Test void screensThatNeedMoreRoomAreDrawnSmaller() {
+		assertEquals(1, UiScale.fitting(1, 427, 240, 320, 218));
+		assertEquals(3 / 4f, UiScale.fitting(3 / 4f, 480, 270, 320, 218));
+		for (int[] game : new int[][] {{892, 170}, {160, 120}, {200, 450}, {319, 217}}) {
+			float scale = UiScale.fitting(1, game[0], game[1], 320, 218);
+			assertTrue(scale < 1 && UiScale.units(game[0], scale) >= 320 && UiScale.units(game[1], scale) >= 218, game[0] + " by " + game[1]);
+		}
 	}
 
 	@Test void unreadableConfigIsBackedUp(@TempDir Path dir) throws Exception {

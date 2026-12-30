@@ -651,8 +651,8 @@ public final class MenuScreen extends ClientScreen {
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
-		if (ZoomState.taken()) return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
-		return "Hold " + key + " to look closer";
+		if (ZoomState.takenBy() == null) return "Hold " + key + " to look closer";
+		return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
 	}
 
 	/** One or two quiet lines. Wrapped once for each text and size, not for each frame. */
@@ -917,9 +917,12 @@ public final class MenuScreen extends ClientScreen {
 			super.onClose();
 			return;
 		}
+		Module left = open;
 		open = null;
 		firstRow = tilesRow;
 		changePage();
+		if (!minecraft.getLastInputType().isKeyboard()) return;
+		for (Tile tile : tiles) if (tile.module == left) setFocused(tile.dots != null ? tile.dots : tile.button);
 	}
 
 	@Override

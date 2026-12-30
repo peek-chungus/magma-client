@@ -9,11 +9,9 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
-import me.decce.gnetum.GnetumConfig;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -56,7 +54,6 @@ public final class MixinTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		for (Module m : Modules.ALL) m.enabled.set(false);
 		try {
-			hudInParts();
 			headInText(context, () -> fade(context));
 			messages(context);
 			title(context);
@@ -91,12 +88,6 @@ public final class MixinTest implements FabricClientGameTest {
 			}
 		}
 		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
-	}
-
-	/** Gnetum draws the HUD in parts. Next to VulkanMod that makes it flicker, so it has to stop there, and only there. */
-	private void hudInParts() {
-		boolean vulkanMod = FabricLoader.getInstance().isModLoaded("vulkanmod");
-		check(new GnetumConfig().isEnabled() != vulkanMod, vulkanMod ? "Gnetum draws the HUD in parts next to VulkanMod, and it flickers" : "Gnetum is paused although VulkanMod is not there");
 	}
 
 	/** Text can have a player's head in it. After everything is loaded again, drawing the old picture of the skin crashes the game. */
@@ -178,11 +169,11 @@ public final class MixinTest implements FabricClientGameTest {
 		Modules.LOOK.enabled.set(true);
 		context.setScreen(TitleScreen::new);
 		context.waitTicks(3);
-		OtherMod.drawnOver = null;
+		OtherMod.DRAWN_OVER.clear();
 		context.waitTicks(3);
 		Screen title = context.computeOnClient(mc -> Game.screen());
 		check(title instanceof ClientTitleScreen, "this is not our title screen, so this tests nothing: " + title);
-		check(OtherMod.drawnOver == title, "another mod draws something on every screen, but it is missing on our title screen");
+		check(OtherMod.DRAWN_OVER.contains(title), "another mod draws something on every screen, but it is missing on our title screen");
 		Modules.LOOK.enabled.set(false);
 		context.setScreen(TitleScreen::new);
 	}

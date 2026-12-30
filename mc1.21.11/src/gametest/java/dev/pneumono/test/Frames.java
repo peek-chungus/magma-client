@@ -2,11 +2,17 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -20,6 +26,24 @@ public final class Frames {
 
 	static void draw(Minecraft minecraft) {
 		minecraft.gameRenderer.render(minecraft.getDeltaTracker(), true);
+	}
+
+	static Camera eyes(Minecraft minecraft) {
+		return minecraft.gameRenderer.getMainCamera();
+	}
+
+	/** What the last frame showed, if nothing changed the usual field of view. */
+	static Frustum view(Minecraft minecraft) {
+		Vec3 place = eyes(minecraft).position();
+		Matrix4f turn = new Matrix4f().rotation(eyes(minecraft).rotation().conjugate(new Quaternionf()));
+		Frustum view = new Frustum(turn, minecraft.gameRenderer.getProjectionMatrix(minecraft.options.fov().get()));
+		view.prepare(place.x, place.y, place.z);
+		return view;
+	}
+
+	/** Whether the game would draw it. */
+	static boolean sees(Minecraft minecraft, Entity thing, Frustum view) {
+		return minecraft.getEntityRenderDispatcher().shouldRender(thing, view, view.getCamX(), view.getCamY(), view.getCamZ());
 	}
 
 	/** What was drawn last. It arrives a few frames later. */

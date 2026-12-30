@@ -43,6 +43,17 @@ public final class FogEditorScreen extends ClientScreen {
 		return FIRST_ROW + settings.size() * ROW;
 	}
 
+	/** For the line at the bottom, see below. */
+	@Override
+	protected int neededWidth() {
+		return 320;
+	}
+
+	@Override
+	protected int neededHeight() {
+		return rowsBottom() + 28 + TOP;
+	}
+
 	@Override
 	protected void build() {
 		stops.clear();

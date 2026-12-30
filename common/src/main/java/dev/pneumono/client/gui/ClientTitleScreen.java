@@ -2,6 +2,7 @@ package dev.pneumono.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
@@ -30,7 +31,8 @@ import java.util.Locale;
 public final class ClientTitleScreen extends TitleBase {
 	private static final String[] WORD = {"Pneumono", "ultra", "microscopic", "silico", "volcano", "coniosis"};
 	private static final int VOLCANO = 4;
-	private static final List<String> FIRST = List.of("menu.singleplayer", "menu.multiplayer", "menu.online");
+	private static final String REALMS = "menu.online";
+	private static final List<String> FIRST = List.of("menu.singleplayer", "menu.multiplayer", REALMS);
 	private static final List<String> LAST = List.of("menu.options", "menu.quit");
 	private static final int LINE = 9;
 	/** Next to the buttons, which stay at the game's GUI scale. */
@@ -41,6 +43,7 @@ public final class ClientTitleScreen extends TitleBase {
 
 	/** The buttons under the name, in their order. */
 	private final List<Button> grid = new ArrayList<>();
+	private Button realms;
 	private int left;
 	private int wordTop;
 	private int wordScale;
@@ -81,8 +84,9 @@ public final class ClientTitleScreen extends TitleBase {
 		}
 		if (last == null || last.getBottom() + 4 + last.getHeight() > screen.height) return;
 		Button.Builder settings = settingsButton(screen).bounds(last.getX(), last.getY(), last.getWidth(), last.getHeight());
-		KeyMapping key = PneumonoClient.MENU_KEY;
-		if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.empty().append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
+		KeyMapping key = PneumonoClient.MENU_KEY, other = OwnKeys.takenBy(key);
+		if (other != null) settings.tooltip(Tooltip.create(Component.literal(OwnKeys.taken(key, other) + ". To open these with a key, pick another one in the game's Controls")));
+		else if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.empty().append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
 		Game.addWidget(screen, settings.build());
 		last.setY(last.getBottom() + 4);
 		// The Tab key would still get there before the new one.
@@ -102,8 +106,12 @@ public final class ClientTitleScreen extends TitleBase {
 		layOut();
 	}
 
+	private static String key(Button button) {
+		return button.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : "";
+	}
+
 	private static int rank(Button button) {
-		String key = button.getMessage().getContents() instanceof TranslatableContents t ? t.getKey() : "";
+		String key = key(button);
 		if (FIRST.contains(key)) return FIRST.indexOf(key);
 		if (LAST.contains(key)) return 100 + LAST.indexOf(key);
 		return 50;
@@ -112,6 +120,11 @@ public final class ClientTitleScreen extends TitleBase {
 	@Override
 	protected List<Button> buttons() {
 		return grid;
+	}
+
+	@Override
+	protected Button realms() {
+		return realms;
 	}
 
 	private void layOut() {
@@ -131,6 +144,7 @@ public final class ClientTitleScreen extends TitleBase {
 			}
 		}
 		grid.sort((a, b) -> Integer.compare(rank(a), rank(b)));
+		realms = grid.stream().filter(button -> key(button).equals(REALMS)).findFirst().orElse(null);
 
 		int rows = (grid.size() + 1) / 2;
 		int room = height - FOOTER;
