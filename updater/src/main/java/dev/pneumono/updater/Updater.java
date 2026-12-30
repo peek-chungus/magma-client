@@ -34,6 +34,8 @@ public final class Updater {
 	private static final String NOTE = ".pneumono/newest-pack.txt";
 	/** Java's class archive and the files next to it, see ClassArchive in the client. */
 	private static final String ARCHIVE = ".pneumono/classes.jsa", IN_USE = ".pneumono/classes.in-use", FAILED = ".pneumono/classes.failed";
+	/** Which mods Fabric Loader loads besides those in "mods", and the ones for starts without shaders, see OnDemandMod in the client. */
+	private static final String MORE_MODS = ".pneumono/shader-mod.txt", WITHOUT_SHADERS = "no-shader-mod";
 	/** Prism adds this to the name of a mod that the player switches off. */
 	private static final String OFF = ".disabled";
 	/** In the folder of the instance, Prism keeps the version of Fabric Loader there. */
@@ -57,7 +59,24 @@ public final class Updater {
 			if (result != 0) System.exit(result);
 			keepOff(game);
 		}
+		chooseMods(game);
 		markArchive(game);
+	}
+
+	/**
+	 * In the 1.21.11 pack, the mod that draws the game depends on whether shaders are on. The client writes that down for the next
+	 * start, but nobody did before the first one. A file that was never written to the end would keep Fabric Loader from starting.
+	 */
+	static void chooseMods(Path game) {
+		Path list = game.resolve(MORE_MODS);
+		try {
+			deleteIfUnwritten(list.toFile());
+			if (Files.exists(list) || !Files.isDirectory(game.resolve(WITHOUT_SHADERS))) return;
+			Files.createDirectories(list.getParent());
+			Files.writeString(list, WITHOUT_SHADERS);
+		} catch (IOException e) {
+			System.out.println("Could not choose the mods for this start: " + e);
+		}
 	}
 
 	private static int install(String[] command) throws IOException, InterruptedException {

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -65,6 +66,70 @@ class CoreTest {
 		assertTrue(Files.readString(f).contains("8"));
 	}
 
+	/** A menu that is still open saves about once a second, but not while a slider moves. */
+	@Test void anOpenMenuSavesWhatStaysTheSame(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		Config config = new Config(f);
+		Sample s = new Sample();
+		for (double size = 6; size < 9; size++) {
+			s.size.set(size);
+			assertFalse(config.saveSettled(List.of(s)));
+			assertFalse(Files.exists(f), "saved while the slider was moving");
+		}
+		assertTrue(config.saveSettled(List.of(s)));
+		assertTrue(Files.readString(f).contains("8"));
+		FileTime old = FileTime.fromMillis(1_000_000);
+		Files.setLastModifiedTime(f, old);
+		config.saveSettled(List.of(s));
+		assertEquals(old, Files.getLastModifiedTime(f), "written again without a change");
+	}
+
+	/** Each try can hold up the game for a fifth of a second, so an open menu must not try the same again every second. */
+	@Test void anOpenMenuTriesOnlyOnceToSaveWhatCannotBeSaved(@TempDir Path dir) throws Exception {
+		Path f = Files.createDirectory(dir.resolve("c.json"));
+		Files.writeString(f.resolve("full"), "");
+		Config config = new Config(f);
+		Sample s = new Sample();
+		for (double size = 6; size < 8; size++) {
+			s.size.set(size);
+			assertFalse(config.saveSettled(List.of(s)));
+			assertThrows(IOException.class, () -> config.saveSettled(List.of(s)));
+			for (int i = 0; i < 3; i++) assertFalse(config.saveSettled(List.of(s)));
+		}
+		assertFalse(Files.exists(dir.resolve("c.json.tmp")), "a part of the file was left behind");
+		assertThrows(IOException.class, () -> config.save(List.of(s)));
+		Files.delete(f.resolve("full"));
+		Files.delete(f);
+		config.save(List.of(s));
+		assertTrue(Files.readString(f).contains("7"));
+	}
+
+	@Test void aFolderThatCannotBeWrittenIsAProblemEachTime(@TempDir Path dir) throws Exception {
+		Files.writeString(dir.resolve("file"), "");
+		Config config = new Config(dir.resolve("file/c.json"));
+		for (int i = 0; i < 2; i++) assertThrows(IOException.class, () -> config.save(List.of(new Sample())));
+	}
+
+	@Test void arrowKeysChangeEveryKindOfSetting() {
+		Setting.Num number = new Setting.Num("n", "n", 1, 0.5, 3, 0.05);
+		number.step(1);
+		assertEquals(1.05, number.get());
+		number.step(-1);
+		assertTrue(number.isDefault());
+		for (int i = 0; i < 100; i++) number.step(-1);
+		assertEquals(0.5, number.get());
+		Setting.Bool flag = new Setting.Bool("b", "b", true);
+		flag.step(1);
+		assertTrue(flag.get());
+		flag.step(-1);
+		assertFalse(flag.get());
+		Setting.Choice<HudPosition.Anchor> choice = new Setting.Choice<>("c", "c", HudPosition.Anchor.START);
+		choice.step(-1);
+		assertEquals(HudPosition.Anchor.END, choice.get());
+		choice.step(1);
+		assertEquals(HudPosition.Anchor.START, choice.get());
+	}
+
 	@Test void oneBadValueDoesNotLoseTheOthers(@TempDir Path dir) throws Exception {
 		Path f = dir.resolve("c.json");
 		Files.writeString(f, "{\"sample\":{\"enabled\":\"yes\",\"size\":7,\"position\":{\"h\":\"SIDEWAYS\"}}}");
@@ -89,6 +154,20 @@ class CoreTest {
 		mod.loadNext(false);
 		mod.loadNext(false);
 		assertFalse(Files.exists(list));
+	}
+
+	@Test void onDemandModTakesThePlaceOfAnother(@TempDir Path game) throws Exception {
+		OnDemandMod mod = new OnDemandMod(game);
+		Path list = game.resolve(OnDemandMod.LIST);
+		Files.writeString(Files.createDirectories(game.resolve(OnDemandMod.FOLDER)).resolve("shaders.jar"), "");
+		Path renderer = Files.writeString(Files.createDirectories(game.resolve(OnDemandMod.OTHERWISE)).resolve("renderer.jar"), "");
+		assertEquals(List.of(renderer), mod.jarsOtherwise());
+		mod.loadNext(false);
+		assertEquals(OnDemandMod.OTHERWISE, Files.readString(list));
+		mod.loadNext(true);
+		assertEquals(OnDemandMod.FOLDER, Files.readString(list));
+		mod.loadNext(false);
+		assertEquals(OnDemandMod.OTHERWISE, Files.readString(list));
 	}
 
 	private static HudModule coordinates() {

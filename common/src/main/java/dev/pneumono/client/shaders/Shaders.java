@@ -10,7 +10,8 @@ import java.io.IOException;
 
 /**
  * One switch for the shader mod next to the client: Iris, which runs shader packs, or Beryl, which gives VulkanMod one look of
- * its own. In our install packs the mod waits in its own folder and is only loaded for players who use shaders.
+ * its own. In our install packs the mod waits in its own folder and is only loaded for players who use shaders. In the 1.21.11
+ * pack Iris comes with Sodium, and the two take the place of VulkanMod, which can't run shader packs.
  */
 public final class Shaders extends Module {
 	private static final ShaderMod MOD = ShaderMod.find();
@@ -63,13 +64,18 @@ public final class Shaders extends Module {
 			boolean wanted = on();
 			if (wanted == before) return "";
 			if (MOD == null) {
+				String clash = wanted ? ModSwap.clash(nextStart.jars(), nextStart.jarsOtherwise()) : null;
+				if (clash != null) {
+					enabled.set(false);
+					return "Shaders can't run with " + shortened(clash) + ". Remove it first";
+				}
 				nextStart.loadNext(wanted);
 				agreed = wanted;
 				return wanted ? "Shaders start the next time you open the game" : "";
 			}
 			MOD.set(wanted);
 			agreed = MOD.on();
-			if (agreed == wanted) return "";
+			if (agreed == wanted) return wanted || !onDemand || nextStart.jarsOtherwise().isEmpty() ? "" : afterRestart();
 			enabled.set(agreed);
 			return "Right-click the tile and choose a shader pack that works";
 		} catch (ReflectiveOperationException | IOException e) {
@@ -77,6 +83,15 @@ public final class Shaders extends Module {
 			PneumonoClient.LOGGER.error("Could not switch shaders", e);
 			return "Could not switch shaders. The game's log says why";
 		}
+	}
+
+	private String afterRestart() {
+		String clash = ModSwap.clash(nextStart.jarsOtherwise(), nextStart.jars());
+		return clash == null ? "The game draws with VulkanMod again after you restart it" : "The game stays on Sodium, because of " + shortened(clash);
+	}
+
+	private static String shortened(String mod) {
+		return mod.length() > 30 ? mod.substring(0, 27) + "..." : mod;
 	}
 
 	/** For a change from somewhere else than the tile, such as the button that turns everything off, or a server that locks shaders. */
@@ -103,7 +118,9 @@ public final class Shaders extends Module {
 		try {
 			MOD.save();
 			// Baseline mode turns shaders off for one game and keeps the player's settings, so the start after it needs the mod again.
-			if (onDemand) nextStart.loadNext(enabled.get() || PneumonoClient.BASELINE);
+			if (!onDemand) return;
+			if (enabled.get() || PneumonoClient.BASELINE) nextStart.loadNext(true);
+			else ModSwap.loadWithoutShaders(nextStart);
 		} catch (ReflectiveOperationException | IOException e) {
 			PneumonoClient.LOGGER.error("Could not keep shaders for the next start", e);
 		}

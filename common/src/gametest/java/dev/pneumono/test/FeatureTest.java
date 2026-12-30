@@ -219,14 +219,17 @@ public final class FeatureTest implements FabricClientGameTest {
 		Modules.PARTICLES.enabled.set(false);
 	}
 
-	/** The game saves its options whenever the player presses F11, also while the benchmark runs. */
+	/** The game saves its options whenever the player presses F11, also while the benchmark runs. If it crashed then, they would stay like that. */
 	private void benchmark(ClientGameTestContext context) {
 		context.runOnClient(mc -> {
 			mc.options.framerateLimit().set(100);
 			check(Benchmark.start(mc) == null, "the benchmark did not start");
 			mc.options.save();
+			check(mc.getFramerateLimitTracker().getFramerateLimit() == Benchmark.NO_LIMIT, "the FPS limit still counts in a benchmark");
+			limitIsBack(mc, "the first moment");
 			ClientLifecycleEvents.CLIENT_STOPPING.invoker().onClientStopping(mc);
 			limitIsBack(mc, "closing the game");
+			check(mc.getFramerateLimitTracker().getFramerateLimit() == 100, "the FPS limit does not count again after a benchmark");
 			if (Benchmark.running()) return;
 			check(Benchmark.start(mc) == null, "the benchmark did not start again");
 			mc.options.save();

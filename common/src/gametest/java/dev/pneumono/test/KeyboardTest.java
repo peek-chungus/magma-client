@@ -1,0 +1,238 @@
+package dev.pneumono.test;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Modules;
+import dev.pneumono.client.gui.FogEditorScreen;
+import dev.pneumono.client.gui.HudEditorScreen;
+import dev.pneumono.client.gui.HudPresetScreen;
+import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.HudItem;
+import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.platform.Game;
+import dev.pneumono.core.HudLayout;
+import dev.pneumono.core.HudPreset;
+import dev.pneumono.core.Module;
+import dev.pneumono.core.Setting;
+import dev.pneumono.core.Snapshot;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/** Uses every screen of the client without a mouse. */
+public final class KeyboardTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		if (WorldLoadTest.requested()) return;
+		HudPreset before = HudPreset.of(Modules.HUD);
+		context.getInput().resizeWindow(640, 480);
+		try {
+			tiles(context);
+			everySetting(context);
+			changing(context);
+			fog(context);
+			presets(context);
+			boxes(context);
+		} finally {
+			context.setScreen(() -> null);
+			context.getInput().resizeWindow(854, 480);
+			context.runOnClient(mc -> {
+				before.apply(Modules.HUD);
+				for (Module m : Modules.ALL) {
+					m.enabled.reset();
+					Snapshot.reset(m);
+				}
+			});
+		}
+	}
+
+	/** Not every tile has room in a small window. Going past the last one brings the next row. */
+	private static void tiles(ClientGameTestContext context) {
+		for (int key : new int[] {InputConstants.KEY_TAB, InputConstants.KEY_DOWN}) {
+			boolean tab = key == InputConstants.KEY_TAB;
+			menu(context, "Game");
+			Set<String> found = walk(context, key, 45);
+			context.takeScreenshot("keyboard-tiles-" + (tab ? "tab" : "down"));
+			for (Module m : Modules.TILES) {
+				if (m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
+				if (tab) check(found.contains(m.name), "Tab does not get to the tile of " + m.name + ", only to " + found);
+			}
+			// The last row, which has only this tile or a few others.
+			check(found.contains(Modules.LOOK.name), (tab ? "Tab" : "the down key") + " does not get to the last tile, only to " + found);
+			// And back up again.
+			Set<String> back = new LinkedHashSet<>();
+			for (int i = 0; i < 45; i++) {
+				if (tab) context.runOnClient(mc -> Events.withShift(mc, key));
+				else context.getInput().pressKey(InputConstants.KEY_UP);
+				context.waitTick();
+				back.add(focused(context));
+			}
+			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Sprint toggle", "Low fire").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
+		}
+	}
+
+	/** Presses a key this many times, and returns the names of everything that it went to. */
+	private static Set<String> walk(ClientGameTestContext context, int key, int times) {
+		Set<String> names = new LinkedHashSet<>();
+		for (int i = 0; i < times; i++) {
+			context.getInput().pressKey(key);
+			context.waitTick();
+			names.add(focused(context));
+		}
+		return names;
+	}
+
+	private static void everySetting(ClientGameTestContext context) {
+		for (Module m : Modules.TILES) {
+			if (m.settings().isEmpty()) continue;
+			settingsOf(context, m);
+			List<String> wanted = context.computeOnClient(mc -> m.shownSettings().stream().map(s -> s.name + ": " + s.display()).toList());
+			Set<String> found = walk(context, InputConstants.KEY_TAB, wanted.size() + 6);
+			check(found.containsAll(wanted), "Tab does not get to every setting of " + m.name + ". It has " + wanted + ", and Tab gets to " + found);
+			check(found.contains(m.name + (m.on() ? ": On" : ": Off")), "Tab does not get to the switch of " + m.name + ", only to " + found);
+		}
+	}
+
+	private static void changing(ClientGameTestContext context) {
+		settingsOf(context, Modules.ZOOM);
+		Setting.Num factor = Modules.ZOOM.factor;
+		tabTo(context, factor.name + ": " + factor.display());
+		context.takeScreenshot("keyboard-setting");
+		double before = factor.get();
+		press(context, InputConstants.KEY_RIGHT, 3);
+		check(Math.abs(factor.get() - before - 3 * factor.step) < 1e-6, "three times right moved " + before + " to " + factor.get());
+		press(context, InputConstants.KEY_LEFT, 4);
+		check(Math.abs(factor.get() - before + factor.step) < 1e-6, "one more time left moved " + before + " to " + factor.get());
+		tabTo(context, "Zoom: On");
+		press(context, InputConstants.KEY_SPACE, 1);
+		check(!Modules.ZOOM.on(), "Space does not switch a feature off");
+		press(context, InputConstants.KEY_RETURN, 1);
+		check(Modules.ZOOM.on(), "Enter does not switch a feature on");
+		// The game repeats a key that is held. Only the first press counts.
+		context.getInput().holdKeyFor(InputConstants.KEY_RETURN, 30);
+		check(!Modules.ZOOM.on(), "holding Enter switches back and forth");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTick();
+		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "Escape closed the menu and not only the settings");
+	}
+
+	private static void fog(ClientGameTestContext context) {
+		context.setScreen(() -> new FogEditorScreen(null));
+		context.waitTicks(3);
+		for (Setting<?> s : Modules.FOG.settings()) {
+			String was = s.name + ": " + s.display();
+			tabTo(context, was);
+			press(context, InputConstants.KEY_RIGHT, 1);
+			if (s.display().equals(was.substring(s.name.length() + 2))) press(context, InputConstants.KEY_LEFT, 1);
+			check(!(s.name + ": " + s.display()).equals(was), "neither left nor right changes \"" + was + "\" in the fog editor");
+		}
+		context.takeScreenshot("keyboard-fog");
+	}
+
+	private static void presets(ClientGameTestContext context) {
+		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "clock").apply(Modules.HUD));
+		context.setScreen(() -> new HudPresetScreen(null));
+		context.waitTicks(3);
+		// Depending on what was used last, the game starts at the list or at nothing.
+		for (int i = 0; i < 10 && context.computeOnClient(mc -> Game.screen().getFocused() != Game.screen().children().getFirst()); i++) press(context, InputConstants.KEY_TAB, 1);
+		String first = focused(context);
+		press(context, InputConstants.KEY_DOWN, 2);
+		String third = focused(context);
+		context.takeScreenshot("keyboard-presets");
+		check(!first.equals(third), "the down key stays at " + first);
+		HudPreset old = HudPreset.of(Modules.HUD);
+		press(context, InputConstants.KEY_RETURN, 1);
+		check(!HudPreset.of(Modules.HUD).equals(old), "Enter does not use " + third);
+		press(context, InputConstants.KEY_UP, 2);
+		check(focused(context).startsWith(first.replace(", in use", "")), "two down and two up went from " + first + " to " + focused(context));
+		Set<String> buttons = walk(context, InputConstants.KEY_TAB, 8);
+		check(buttons.contains("Done") && buttons.contains("Paste code"), "Tab does not get out of the list, only to " + buttons);
+	}
+
+	private static void boxes(ClientGameTestContext context) {
+		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "clock").apply(Modules.HUD));
+		HudItem fps = Modules.HUD.getFirst();
+		context.setScreen(() -> new HudEditorScreen(null));
+		context.waitTicks(3);
+		tabTo(context, "FPS, 4 from the left, 4 from the top, 100 percent");
+		press(context, InputConstants.KEY_RIGHT, 12);
+		press(context, InputConstants.KEY_LEFT, 2);
+		context.runOnClient(mc -> Events.withShift(mc, InputConstants.KEY_DOWN));
+		press(context, InputConstants.KEY_PAGEUP, 2);
+		context.takeScreenshot("keyboard-box");
+		int[] at = context.computeOnClient(mc -> {
+			HudLayout.Box box = HudRenderer.OWN.box(fps);
+			return new int[] {box.left(), box.top()};
+		});
+		check(at[0] == 14 && at[1] == 14, "ten to the right and ten down from 4, 4 is " + at[0] + ", " + at[1]);
+		check(Math.abs(fps.scale.get() - 1 - 2 * fps.scale.step) < 1e-6, "Page Up twice made the size " + fps.scale.get());
+		press(context, InputConstants.KEY_DELETE, 1);
+		check(fps.position.isDefault() && fps.scale.isDefault(), "Delete does not reset the box");
+		Set<String> stops = walk(context, InputConstants.KEY_TAB, 8);
+		check(stops.stream().anyMatch(s -> s.startsWith("Clock, ")) && stops.contains("Done"), "Tab does not get to the other box and the buttons, only to " + stops);
+		check(stops.stream().noneMatch(s -> s.startsWith("CPS")), "Tab gets to a box that is off");
+	}
+
+	private static void menu(ClientGameTestContext context, String tab) {
+		context.setScreen(() -> new MenuScreen(null));
+		context.waitTicks(2);
+		context.clickScreenButton(tab);
+		context.waitTick();
+	}
+
+	/** Searches for the feature and opens its settings with Tab and Enter. */
+	private static void settingsOf(ClientGameTestContext context, Module m) {
+		menu(context, "HUD");
+		context.getInput().typeChars(m.name);
+		context.waitTick();
+		tabTo(context, m.name + " settings");
+		press(context, InputConstants.KEY_RETURN, 1);
+		check(context.computeOnClient(mc -> Game.screen().children().stream().anyMatch(c -> c instanceof Button b && b.getMessage().getString().equals("< Back"))), "Enter does not open the settings of " + m.name);
+	}
+
+	private static void tabTo(ClientGameTestContext context, String name) {
+		Set<String> found = new LinkedHashSet<>();
+		for (int i = 0; i < 60; i++) {
+			context.getInput().pressKey(InputConstants.KEY_TAB);
+			context.waitTick();
+			String at = focused(context);
+			if (at.equals(name)) return;
+			found.add(at);
+		}
+		throw new AssertionError("Tab does not get to \"" + name + "\", only to " + found);
+	}
+
+	private static void press(ClientGameTestContext context, int key, int times) {
+		for (int i = 0; i < times; i++) {
+			context.getInput().pressKey(key);
+			context.waitTick();
+		}
+	}
+
+	/** What the narrator would read. */
+	private static String focused(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			GuiEventListener at = Game.screen().getFocused();
+			if (at instanceof Button || at instanceof EditBox) return ((AbstractWidget) at).getMessage().getString();
+			if (at == null) return "nothing";
+			try {
+				var says = at.getClass().getDeclaredField("says");
+				says.setAccessible(true);
+				return (String) ((Supplier<?>) says.get(at)).get();
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+	}
+
+	private static void check(boolean ok, String problem) {
+		if (!ok) throw new AssertionError(problem);
+	}
+}

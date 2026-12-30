@@ -1797,6 +1797,10 @@ dev.pneumono.client.platform.MobBoxes$Room
 dev.pneumono.client.platform.MobBoxes$Shape
 dev.pneumono.client.platform.MobBoxes$Unseen
 dev.pneumono.client.platform.MobBoxes
+dev.pneumono.client.Skins$Skin
+dev.pneumono.client.Skins
+dev.pneumono.client.platform.SkinPage$Place
+dev.pneumono.client.platform.SkinPage
 dev.pneumono.client.platform.ArmorGlint$Drawing
 dev.pneumono.client.platform.ArmorGlint
 it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet$SetIterator

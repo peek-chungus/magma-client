@@ -41,6 +41,7 @@ public final class HudPresetScreen extends ClientScreen {
 	private static Entry pasted;
 	private Entry selected;
 	private final HudRenderer preview = new HudRenderer();
+	private KeyStop list;
 	private EditBox name;
 	private Button delete;
 	private Button use;
@@ -114,6 +115,7 @@ public final class HudPresetScreen extends ClientScreen {
 
 	@Override
 	protected void build() {
+		list = addRenderableWidget(new KeyStop(left(), TOP, LIST, bottom() - TOP, () -> selected.name + (inUse ? ", in use" : ""), this::listKey));
 		int y = nameTop();
 		name = new EditBox(font, left() + 5, y + 6, LIST - 10, 10, Component.literal("Preset name"));
 		name.setBordered(false);
@@ -168,6 +170,24 @@ public final class HudPresetScreen extends ClientScreen {
 		message = "";
 		confirming = "";
 		refreshButtons();
+	}
+
+	/** Up and down pick a layout, and Enter uses it. At the end of the list, they go on to the buttons. */
+	private boolean listKey(KeyEvent event) {
+		if (event.isSelection()) {
+			use();
+			return true;
+		}
+		int next = entries.indexOf(selected) + (event.isDown() ? 1 : event.isUp() ? -1 : entries.size());
+		if (next < 0 || next >= entries.size()) return false;
+		select(entries.get(next));
+		scrollTo(selected);
+		return true;
+	}
+
+	private void scrollTo(Entry entry) {
+		int top = entries.indexOf(entry) * ROW;
+		scroll = Math.clamp(scroll, Math.max(0, top + ROW - (bottom() - TOP)), top);
 	}
 
 	private void use() {
@@ -245,8 +265,7 @@ public final class HudPresetScreen extends ClientScreen {
 			String done = message;
 			select(e);
 			message = done;
-			int top = entries.indexOf(e) * ROW;
-			scroll = Math.clamp(scroll, Math.max(0, top + ROW - (bottom() - TOP)), top);
+			scrollTo(e);
 		});
 	}
 
@@ -308,6 +327,7 @@ public final class HudPresetScreen extends ClientScreen {
 			int y = TOP + i * ROW - (int) scroll;
 			if (entry == selected) draw.fill(left(), y, left() + LIST, y + ROW - 1, theme.accent);
 			else if (entry == at(mouseX, mouseY)) draw.fill(left(), y, left() + LIST, y + ROW - 1, theme.hover);
+			if (entry == selected && list.chosen()) draw.outline(left(), y, LIST, ROW - 1, theme.text);
 			draw.plainText(fit(entry.name), left() + 5, y + 3, entry == selected ? theme.onAccent : theme.text);
 		}
 		draw.unclip();

@@ -20,19 +20,19 @@ claims here until they have been measured against normal Minecraft.
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
   On 1.21.11 with Vulkan it also makes clouds and drawing settings in the background, and updates chunks a few per frame
-- Shaders with one click. [Iris](https://modrinth.com/mod/iris) runs shader packs on 26.4.1 and on 1.21.11 with Sodium. On 1.21.11 with
-  Vulkan no mod can run shader packs, so there [Beryl](https://modrinth.com/mod/beryl) adds one look with shadows and reflections.
-  They cost nothing until you turn them on, because the game only loads them after that
+- Shaders with one click, on every version. [Iris](https://modrinth.com/mod/iris) runs real shader packs, and three looks come along:
+  MakeUp, Mellow and Glimmer. They cost nothing until you turn them on, because the game only loads Iris after that. On 1.21.11 with
+  Vulkan no mod can run shader packs, so while shaders are on, that game draws with Sodium and OpenGL instead
 - Quicker start: uses spare processor cores before the title screen, keeps work from the last start, and skips most of the logo fade. It also asks Windows for full speed while the game loads, because behind another window Windows may move it to slow cores.
   With the Prism files, a small program sometimes works on for about ten seconds after you close the game: the first time, and
   after updates. It gets the game's code ready for the next start, in a file of about 150 MB in the game's folder
 - Faster world loading: while you are still in the menus, the game loads what your worlds need and already makes the next new one.
   In your own worlds it also loads the land at the other end of a Nether portal while you stand in it, and at your spawn point
-  while you look at "You died!" New land around you is there sooner too, because more of it is made at the same time, by more of
-  your processor's cores
+  while you look at "You died!" New land around you is there sooner too: more of it is made at the same time, by more of your
+  processor's cores, and each piece takes less work
 - Background FPS limit, particle reducer
 - Busy servers: works out the sidebar, the player list and the names over players once per game tick instead of every frame, and redraws enchanted icons at most 60 times a second
-- Faster drawing: finds out what is in view once for several frames, works out the hotbar, hearts and texts on the screen at most about 300 times a second, leaves out the texture filter and the dark edge of the screen where they change nothing, skips the sides of items and (on 1.21.11 with VulkanMod) mobs that you can't see, and does less work for texts, items, item frames, mobs, particles, rain, the F3 screen and see-through things, without changing how anything looks
+- Faster drawing: finds out what is in view once for several frames, works out the hotbar, hearts and texts on the screen at most about 300 times a second, leaves out the texture filter and the dark edge of the screen where they change nothing, skips the sides of items and (on 1.21.11 with VulkanMod) mobs that you can't see, and does less work for texts, items, item frames, mobs, players and their heads, particles, rain, the F3 screen and see-through things, without changing how anything looks
 - Auto-tune: looks at your PC on first launch, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
@@ -49,7 +49,7 @@ You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlau
 1. Open Prism and sign in with Microsoft, if you have not already.
 2. Go to the [latest release](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/latest)
    and download `Pneumonoultramicroscopicsilicovolcanoconiosis-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
-   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, or you want Iris shaders or Xaero's Minimap, get `1.21.11-sodium` instead.
+   The `1.21.11` one uses Vulkan. If it crashes or looks wrong, or you want Xaero's Minimap, get `1.21.11-sodium` instead.
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
 
@@ -57,7 +57,7 @@ It updates itself: while you play, it looks for a new version, and the next clic
 you add are left alone.
 
 For shaders, press Right Shift in the game, click **Shaders** on the Game tab and restart the game. From then on the tile switches
-them right away. If they are off when you close the game, the next start leaves them out completely. With Iris, a right click on the
+them right away. If they are off when you close the game, the next start leaves them out completely. A right click on the
 tile opens the list of shader packs, and you can get more of them in Prism: select the game, click **Edit** and open **Shader packs**.
 The first time you enter a world, the Nether or the End, Iris needs a moment to prepare the shaders, and the game stands still for that.
 
@@ -71,7 +71,23 @@ cannot set Java options. For fewer stutters, add these in the app's Java argumen
 - You sign in to Prism, never to us. Nothing here asks for your password.
 - Minecraft comes from Mojang, and the other mods come from Modrinth. We do not re-upload them.
 - Every download is checked against a fingerprint in this repository's `pack` branch, and a changed file is refused.
-- GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list.
+- GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list. GitHub also signs which
+  commit each file was made from. With [GitHub's command line tool](https://cli.github.com/) you can check a download yourself:
+  `gh attestation verify <file> --repo peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis`
+
+### What it connects to
+
+Minecraft talks to Mojang and to the server you join, with or without this client. We recorded every connection while each pack
+started and joined a server. With what the updater downloads, this is everything else:
+
+| Where | When | What for |
+|---|---|---|
+| `raw.githubusercontent.com` | Once while you play, and at some starts | Our client looks for a new version of itself. It only downloads a small file and sends nothing about you |
+| `cdn.modrinth.com` and `github.com` | At the first start and when there is an update | The updater downloads the mods and our client |
+| `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
+
+The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
+Mods that you add yourself may connect to other places.
 
 ## Build
 

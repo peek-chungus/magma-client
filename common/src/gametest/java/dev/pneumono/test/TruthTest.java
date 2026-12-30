@@ -29,6 +29,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -68,6 +69,7 @@ public final class TruthTest implements FabricClientGameTest {
 			try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 				newPing(context);
 				Chunks.waitFor(connection);
+				firstPing(context, server);
 				measuredPing(context, server);
 			}
 		} finally {
@@ -249,13 +251,26 @@ public final class TruthTest implements FabricClientGameTest {
 		check(said.equals("[? ms]"), "the delay is 150 ms and the server has not measured it yet, but the HUD says " + said);
 	}
 
+	/** Its first number is a quarter of the real delay, because the server starts at 0 and moves a quarter of the way each time. */
+	private void firstPing(ClientGameTestContext context, TestDedicatedServerContext server) {
+		// As if 15 seconds were over.
+		server.runOnServer(s -> set(ServerCommonPacketListenerImpl.class, player(s).connection, "keepAliveTime", Util.getMillis() - 16_000));
+		context.waitTicks(40);
+		int told = server.computeOnServer(s -> player(s).connection.latency());
+		String said = ping(context, server, told);
+		int shown = Integer.parseInt(said.replaceAll("\\D", ""));
+		check(told >= 37 && told < 100, "the delay is a bit more than 150 ms, so the server should say about 40 at first, not " + told);
+		check(Math.abs(shown - 4 * told) <= 4, "the server has measured " + 4 * told + " ms, but the HUD says " + said);
+	}
+
 	private void measuredPing(ClientGameTestContext context, TestDedicatedServerContext server) {
 		for (int ping : new int[] {120, -1}) {
+			TextHuds.PING.connect();
 			String said = ping(context, server, ping);
 			check(said.equals(ping > 0 ? "[120 ms]" : "[? ms]"), "the server says " + ping + ", but the HUD says " + said);
 		}
 		// On a server in the same house the delay really is 0.
-		set(TextHuds.class, null, "joined", System.nanoTime() - 61_000_000_000L);
+		TextHuds.PING.join(System.nanoTime() - 61_000_000_000L);
 		String said = ping(context, server, 0);
 		check(said.equals("[0 ms]"), "after a minute the server still says 0, but the HUD says " + said);
 	}

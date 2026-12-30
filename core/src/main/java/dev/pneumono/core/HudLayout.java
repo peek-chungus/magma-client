@@ -21,9 +21,12 @@ public final class HudLayout {
 	private static final int CHAT = 40;
 	/** The hotbar and what is beside it. */
 	private static final int GAME_PARTS = 2;
-	/** What others draw, with the most important first: another mod's map, the server's sidebar and the game's subtitles. */
-	public static final int MINIMAP = 0, SIDEBAR = 1, SUBTITLES = 2;
-	private static final int OTHERS = 3;
+	/**
+	 * What others draw, with the most important first: lines of the F3 screen that stay on the screen, on the left and on the right,
+	 * the texts of MiniHUD and FPS Display, another mod's map, the server's sidebar and the game's subtitles.
+	 */
+	public static final int LINES_LEFT = 0, LINES_RIGHT = 1, MINIHUD = 2, FPS_DISPLAY = 3, MINIMAP = 4, SIDEBAR = 5, SUBTITLES = 6;
+	private static final int OTHERS = 7;
 	/** Both are always the first in the list of what has its place. */
 	private static final int PARTS = GAME_PARTS + OTHERS;
 	/** How far a box may climb over its neighbors before it counts as being somewhere else. */
@@ -318,6 +321,19 @@ public final class HudLayout {
 		Box h = beside != null || p.snappedX() ? beside : above;
 		Box v = above != null || p.snappedY() ? above : beside;
 		p.countFrom(h == null ? p.h() : h.across.anchor, v == null ? p.v() : v.down.anchor, screenWidth, screenHeight, b.across.full, b.down.full);
+	}
+
+	/**
+	 * Moves a box a little with the keyboard. Close to the edge of the screen there are only two places, right at it and with the
+	 * usual gap, so there it goes on to the next one.
+	 */
+	public void nudge(Box b, int dx, int dy) {
+		int x = b.left(), y = b.top();
+		for (int far = 1; far <= MARGIN + 1; far++) {
+			drag(b, x + far * dx, y + far * dy, 0);
+			if (b.position.x(screenWidth, b.across.full, b.across.full) != x || b.position.y(screenHeight, b.down.full, b.down.full) != y) break;
+		}
+		drop();
 	}
 
 	/** The player let go of the box. */

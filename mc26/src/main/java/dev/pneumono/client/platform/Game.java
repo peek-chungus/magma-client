@@ -18,6 +18,7 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -36,6 +37,9 @@ public final class Game {
 	/** The class that works out the HUD. */
 	public static final Class<?> HUD = Hud.class;
 
+	/** Long enough to read two sentences. */
+	private static final SystemToast.SystemToastId NOTE = new SystemToast.SystemToastId(10_000L);
+
 	private Game() {}
 
 	public static Screen screen() {
@@ -50,6 +54,11 @@ public final class Game {
 		return Minecraft.getInstance().gui.hud.getChat();
 	}
 
+	/** Has the game look again whether VSync should be on. */
+	public static void vsyncChanged() {
+		Minecraft.getInstance().invalidateSurfaceConfiguration();
+	}
+
 	/** Whether the loading screen with the logo is still up. */
 	public static boolean loading() {
 		return Minecraft.getInstance().gui.overlay() != null;
@@ -60,6 +69,13 @@ public final class Game {
 		Component message = Component.literal(text);
 		chat().addClientSystemMessage(message);
 		Minecraft.getInstance().getNarrator().saySystemQueued(message);
+	}
+
+	/** Shows a note in the corner of the screen, also outside a world, and reads it to players who use the narrator. */
+	public static void showNote(String title, String text) {
+		Minecraft minecraft = Minecraft.getInstance();
+		SystemToast.add(minecraft.gui.toastManager(), NOTE, Component.literal(title), Component.literal(text));
+		minecraft.getNarrator().saySystemQueued(Component.literal(title + ". " + text));
 	}
 
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */
