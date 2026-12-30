@@ -255,10 +255,10 @@ class HudLayoutTest {
 			window(size, 0);
 			int[][] others = mapAndSidebar();
 			for (int on = 0; on <= ALL; on++) {
-				// Any six boxes have room beside both.
-				if (Integer.bitCount(on) > 6) continue;
 				place(on, true);
 				assertEquals(List.of(), problems(), size[0] + "x" + size[1] + ": " + where(on));
+				// Any six boxes have room beside both. With more of them, the potion timer can end up over the end of a sidebar this long.
+				if (Integer.bitCount(on) > 6) continue;
 				assertEquals(List.of(List.of(), List.of()), List.of(over(others[0]), over(others[1])), "over the map and over the sidebar at " + size[0] + "x" + size[1] + ": " + where(on));
 			}
 		}

@@ -202,10 +202,12 @@ public final class VisualTest implements FabricClientGameTest {
 				context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 				context.waitTicks(2);
 				check(Modules.CAPES.design.get() == design, "a click on the picture of the " + design + " cape chose " + Modules.CAPES.design.get());
+				check(Modules.CAPES.on(), "a click on the picture of a cape does not put it on");
 			}
 			context.takeScreenshot("cape-settings-" + size[0] + "x" + size[1]);
 		}
 		Modules.CAPES.design.reset();
+		Modules.CAPES.enabled.set(false);
 		context.setScreen(() -> null);
 		context.getInput().resizeWindow(width, height);
 		context.waitTicks(3);

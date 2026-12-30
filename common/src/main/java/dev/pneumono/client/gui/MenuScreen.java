@@ -794,6 +794,8 @@ public final class MenuScreen extends ClientScreen {
 		}
 		if (open == Modules.CAPES && capeAt(event.x(), event.y()) != null) {
 			Modules.CAPES.design.set(capeAt(event.x(), event.y()));
+			// Who picks a cape wants to wear it.
+			Modules.CAPES.enabled.set(true);
 			return true;
 		}
 		int row = (int) Math.floor((event.y() - bodyTop()) / SETTING_ROW);
