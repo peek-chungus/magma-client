@@ -31,8 +31,14 @@ like that has to bring installed copies along, also in Prism's `instance.cfg`, w
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
-the tick. Do not add anything that plays for the user or shows what the game hides. There is one exception, which the owner of the
-client decided: "No fog" is on by default. Server lock (`ServerLock`) keeps it off on servers whose rules do not allow it.
+the tick. Do not add anything that plays for the user or shows what the game hides. There are two exceptions:
+
+- "No fog" is on by default, which the owner of the client decided. Server lock (`ServerLock`) keeps it off on servers whose rules
+  do not allow it.
+- The packs have AppleSkin, which announces `appleskin:saturation`, `appleskin:exhaustion` and `appleskin:natural_regeneration` to
+  every server, also while Server lock or the player has it switched off. The owner asked for the mod. That its channels are fine
+  is the choice of the Claude session that coordinates the work. The mod only receives on them. The packet test allows these
+  three names and no others, and a mod that brings more needs its own decision.
 
 **Before the title screen**
 
