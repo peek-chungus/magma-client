@@ -194,7 +194,7 @@ public final class TruthTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		String real = context.computeOnClient(mc -> mc.getCameraEntity().blockPosition().toShortString());
 		List<String> said = lines(context, "coordinates");
-		check(real.equals("20, 110, -31") && said.equals(List.of("20 110 -31", "West -X")), "looking west from " + real + ", but the HUD says " + said);
+		check(real.equals("20, 110, -31") && said.equals(List.of("X 20  Y 110  Z -31", "Facing west")), "looking west from " + real + ", but the HUD says " + said);
 		for (String command : List.of("gamemode creative @a", "kill @e[type=pig]", "tp @a 0.5 100 0.5 0 60")) world.getServer().runCommand(command);
 		context.waitTicks(20);
 		hud("coordinates").enabled.set(false);
