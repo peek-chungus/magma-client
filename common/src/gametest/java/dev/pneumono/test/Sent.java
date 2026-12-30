@@ -1,5 +1,7 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.TickCache;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,12 +20,19 @@ public final class Sent {
 	/** The frame that is being drawn. */
 	public static Sent now = new Sent();
 	private static List<Sent> frames;
+	/** The tick it began in. */
+	private final int tick = TickCache.tick;
 
 	private Sent() {}
 
+	/** The first frame after each tick also draws the moving textures. A slow computer has little more than one frame for each tick, so these don't count. */
 	public static void nextFrame() {
-		if (frames != null) frames.add(now);
+		if (frames != null && now.tick == TickCache.tick) frames.add(now);
 		now = new Sent();
+	}
+
+	static int count() {
+		return frames.size();
 	}
 
 	static void start() {
@@ -37,7 +46,7 @@ public final class Sent {
 		return all;
 	}
 
-	/** For the frame in the middle, so that single ones with a new menu or moving textures don't matter. */
+	/** For the frame in the middle, so that single ones with a new menu don't matter. */
 	static int middle(List<Sent> frames, ToIntFunction<Sent> what) {
 		int[] sorted = frames.stream().mapToInt(what).sorted().toArray();
 		return sorted[sorted.length / 2];

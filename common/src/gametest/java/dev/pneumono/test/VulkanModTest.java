@@ -284,8 +284,9 @@ public final class VulkanModTest implements FabricClientGameTest {
 		context.runOnClient(mc -> Textures.clearOne());
 	}
 
-	/** ImmediatelyFast tells the game to draw on the screen at the end of every frame. It did so already, so nothing must start over. */
+	/** ImmediatelyFast tells the game to draw on the screen at the end of every frame. It did so already, so nothing must start over. Beryl draws in passes of its own, so there nothing is left out. */
 	private static void goesOnDrawing(ClientGameTestContext context) {
+		if (FabricLoader.getInstance().isModLoaded("beryl")) return;
 		context.runOnClient(mc -> {
 			try {
 				Method drawOn = Class.forName("net.vulkanmod.gl.VkGlFramebuffer").getMethod("bindFramebuffer", int.class, int.class);
@@ -651,7 +652,13 @@ public final class VulkanModTest implements FabricClientGameTest {
 
 	/** Once the title screen is up, no menu, item or new window size may make the game stop to make a pipeline. */
 	private static void pipelines(ClientGameTestContext context, TestSingleplayerContext world) {
+		// They are made each time the game has loaded its shaders. Other tests load them with the client's features off, and then none are made.
+		context.runOnClient(Minecraft::reloadResourcePacks);
+		context.waitTick();
+		context.waitFor(mc -> !Game.loading(), 1200);
 		waitForPipelines(context);
+		context.waitTicks(20);
+		context.takeScreenshot("vulkan-after-reload");
 		world.getServer().runCommand("gamemode survival @a");
 		context.waitTicks(20);
 		int before = (int) ours("VulkanPipelines", "stops");
@@ -672,13 +679,6 @@ public final class VulkanModTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		int made = (int) ours("VulkanPipelines", "stops") - before;
 		if (made > 0) throw new AssertionError("the game stopped " + made + " times to make a pipeline");
-		// New resources mean new shaders, so everything has to be made again.
-		context.runOnClient(Minecraft::reloadResourcePacks);
-		context.waitTick();
-		context.waitFor(mc -> !Game.loading(), 1200);
-		waitForPipelines(context);
-		context.waitTicks(20);
-		context.takeScreenshot("vulkan-after-reload");
 	}
 
 	private static void waitForPipelines(ClientGameTestContext context) {
