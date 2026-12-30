@@ -157,9 +157,11 @@ public final class TuneScreen extends ClientScreen {
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
 		Paint paint = Paint.on(draw);
-		paint.icon("boost", left(), top() + 7, 10, theme.accent, theme.text);
-		paint.text("Auto-tune", left() + 14, top() + 12, Shapes.HEADING, true, theme.text);
-		if (narrow()) {
+		boolean narrow = narrow();
+		// "Undo everything" needs the room.
+		if (!narrow) paint.icon("boost", left(), top() + 7, 10, theme.accent, theme.text);
+		paint.text("Auto-tune", narrow ? left() : left() + 14, top() + 12, Shapes.HEADING, true, theme.text);
+		if (narrow) {
 			Shapes.line(paint, suggested, left(), top() + 23, theme.accent);
 			Shapes.line(paint, heading, left(), top() + 33, theme.text);
 			paint.done();
