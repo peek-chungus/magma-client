@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
@@ -85,6 +86,11 @@ public final class Draw {
 
 	public void item(ItemStack stack, int x, int y) {
 		graphics.item(stack, x, y);
+	}
+
+	/** Draws a part of a picture this big. The part and the whole picture are given in the picture's own dots. */
+	public void picture(Identifier picture, int x, int y, int width, int height, int left, int top, int partWidth, int partHeight, float wholeWidth, float wholeHeight) {
+		graphics.blit(picture, x, y, x + width, y + height, left / wholeWidth, (left + partWidth) / wholeWidth, top / wholeHeight, (top + partHeight) / wholeHeight);
 	}
 
 	public void clip(int x1, int y1, int x2, int y2) {

@@ -235,7 +235,7 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "saturation", "Saturation");
 		finds(context, "auto tune", "Auto-tune");
 		finds(context, "low end", "Auto-tune");
-		finds(context, "potion effects", "Potion timers");
+		finds(context, "potion effects", "Potion timer");
 		finds(context, "fps counter", "FPS");
 		finds(context, "edit hud", "Move things");
 		finds(context, "items", "Item counter");
@@ -448,6 +448,13 @@ public final class MenuTest implements FabricClientGameTest {
 
 	/** Moves the real mouse there, so that this also checks what is under it. */
 	static void click(ClientGameTestContext context, String label, int mouseButton) {
+		// Not every row of tiles has room.
+		for (int way : new int[] {1, -1}) {
+			for (int i = 0; i < 5 && !exists(context, label); i++) {
+				context.getInput().scroll(way);
+				context.waitTick();
+			}
+		}
 		double[] at = context.computeOnClient(mc -> {
 			Button b = button(label);
 			if (b == null) throw new AssertionError("no button " + label);
