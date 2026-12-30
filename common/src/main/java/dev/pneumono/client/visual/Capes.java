@@ -1,5 +1,6 @@
 package dev.pneumono.client.visual;
 
+import dev.pneumono.client.platform.Draw;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
 import net.minecraft.core.ClientAsset;
@@ -10,7 +11,11 @@ import java.util.Locale;
 
 /** Puts one of the client's own capes on the player, on this screen only. Nothing about it is sent anywhere. */
 public final class Capes extends Module {
-	public enum Design { VOLCANO, CRYSTAL, AURORA, MIDNIGHT, EMBER, FROST }
+	public enum Design {
+		VOLCANO, CRYSTAL, AURORA, MIDNIGHT, EMBER, FROST;
+
+		public final String label = name().charAt(0) + name().substring(1).toLowerCase(Locale.ROOT);
+	}
 
 	private static final ClientAsset.Texture PLAIN_ELYTRA = new ClientAsset.ResourceTexture(Identifier.withDefaultNamespace("entity/equipment/wings/elytra"));
 
@@ -29,6 +34,11 @@ public final class Capes extends Module {
 		for (Design d : Design.values()) {
 			textures[d.ordinal()] = new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("pneumono", "cape/" + d.name().toLowerCase(Locale.ROOT)));
 		}
+	}
+
+	/** The side of the cape that others see, in front of the menu. It is 10 by 16 cells of the picture. */
+	public void drawPreview(Draw draw, Design design, int x, int y, int cell) {
+		draw.picture(textures[design.ordinal()].texturePath(), x, y, 10 * cell, 16 * cell, 1, 1, 10, 16, 64, 32);
 	}
 
 	/**

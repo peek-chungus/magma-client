@@ -17,7 +17,7 @@ public final class EffectsHud extends TextHud {
 	private int limit = Integer.MAX_VALUE;
 
 	EffectsHud() {
-		super("effects", "Potion timers", "Your active effects and how long they last", false, Anchor.END, Anchor.END, -4, -22,
+		super("effects", "Potion timer", "Your active effects and how long they last", false, Anchor.END, Anchor.END, -4, -22,
 				List.of("Fire Resistance  06:12", "Regeneration 2  00:18", "Speed 2  01:30", "Strength  01:30"), null);
 	}
 

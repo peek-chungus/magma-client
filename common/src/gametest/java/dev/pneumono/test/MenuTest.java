@@ -160,7 +160,7 @@ public final class MenuTest implements FabricClientGameTest {
 		context.takeScreenshot("menu-settings-colors");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
-		check(exists(context, "Zoom"), "Escape in the settings should go back to the tiles");
+		check(exists(context, "Block outline"), "Escape in the settings should go back to the tiles");
 		settle(context);
 		Modules.LOOK.theme.set(Theme.PUMICE);
 		doubleClick(context, "Theme");
@@ -171,7 +171,7 @@ public final class MenuTest implements FabricClientGameTest {
 		settle(context);
 		doubleClick(context, "< Back");
 		context.waitTick();
-		check(exists(context, "Zoom"), "a double click on Back changed the tab");
+		check(exists(context, "Block outline"), "a double click on Back changed the tab");
 		settle(context);
 	}
 
@@ -235,7 +235,7 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "saturation", "Saturation");
 		finds(context, "auto tune", "Auto-tune");
 		finds(context, "low end", "Auto-tune");
-		finds(context, "potion effects", "Potion timers");
+		finds(context, "potion effects", "Potion timer");
 		finds(context, "fps counter", "FPS");
 		finds(context, "edit hud", "Move things");
 		finds(context, "items", "Item counter");
@@ -448,6 +448,13 @@ public final class MenuTest implements FabricClientGameTest {
 
 	/** Moves the real mouse there, so that this also checks what is under it. */
 	static void click(ClientGameTestContext context, String label, int mouseButton) {
+		// Not every row of tiles has room.
+		for (int way : new int[] {1, -1}) {
+			for (int i = 0; i < 5 && !exists(context, label); i++) {
+				context.getInput().scroll(way);
+				context.waitTick();
+			}
+		}
 		double[] at = context.computeOnClient(mc -> {
 			Button b = button(label);
 			if (b == null) throw new AssertionError("no button " + label);
