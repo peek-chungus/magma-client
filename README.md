@@ -16,7 +16,8 @@ claims here until they have been measured against normal Minecraft.
 - HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
-- Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
+- Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
+- Server lock: features that Hypixel, MCC Island, DonutSMP or PikaNetwork do not allow turn themselves off while you play there
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
@@ -43,8 +44,9 @@ claims here until they have been measured against normal Minecraft.
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
 It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
-fullbright, seeing without fog or sprinting without a key. Fullbright and Always sprint are off by default. No fog is on, and
-Server lock turns it off on the servers we know do not allow it.
+fullbright, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog are off by default.
+No fog is on, and Server lock turns off what the servers we know do not allow. The auto clicker sends what a click of
+your own sends, once per game tick at most. It waits while a player is in front of you, and it does nothing to hide from anticheats.
 
 ## Install (Windows)
 

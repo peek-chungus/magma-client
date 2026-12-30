@@ -18,7 +18,7 @@ public final class ServerLock extends Module {
 	private WeakReference<Connection> told = new WeakReference<>(null);
 
 	ServerLock() {
-		super("server_lock", "Server lock", "Turns off features that a server's rules do not allow, while you play there. Knows Hypixel and MCC Island", Category.GAMEPLAY, true);
+		super("server_lock", "Server lock", "Turns off features that a server's rules do not allow, while you play there. Knows Hypixel, MCC Island, DonutSMP and PikaNetwork", Category.GAMEPLAY, true);
 	}
 
 	void tick(Minecraft mc) {

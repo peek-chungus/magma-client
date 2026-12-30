@@ -71,6 +71,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final int SETTING_ROW = 17;
 	/** A second click this soon after the page changed was meant for what was there before. */
 	static final long DOUBLE_CLICK = 400_000_000L;
+	private static final String PICK = "Press the key you want. Escape for no key";
 	private static final String UNDO = " You can undo it until you quit the game.";
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
@@ -111,6 +112,8 @@ public final class MenuScreen extends ClientScreen {
 	private long pageChanged = System.nanoTime() - DOUBLE_CLICK;
 	/** Whether the key that was picked for the zoom is still down. It must not search as well. */
 	private boolean picking;
+	/** The key of the open feature while the player picks another one, or null. */
+	private KeyMapping waitingFor;
 	/** A held key repeats. Only its first press may switch something. */
 	private int heldKey = -1;
 	private String message = "";
@@ -279,6 +282,7 @@ public final class MenuScreen extends ClientScreen {
 	private void changePage() {
 		pageChanged = System.nanoTime();
 		dragging = null;
+		waitingFor = null;
 		rebuildWidgets();
 	}
 
@@ -301,7 +305,31 @@ public final class MenuScreen extends ClientScreen {
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
+		KeyMapping key = keyOf(m);
+		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
+			waitingFor = key;
+			message = PICK;
+		}));
 		footer(PneumonoClient.BASELINE ? List.of() : actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
+	}
+
+	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
+	private static KeyMapping keyOf(Module m) {
+		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : null;
+	}
+
+	private void bindOpen(InputConstants.Key key) {
+		if (key.equals(Game.boundKey(PneumonoClient.MENU_KEY))) {
+			message = "That key opens this menu. Pick another one";
+			return;
+		}
+		waitingFor.setKey(key);
+		KeyMapping.resetMapping();
+		minecraft.options.save();
+		message = "";
+		described = null;
+		// Its button says which key it is.
+		changePage();
 	}
 
 	/** Tab only stops at rows that have a setting. */
@@ -704,6 +732,10 @@ public final class MenuScreen extends ClientScreen {
 		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
 		if (m == Modules.SPRINT_TOGGLE && Modules.SPRINT_TOGGLE.alwaysLockedBy() != null) return "Always sprint is off while you are on " + Modules.SPRINT_TOGGLE.alwaysLockedBy() + ", because of its rules. The sprint key still toggles";
+		if (m == Modules.AUTO_CLICKER) {
+			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY;
+			return m.description + ". " + (key.isUnbound() ? "Pick a key for it in its settings" : key.getTranslatedKeyMessage().getString() + " starts and stops it") + ". Many servers do not allow this";
+		}
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
@@ -760,6 +792,11 @@ public final class MenuScreen extends ClientScreen {
 			return true;
 		}
 		if (System.nanoTime() - pageChanged < DOUBLE_CLICK) return true;
+		if (waitingFor != null) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) waitingFor = null;
+			else bindOpen(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			return true;
+		}
 		if (favorites.waiting()) {
 			// Clicking is needed to play, so these two only stop waiting.
 			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) favorites.leave();
@@ -873,12 +910,14 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (picking) return true;
-		if (favorites.waiting()) {
+		if (waitingFor != null || favorites.waiting()) {
 			// Enter can start this, and repeats while it is held.
 			if (heldKey == event.key()) return true;
 			heldKey = event.key();
 			picking = true;
-			bindZoom(event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+			InputConstants.Key key = event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event);
+			if (waitingFor != null) bindOpen(key);
+			else bindZoom(key);
 			return true;
 		}
 		boolean typing = open == null && getFocused() == search;
@@ -996,6 +1035,7 @@ public final class MenuScreen extends ClientScreen {
 		// The next screen gets its release.
 		heldKey = -1;
 		picking = false;
+		waitingFor = null;
 		favorites.leave();
 		PneumonoClient.save();
 	}

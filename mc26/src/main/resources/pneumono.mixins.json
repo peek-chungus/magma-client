@@ -5,6 +5,7 @@
 	"client": [
 		"AbstractClientPlayerMixin",
 		"AtmosphericFogMixin",
+		"AutoClickerMixin",
 		"AvatarRendererMixin",
 		"BackFacesLevelMixin",
 		"BannerPlaceMixin",
@@ -67,6 +68,7 @@
 		"KeptHudMixin",
 		"KeptHudPartsMixin",
 		"KeptHudToastsMixin",
+		"KeyMappingAccess",
 		"KeyboardHandlerMixin",
 		"KeyboardInputMixin",
 		"LayerLightSectionStorageMixin",
@@ -77,6 +79,7 @@
 		"LevelRendererMixin",
 		"LightmapRenderStateExtractorMixin",
 		"LoadingOverlayMixin",
+		"LostFocusMixin",
 		"MainLibrariesMixin",
 		"MainMixin",
 		"MaterialSystemMixin",

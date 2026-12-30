@@ -15,12 +15,20 @@ public final class ServerRules {
 	private static final List<Rule> RULES = List.of(
 			// "Allowed Modifications", read 2026-12-29: a HUD may not add information the player would not normally have,
 			// and anything that does not clearly fit an allowed kind counts as disallowed. It names auto-sprint as disallowed.
+			// Auto clicking and macros are named as well (read 2026-12-30).
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
-			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint")),
+			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint", "auto_clicker")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
-			// "Auto-movement mods" are not.
+			// "Auto-movement mods" are not, and neither are "auto/burst clicking buttons or macros" (read 2026-12-30).
 			// https://mcchampionship.com/help/mods
-			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint")));
+			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "auto_clicker")),
+			// Read 2026-12-30: no auto clickers for hitting mobs, breaking or placing blocks, fishing, spawners or any other farming.
+			// https://rules.donutsmp.net/
+			new Rule("DonutSMP", "donutsmp.net", Set.of("auto_clicker")),
+			// Read 2026-12-30: no auto clickers and nothing else that clicks for the player or helps with it. It has two domains.
+			// https://support.pika-network.net/articles/modifications
+			new Rule("PikaNetwork", "pika-network.net", Set.of("auto_clicker")),
+			new Rule("PikaNetwork", "pika.host", Set.of("auto_clicker")));
 
 	private ServerRules() {}
 

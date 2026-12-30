@@ -16,7 +16,7 @@ record TileGroup(String title, List<Module> modules) {
 			of("Your keys", "keystrokes", "cps"));
 	static final List<TileGroup> GAME = groups(List.of(Module.Category.VISUAL, Module.Category.GAMEPLAY),
 			of("See better", "fullbright", "no_fog", "zoom", "crosshair"),
-			of("Playing", "sprint_toggle", "sidebar_and_chat", "server_lock"),
+			of("Playing", "sprint_toggle", "sidebar_and_chat", "auto_clicker", "server_lock"),
 			of("Looks", "low_fire", "block_outline", "shaders", "motion_blur", "fog", "capes", "title_screen"));
 	static final List<TileGroup> SPEED = groups(List.of(Module.Category.PERFORMANCE),
 			of("More FPS", "fast_drawing", "crowds", "particles", "background_fps"),

@@ -44,6 +44,9 @@ public final class PneumonoClient implements ClientModInitializer {
 	/** Has no key until the player picks one. */
 	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.UNKNOWN.getValue(), CATEGORY);
 
+	/** Starts and stops the auto clicker. Minecraft does not use K. */
+	public static final KeyMapping AUTO_CLICK_KEY = new KeyMapping("key.pneumono.auto_clicker", InputConstants.KEY_K, CATEGORY);
+
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
 	private static boolean cannotSave;
@@ -61,6 +64,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		AutoTune.load();
 		Game.registerKey(MENU_KEY);
 		Game.registerKey(ZOOM_KEY);
+		Game.registerKey(AUTO_CLICK_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -85,6 +89,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.FEWER_FREEZES.tick(minecraft);
 			Modules.SERVER_LOCK.tick(minecraft);
 			Modules.SPRINT_TOGGLE.tick(minecraft);
+			Modules.AUTO_CLICKER.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();
