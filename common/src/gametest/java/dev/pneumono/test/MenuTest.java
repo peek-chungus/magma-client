@@ -106,15 +106,17 @@ public final class MenuTest implements FabricClientGameTest {
 	private static void locked(ClientGameTestContext context) {
 		boolean before = Modules.FOG.enabled.get();
 		Modules.FOG.enabled.set(true);
+		Modules.NO_FOG.lock("Hypixel");
 		Modules.FOG.lock("Hypixel");
 		click(context, "Fog editor", InputConstants.MOUSE_BUTTON_LEFT);
 		context.takeScreenshot("menu-locked");
 		check(Modules.FOG.enabled.get(), "a click on a locked feature changed it for other servers");
-		context.getInput().typeChars("fog");
+		context.getInput().typeChars("fog editor");
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitTick();
 		check(Modules.FOG.enabled.get(), "Enter on a locked feature changed it for other servers");
 		Modules.FOG.lock(null);
+		Modules.NO_FOG.lock(null);
 		Modules.FOG.enabled.set(before);
 		context.clickScreenButton("HUD");
 	}
@@ -228,8 +230,9 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "wasd", "Keystrokes");
 		finds(context, "more fps", "Particle reducer");
 		finds(context, "scoreboard", "Sidebar and chat");
-		finds(context, "auto sprint", "Sprint toggle");
-		finds(context, "saturation", "Food");
+		finds(context, "auto sprint", "Toggle sprint");
+		finds(context, "food", "Saturation");
+		finds(context, "saturation", "Saturation");
 		finds(context, "auto tune", "Auto-tune");
 		finds(context, "low end", "Auto-tune");
 		finds(context, "potion effects", "Potion timers");

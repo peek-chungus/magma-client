@@ -40,7 +40,8 @@ public final class PneumonoClient implements ClientModInitializer {
 
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pneumono", "main"));
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.pneumono.menu", InputConstants.KEY_RSHIFT, CATEGORY);
-	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.KEY_C, CATEGORY);
+	/** Has no key until the player picks one. */
+	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.UNKNOWN.getValue(), CATEGORY);
 
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
@@ -81,6 +82,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);
 			Modules.SERVER_LOCK.tick(minecraft);
+			Modules.SPRINT_TOGGLE.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();

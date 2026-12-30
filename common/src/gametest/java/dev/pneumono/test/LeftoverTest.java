@@ -70,6 +70,7 @@ public final class LeftoverTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		this.context = context;
 		Modules.ALL.forEach(m -> m.enabled.set(false));
 		boolean vignette = context.computeOnClient(mc -> mc.options.vignette().get());
