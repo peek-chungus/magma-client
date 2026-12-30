@@ -16,6 +16,8 @@ claims here until they have been measured against normal Minecraft.
 - HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
+- Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
+  using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
