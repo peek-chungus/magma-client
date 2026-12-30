@@ -16,13 +16,15 @@ public final class ServerRules {
 			// "Allowed Modifications", read 2026-12-29: a HUD may not add information the player would not normally have,
 			// and anything that does not clearly fit an allowed kind counts as disallowed. It names auto-sprint as disallowed.
 			// Nothing may change the player's perspective either. Auto clicking and macros are named as well (read 2026-12-30).
+			// Seeing and playing on while a resource pack loads fits none of the allowed kinds.
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
-			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint", "freelook", "freecam", "auto_clicker")),
+			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
 			// "Auto-movement mods" are not. Freecam and moving the camera while the player does not turn are named as disallowed, and so
 			// are "auto/burst clicking buttons or macros" (read 2026-12-30).
+			// Seeing more than the normal game while a resource pack loads is not listed either.
 			// https://mcchampionship.com/help/mods
-			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "freelook", "freecam", "auto_clicker")),
+			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker")),
 			// Read 2026-12-30: "No Freecam", and nothing about looking around. No auto clickers for hitting mobs, breaking or placing blocks,
 			// fishing, spawners or any other farming.
 			// https://rules.donutsmp.net/

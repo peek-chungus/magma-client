@@ -60,6 +60,7 @@ public final class AutoClickerTest implements FabricClientGameTest {
 				farm();
 				record();
 				offMeansOff();
+				keyOfSomethingElse();
 				warnsOnce();
 				sameAsARealClick();
 				rhythm();
@@ -116,6 +117,32 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		CLICKER.enabled.set(true);
 		context.waitTicks(20);
 		check(!CLICKER.running() && taken().isEmpty(), "it clicks before the key was pressed");
+	}
+
+	/** The game gives a press to everything on the same key. What the player put there goes first. */
+	private void keyOfSomethingElse() {
+		KeyMapping other = context.computeOnClient(mc -> mc.options.keySwapOffhand);
+		bind(other, PneumonoClient.AUTO_CLICK_KEY.getDefaultKey());
+		key();
+		context.waitTicks(3);
+		check(!CLICKER.running(), "K starts it although the player has put something else on K");
+		context.takeScreenshot("auto-clicker-1-key-taken");
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("Game");
+		context.clickScreenButton("Auto clicker settings");
+		context.takeScreenshot("auto-clicker-1-key-taken-menu");
+		context.setScreen(() -> null);
+		bind(other, other.getDefaultKey());
+		// It also swapped the hands.
+		run("item replace entity @a weapon.offhand with air", "item replace entity @a weapon.mainhand with diamond_sword");
+		taken();
+	}
+
+	private void bind(KeyMapping mapping, InputConstants.Key key) {
+		context.runOnClient(mc -> {
+			mapping.setKey(key);
+			KeyMapping.resetMapping();
+		});
 	}
 
 	/** Nobody knows the rules of a test server. */
@@ -301,6 +328,7 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		started(-301);
 		stopsBecause("5 minutes are over", true);
 		CLICKER.minutes.reset();
+		stopsWhileHeld();
 
 		start();
 		run("execute in the_nether run tp @a 0 200 0");
@@ -319,6 +347,34 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		context.waitFor(mc -> mc.player != null && mc.player.isAlive() && Game.screen() == null, 400);
 		run("tp @a 0.5 150 0.5 0 0");
 		context.waitTicks(20);
+	}
+
+	/** The key is still down then, which must not start it again. */
+	private void stopsWhileHeld() {
+		CLICKER.hold.set(true);
+		CLICKER.stopHurt.set(true);
+		context.waitTicks(20);
+		for (String why : new String[] {"you got hurt", "your tool is nearly broken"}) {
+			boolean hurt = why.equals("you got hurt");
+			int before = said("Auto clicker stopped: " + why);
+			context.getInput().holdKey(PneumonoClient.AUTO_CLICK_KEY);
+			context.waitTicks(3);
+			check(CLICKER.running(), "it does not run while the key is held");
+			run(hurt ? "damage @p 1" : "item replace entity @a weapon.mainhand with diamond_sword[damage=1555]");
+			context.waitTicks(30);
+			int times = said("Auto clicker stopped: " + why) - before;
+			check(!CLICKER.running() && times == 1, "with the key held, \"" + why + "\" stopped it " + times + " times, and it runs: " + CLICKER.running());
+			context.getInput().releaseKey(PneumonoClient.AUTO_CLICK_KEY);
+			context.waitTicks(3);
+		}
+		run("item replace entity @a weapon.mainhand with diamond_sword");
+		context.getInput().holdKey(PneumonoClient.AUTO_CLICK_KEY);
+		context.waitTicks(3);
+		check(CLICKER.running(), "it does not start again with a new press");
+		context.getInput().releaseKey(PneumonoClient.AUTO_CLICK_KEY);
+		context.waitTicks(3);
+		CLICKER.hold.reset();
+		CLICKER.stopHurt.reset();
 	}
 
 	private void stopsBecause(String why, boolean stops) {
