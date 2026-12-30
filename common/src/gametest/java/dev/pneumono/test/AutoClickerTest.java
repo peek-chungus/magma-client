@@ -442,12 +442,36 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		MenuTest.settle(context);
 		check(PneumonoClient.AUTO_CLICK_KEY.isUnbound() && context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "Escape does not take the key away");
 		context.takeScreenshot("auto-clicker-4-no-key");
+		withoutMenuKey();
 		context.clickScreenButton("Key: none");
 		context.waitTick();
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
 		check(PneumonoClient.AUTO_CLICK_KEY.isUnbound(), "the left mouse button became its key");
 		context.setScreen(() -> null);
+	}
+
+	/** The menu also opens from the title screen, so its key can be gone. Then "no key" must not count as the key of the menu. */
+	private void withoutMenuKey() {
+		context.runOnClient(mc -> {
+			PneumonoClient.MENU_KEY.setKey(InputConstants.UNKNOWN);
+			PneumonoClient.AUTO_CLICK_KEY.setKey(PneumonoClient.AUTO_CLICK_KEY.getDefaultKey());
+			KeyMapping.resetMapping();
+		});
+		context.setScreen(() -> null);
+		context.setScreen(() -> new MenuScreen(null));
+		context.clickScreenButton("Game");
+		context.clickScreenButton("Auto clicker settings");
+		MenuTest.settle(context);
+		context.clickScreenButton("Key: K");
+		context.waitTick();
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		MenuTest.settle(context);
+		check(PneumonoClient.AUTO_CLICK_KEY.isUnbound(), "Escape does not take the key away while the menu has none");
+		context.runOnClient(mc -> {
+			PneumonoClient.MENU_KEY.setKey(PneumonoClient.MENU_KEY.getDefaultKey());
+			KeyMapping.resetMapping();
+		});
 	}
 
 	private void key() {

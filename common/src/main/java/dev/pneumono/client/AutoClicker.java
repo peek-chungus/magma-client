@@ -18,8 +18,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Clicks for the player at a farm. It adds a click to the game's own attack or use key, at most one per tick, and the game does the
- * rest, so all that a server gets is what a click of the player sends. It never aims, and hides nothing: the random pauses are there
- * because the owner of the client wants to set them, not to look like a person.
+ * rest, so all that a server gets is what a click of the player sends. It never aims. The owner of the client asked for the random
+ * range around the pause. It stays that simple: nothing here copies how people click or reacts to an anticheat.
  */
 public final class AutoClicker extends Module {
 	public enum Click { LEFT, RIGHT }

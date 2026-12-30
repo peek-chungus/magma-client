@@ -33,8 +33,9 @@ like that has to bring installed copies along, also in Prism's `instance.cfg`, w
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
 the tick. Do not add anything that plays for the user or shows what the game hides. There are two exceptions, which the owner of the
 client decided: "No fog" is on by default, and there is an auto clicker for farms (`AutoClicker`), which is off by default. It only
-presses the game's own attack or use key once in a while. It must not aim, pick targets, or try to look like a person to an
-anticheat. Server lock (`ServerLock`) keeps both off on servers whose rules do not allow them.
+presses the game's own attack or use key once in a while. The owner also asked for its random range, a plain setting around the
+pause that is 0 at first. More than that is not allowed: it must not aim, pick targets, copy how people click, or do anything
+because of an anticheat. Server lock (`ServerLock`) keeps both off on servers whose rules do not allow them.
 
 **Before the title screen**
 
