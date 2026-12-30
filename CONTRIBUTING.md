@@ -25,7 +25,8 @@
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
-the tick. Do not add anything that plays for the user or shows what the game hides.
+the tick. Do not add anything that plays for the user or shows what the game hides. There is one exception, which the owner of the
+client decided: "No fog" is on by default. Server lock (`ServerLock`) keeps it off on servers whose rules do not allow it.
 
 **Before the title screen**
 

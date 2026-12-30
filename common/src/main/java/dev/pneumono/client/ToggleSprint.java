@@ -39,8 +39,8 @@ public final class ToggleSprint extends Module {
 	public final Setting.Bool sneak = add(new Setting.Bool("sneak", "Toggle sneak", false));
 	public final Setting.Bool status = add(new Setting.Bool("status", "Show on screen when it is on", false));
 	private final Link sprintLink = new Link(enabled), sneakLink = new Link(sneak);
-	/** Whether {@link #always} was on in the last tick. */
-	private boolean wasAlways;
+	/** Whether {@link #always} was on in the last tick. Null at the start, where everything stays as the player left it. */
+	private Boolean wasAlways;
 	/** The server that does not allow {@link #always}, or null. The toggle itself is part of Minecraft and allowed everywhere. */
 	private String notOn;
 
@@ -52,7 +52,7 @@ public final class ToggleSprint extends Module {
 		if (PneumonoClient.BASELINE) return;
 		Options options = minecraft.options;
 		// Would do nothing while the feature is off, so it switches that on as well.
-		if (always.get() && !wasAlways) enabled.set(true);
+		if (always.get() && Boolean.FALSE.equals(wasAlways)) enabled.set(true);
 		wasAlways = always.get();
 		// Both, and not only the first that changed.
 		if (sprintLink.sync(options.toggleSprint(), options.keySprint) | sneakLink.sync(options.toggleCrouch(), options.keyShift)) options.save();
