@@ -10,7 +10,7 @@ claims here until they have been measured against normal Minecraft.
 
 - First start: one page with the settings nearly everyone changes, Minecraft's own on one side and the client's on the other.
   It stays the first tab, Favorites, of the menu
-- One menu for everything (Right Shift): a tile for each feature that glows while it is on, search by typing, and a drag-and-drop HUD editor
+- One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab of its own for PvP, search by typing, and a drag-and-drop HUD editor
 - Its own title screen with a moving volcano, and five themes that recolor every client menu
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
