@@ -93,6 +93,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 
 	/** The mouse lies somewhere, often on a tile. What is chosen with the keyboard counts, until the mouse is used again. */
 	private static void restingMouse(ClientGameTestContext context) {
+		ZoomKey.onC(context);
 		menu(context, "Game");
 		double[] at = context.computeOnClient(mc -> {
 			Button zoom = (Button) Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("Zoom")).findFirst().orElseThrow();
