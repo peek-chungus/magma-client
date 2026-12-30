@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.gui.ClientTitleScreen;
+import dev.pneumono.client.gui.FogEditorScreen;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
@@ -23,7 +24,11 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /** Title screen, themes and HUD presets. */
 public final class LooksGameTest implements FabricClientGameTest {
@@ -52,6 +57,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 		Modules.LOOK.theme.reset();
 		sizes(context);
 		narrow(context);
+		fogEditor(context);
 
 		int scale = context.computeOnClient(mc -> mc.options.guiScale().get());
 		context.runOnClient(mc -> mc.options.guiScale().set(1));
@@ -64,6 +70,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 
 		tabGoesDown(context);
 		quitUnderTheMouse(context);
+		realmsNews(context);
 
 		press(context, "menu.singleplayer");
 		context.waitTicks(5);
@@ -130,6 +137,54 @@ public final class LooksGameTest implements FabricClientGameTest {
 			return mc.isRunning();
 		});
 		check(context, "a double click on \"Save and Quit to Title\" would end the game", running);
+	}
+
+	/** An invite to a Realm and news about them are shown at our button for Realms, as the game's own title screen does it. */
+	private static void realmsNews(ClientGameTestContext context) {
+		Modules.LOOK.moving.set(false);
+		context.setScreen(TitleScreen::new);
+		context.waitTicks(3);
+		BufferedImage without = Pictures.take(context, "looks-title-no-realms-news");
+		realmsNews(context, true);
+		context.waitTicks(3);
+		BufferedImage with = Pictures.take(context, "looks-title-realms-news");
+		realmsNews(context, false);
+		Modules.LOOK.moving.reset();
+		context.setScreen(TitleScreen::new);
+
+		Rectangle changed = new Rectangle(-1, -1);
+		for (int y = 0; y < with.getHeight(); y++) {
+			for (int x = 0; x < with.getWidth(); x++) if (with.getRGB(x, y) != without.getRGB(x, y)) changed.add(new Rectangle(x, y, 1, 1));
+		}
+		// Two pictures with 14 units in both directions and a gap of 2.
+		Rectangle expected = context.computeOnClient(mc -> {
+			Button realms = buttons(Game.screen()).stream().filter(b -> b.getMessage().equals(Component.translatable("menu.online"))).findFirst().orElseThrow();
+			int unit = mc.getWindow().getGuiScale();
+			return new Rectangle((realms.getRight() - 28) * unit, (realms.getY() - 8) * unit, 30 * unit, 14 * unit);
+		});
+		check(context, "an invite to a Realm and news about them should be shown at " + expected + ", but this changed: " + changed, changed.equals(expected));
+	}
+
+	/** Stands in for the answer of the servers that have the Realms. */
+	private static void realmsNews(ClientGameTestContext context, boolean some) {
+		context.runOnClient(mc -> {
+			try {
+				Field field = TitleScreen.class.getDeclaredField("realmsNotificationsScreen");
+				field.setAccessible(true);
+				Object news = field.get(Game.screen());
+				set(news, "validClient", CompletableFuture.completedFuture(some));
+				set(news, "numberOfPendingInvites", some ? 1 : 0);
+				set(news, "hasUnreadNews", some);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
+	}
+
+	private static void set(Object owner, String name, Object value) throws ReflectiveOperationException {
+		Field field = owner.getClass().getDeclaredField(name);
+		field.setAccessible(true);
+		field.set(owner, value);
 	}
 
 	/** The pause menu leads to the settings and back, and keeps its buttons apart and on the screen. */
@@ -261,6 +316,30 @@ public final class LooksGameTest implements FabricClientGameTest {
 		check(context, "the window was not narrow, but " + width, width == 200);
 		check(context, "\"" + covered + "\" is drawn over the copyright line", covered == null);
 		check(context, "a button runs off the side of a narrow window", inside);
+	}
+
+	/** All of it has to be on the screen, also in windows with less room than the game promises. */
+	private static void fogEditor(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			mc.options.forceUnicodeFont().set(true);
+			Modules.FOG.enabled.set(true); // For the line at the bottom
+		});
+		String problem = null;
+		for (int[] size : new int[][] {{320, 240}, {400, 900}, {1784, 339}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.setScreen(() -> new FogEditorScreen(null));
+			context.waitTicks(3);
+			context.takeScreenshot("looks-fog-editor-" + size[0] + "x" + size[1]);
+			if (problem == null) problem = context.computeOnClient(mc -> RobotTest.layoutProblem());
+			context.setScreen(() -> null);
+		}
+		context.runOnClient(mc -> {
+			Modules.FOG.enabled.reset();
+			mc.options.forceUnicodeFont().set(false);
+		});
+		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(10);
+		check(context, problem, problem == null);
 	}
 
 	/** Presses a button by its translation key or its text, through the button itself. */

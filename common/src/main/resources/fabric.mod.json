@@ -13,7 +13,10 @@
 		"client": ["dev.pneumono.client.PneumonoClient"],
 		"modmenu": [{"adapter": "pneumono-modmenu", "value": "settings"}]
 	},
-	"languageAdapters": {"pneumono-modmenu": "dev.pneumono.client.ModMenuButton"},
+	"languageAdapters": {
+		"pneumono-start": "dev.pneumono.client.start.JarsAhead",
+		"pneumono-modmenu": "dev.pneumono.client.ModMenuButton"
+	},
 	"mixins": ["pneumono.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",

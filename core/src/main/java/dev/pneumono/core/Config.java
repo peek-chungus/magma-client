@@ -74,17 +74,6 @@ public final class Config {
 		return problems;
 	}
 
-	/** Whether the player switched off this one module. For code that runs before the modules can be loaded, so problems with the file are left for later. */
-	public static boolean turnedOff(Path file, String module) {
-		if (!Files.exists(file)) return false;
-		try {
-			return JsonParser.parseString(Files.readString(file)).getAsJsonObject().get(module) instanceof JsonObject saved
-					&& saved.has("enabled") && !saved.get("enabled").getAsBoolean();
-		} catch (IOException | RuntimeException e) {
-			return false;
-		}
-	}
-
 	private static void dropOldDefaults(JsonObject root) {
 		for (String module : root.keySet()) {
 			if (!(root.get(module) instanceof JsonObject saved)) continue;

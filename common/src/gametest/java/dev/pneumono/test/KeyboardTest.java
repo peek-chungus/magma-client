@@ -25,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /** Uses every screen of the client without a mouse. */
 public final class KeyboardTest implements FabricClientGameTest {
@@ -35,6 +36,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(640, 480);
 		try {
 			tiles(context);
+			restingMouse(context);
 			everySetting(context);
 			changing(context);
 			fog(context);
@@ -89,6 +91,37 @@ public final class KeyboardTest implements FabricClientGameTest {
 		return names;
 	}
 
+	/** The mouse lies somewhere, often on a tile. What is chosen with the keyboard counts, until the mouse is used again. */
+	private static void restingMouse(ClientGameTestContext context) {
+		ZoomKey.onC(context);
+		menu(context, "Game");
+		double[] at = context.computeOnClient(mc -> {
+			Button zoom = (Button) Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("Zoom")).findFirst().orElseThrow();
+			double unit = mc.getWindow().getGuiScale() * Game.uiScale();
+			return new double[] {(zoom.getX() + 20) * unit, (zoom.getY() + 20) * unit};
+		});
+		// The game takes the first place after opening a screen as where the mouse has been all along.
+		context.getInput().setCursorPos(0, 0);
+		context.getInput().setCursorPos(at[0], at[1]);
+		context.waitTicks(3);
+		check(says(context, "Hold C to look closer"), "the menu does not describe the tile under the mouse");
+		tabTo(context, "Low fire");
+		context.waitTicks(2);
+		context.takeScreenshot("keyboard-resting-mouse");
+		check(!says(context, "Hold C to look closer"), "the menu describes the tile under the resting mouse, not the one chosen with Tab");
+		check(says(context, Modules.LOW_FIRE.description.substring(0, 12)), "the menu does not describe the tile chosen with Tab");
+		context.getInput().setCursorPos(at[0] + 2, at[1]);
+		context.waitTicks(3);
+		check(!says(context, "Hold C to look closer"), "a mouse that only shakes counts as used");
+		context.getInput().setCursorPos(at[0] + 40, at[1] + 10);
+		context.waitTicks(3);
+		check(says(context, "Hold C to look closer"), "moving the mouse does not bring back what it is on");
+	}
+
+	private static boolean says(ClientGameTestContext context, String text) {
+		return context.computeOnClient(mc -> Drawn.onScreen().stream().map(Drawn.Text::text).collect(Collectors.joining(" "))).contains(text);
+	}
+
 	private static void everySetting(ClientGameTestContext context) {
 		for (Module m : Modules.TILES) {
 			if (m.settings().isEmpty()) continue;
@@ -121,6 +154,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
 		check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "Escape closed the menu and not only the settings");
+		check(focused(context).equals("Zoom settings"), "after leaving the settings of Zoom, Tab goes on from " + focused(context));
 	}
 
 	private static void fog(ClientGameTestContext context) {
@@ -157,6 +191,13 @@ public final class KeyboardTest implements FabricClientGameTest {
 	}
 
 	private static void boxes(ClientGameTestContext context) {
+		// As many boxes as there are, in the window that the game starts with.
+		context.getInput().resizeWindow(854, 480);
+		context.runOnClient(mc -> Modules.HUD.forEach(item -> item.enabled.set(true)));
+		context.setScreen(() -> new HudEditorScreen(null));
+		press(context, InputConstants.KEY_TAB, 2);
+		context.takeScreenshot("keyboard-all-boxes");
+		context.getInput().resizeWindow(640, 480);
 		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "clock").apply(Modules.HUD));
 		HudItem fps = Modules.HUD.getFirst();
 		context.setScreen(() -> new HudEditorScreen(null));

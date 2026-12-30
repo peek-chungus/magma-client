@@ -50,6 +50,12 @@ public final class Modules {
 		}
 	}
 
+	public static final class FastWorlds extends Module {
+		FastWorlds() {
+			super("fast_worlds", "Smoother singleplayer", "Keeps your own worlds at full speed when a lot of redstone switches at once. Everything works exactly as before", Category.PERFORMANCE, true);
+		}
+	}
+
 	public static final class BackgroundFps extends Module {
 		public final Setting.Num limit = add(new Setting.Num("limit", "FPS while in background", 30, 5, 60, 5));
 
@@ -120,6 +126,7 @@ public final class Modules {
 	public static final QuickStart QUICK_START = new QuickStart();
 	public static final Crowds CROWDS = new Crowds();
 	public static final FastDrawing FAST_DRAWING = new FastDrawing();
+	public static final FastWorlds FAST_WORLDS = new FastWorlds();
 	public static final SmoothMotion SMOOTH_MOTION = new SmoothMotion();
 	public static final LowLatency LOW_LATENCY = new LowLatency();
 	public static final BackgroundFps BACKGROUND_FPS = new BackgroundFps();
@@ -145,7 +152,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
 			HUD.stream().map(HudModule.class::cast)).toList();
 
 	/** The features with a tile in the menu. */

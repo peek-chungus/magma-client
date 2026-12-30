@@ -3,7 +3,9 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.WideView;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -35,6 +37,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -64,10 +67,15 @@ public final class VulkanModTest implements FabricClientGameTest {
 			solidTrees(context, world);
 			spectatorInsideBlock(context, world);
 			betweenTwoWalls(context, world);
+			seenPastWalls(context, world);
+			borderAllAlong(context, world);
 			pictureOfAnotherSize(context);
 			spectatorView(context, world);
 			clouds(context, world);
+			mipmapsAreBack(context, world);
 			anotherWorld(context, world);
+			landMemory(context, world);
+			changesWithoutSearch(context, world);
 			pipelines(context, world);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("VulkanMod changed inside, so check that our fixes for it are still needed and still work", e);
@@ -431,6 +439,73 @@ public final class VulkanModTest implements FabricClientGameTest {
 		for (String command : List.of("fill 28 144 0 28 159 15 air", "fill 20 160 0 20 175 15 air", "fill 40 160 0 40 175 15 air")) world.getServer().runCommand(command);
 	}
 
+	/**
+	 * The names of players and the outline of who glows are seen through walls. VulkanMod left out everything with its middle in a hidden
+	 * part of the world. So behind a thick wall both were gone, and a big mob that looks over the top of a wall was not there either.
+	 */
+	private static void seenPastWalls(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (Module m : Modules.ALL) m.enabled.set(false);
+		List<String> problems = new ArrayList<>();
+		// As thick as a part of the world, and three of them wide and high
+		for (String command : List.of("gamerule send_command_feedback false", "gamemode spectator @a", "fill 48 128 -16 63 159 31 stone", "fill 48 160 -16 63 175 31 stone")) world.getServer().runCommand(command);
+		bothSides(context, world, "44 150 8.5 -90 0");
+		for (String who : List.of("name armor_stand 68 150 8.5 {CustomName:\"The name of somebody\",CustomNameVisible:1b,NoGravity:1b}", "outline armor_stand 68 150 8.5 {Glowing:1b,NoGravity:1b}")) {
+			if (appears(context, world, who) < 40) problems.add("a wall hides the " + who.substring(0, who.indexOf(' ')) + " of somebody, which is seen through walls in the normal game");
+		}
+		for (String command : List.of("fill 48 160 -16 63 175 31 air", "fill 48 128 -16 63 159 31 air", "fill 47 128 -16 47 159 31 stone")) world.getServer().runCommand(command);
+		bothSides(context, world, "30 156.38 8.5 -90 -4");
+		if (appears(context, world, "head happy_ghast 51 157.9 8.5 {NoAI:1b,NoGravity:1b}") < 400) problems.add("a big mob that looks over a wall is not drawn");
+		world.getServer().runCommand("fill 47 128 -16 47 159 31 air");
+		for (Module m : Modules.ALL) m.enabled.reset();
+		if (!problems.isEmpty()) throw new AssertionError(String.join("\n", problems));
+	}
+
+	/** The game only shows mobs in parts of the world that it has drawn once, so this looks at the place behind the wall first. */
+	private static void bothSides(ClientGameTestContext context, TestSingleplayerContext world, String front) {
+		for (String place : List.of("90 156 8.5 90 0", front)) {
+			world.getServer().runCommand("tp @a " + place);
+			context.waitTicks(10);
+			Chunks.waitFor(world);
+			context.waitTicks(20);
+		}
+	}
+
+	/** How many pixels in the middle of the picture are different when somebody is there: the name of the picture, who, where and how. */
+	private static int appears(ClientGameTestContext context, TestSingleplayerContext world, String who) {
+		String[] parts = who.split(" ", 6);
+		BufferedImage without = middle(context.takeScreenshot("vulkan-past-a-wall-" + parts[0] + "-without"));
+		world.getServer().runCommand("summon " + String.join(" ", Arrays.asList(parts).subList(1, 6)));
+		context.waitTicks(20);
+		BufferedImage with = middle(context.takeScreenshot("vulkan-past-a-wall-" + parts[0]));
+		world.getServer().runCommand("kill @e[type=" + parts[1] + "]");
+		// Who dies is still there for a second
+		context.waitTicks(30);
+		return (int) Math.round(differentPixels(without, with) * with.getWidth() * with.getHeight());
+	}
+
+	private static BufferedImage middle(Path screenshot) {
+		BufferedImage image = read(screenshot);
+		return image.getSubimage(image.getWidth() / 3, image.getHeight() / 3, image.getWidth() / 3, image.getHeight() / 3);
+	}
+
+	/** The wall of a world border was only drawn where the player first saw it. Further along it still stopped the player, but nobody could see it. */
+	private static void borderAllAlong(ClientGameTestContext context, TestSingleplayerContext world) {
+		int far = 16 * context.computeOnClient(mc -> mc.options.getEffectiveRenderDistance()) + 48;
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runCommand("worldborder set " + 4 * far);
+		for (int along : new int[] {0, far}) {
+			world.getServer().runCommand("tp @a " + (2 * far - 6) + " 150 " + along + " -90 0");
+			context.waitTicks(10);
+			Chunks.waitFor(world);
+			context.waitTicks(20);
+		}
+		BufferedImage with = middle(context.takeScreenshot("vulkan-border-further-along"));
+		world.getServer().runCommand("worldborder set 59999968");
+		context.waitTicks(10);
+		double seen = differentPixels(with, middle(context.takeScreenshot("vulkan-border-gone")));
+		if (seen < 0.2) throw new AssertionError("the wall of the world border is not drawn " + far + " blocks from where the player first saw it: " + seen + " of the picture");
+	}
+
 	private static boolean isLime(int rgb) {
 		return 4 * (rgb >> 8 & 255) > 5 * (rgb >> 16 & 255) && (rgb >> 8 & 255) > 2 * (rgb & 255);
 	}
@@ -585,6 +660,43 @@ public final class VulkanModTest implements FabricClientGameTest {
 		if (near < 0.05 || different > 0.002) throw new AssertionError("a new cloud distance is not used: " + near + " of the picture is different with a small one, " + different + " after going back");
 	}
 
+	/**
+	 * Without smaller copies of the textures, land that is far away flickers. VulkanMod looked only once how many copies there are. So after a
+	 * start with none, because of a pack or the setting for them, it went on without them when they were there.
+	 */
+	private static void mipmapsAreBack(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		int levels = context.computeOnClient(mc -> mc.options.mipmapLevels().get());
+		context.getInput().pressKey(InputConstants.KEY_F1);
+		for (String command : List.of("gamemode spectator @a", "tp @a 0 148 0 0 10")) world.getServer().runCommand(command);
+		context.waitTicks(10);
+		// The ground can only be made where the land is there
+		Chunks.waitFor(world);
+		for (String command : List.of("fill -40 146 0 40 146 70 cobblestone", "tick freeze")) world.getServer().runCommand(command);
+		context.waitTicks(10);
+		List<BufferedImage> pictures = new ArrayList<>();
+		for (int now : new int[] {levels, 0, levels}) {
+			CompletableFuture<?> done = context.computeOnClient(mc -> {
+				mc.options.mipmapLevels().set(now);
+				mc.updateMaxMipLevel(now);
+				return mc.reloadResourcePacks();
+			});
+			context.waitFor(mc -> done.isDone() && !Game.loading() && Pipelines.done(), 1200);
+			// As after a start with this setting
+			if (now == 0) context.runOnClient(mc -> {
+				Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+				renderer.getClass().getMethod("resetSampler").invoke(renderer);
+			});
+			Chunks.waitFor(world);
+			context.waitTicks(20);
+			pictures.add(read(context.takeScreenshot("vulkan-mipmaps-" + pictures.size() + "-" + now)));
+		}
+		for (String command : List.of("tick unfreeze", "fill -40 146 0 40 146 70 air")) world.getServer().runCommand(command);
+		context.getInput().pressKey(InputConstants.KEY_F1);
+		double none = differentPixels(pictures.get(0), pictures.get(1)), again = differentPixels(pictures.get(0), pictures.get(2));
+		if (none < 0.02) throw new AssertionError("the land looks the same without smaller copies of its textures, so this place can't show whether they are used: " + none);
+		if (again > none / 10) throw new AssertionError("smaller copies of the textures are not used after a start without them: " + again + " of the picture is different, " + none + " without them");
+	}
+
 	/** The one that blocks, menus and clouds share. */
 	private static Object listOfCorners() {
 		try {
@@ -637,6 +749,79 @@ public final class VulkanModTest implements FabricClientGameTest {
 			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
 			((List<?>) field(renderer.getClass(), "onAllChangedCallbacks").get(renderer)).remove(count);
 		});
+	}
+
+	/**
+	 * Walks to and fro over the border of a chunk and puts up and removes glass. VulkanMod did not free the memory on the graphics card
+	 * of what left the view or was removed, so there were more pieces of memory in use than parts of the world with something in them.
+	 */
+	private static void landMemory(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runCommand("fill 2 149 20 5 150 20 glass");
+		for (int i = 0; i < 6; i++) {
+			world.getServer().runCommand("tp @a 8 150 " + (i % 2 == 0 ? 8 : 24) + " 0 40");
+			context.waitTicks(10);
+			Chunks.waitFor(world);
+		}
+		world.getServer().runCommand("fill 2 149 20 5 150 20 air");
+		context.waitTicks(10);
+		Chunks.waitFor(world);
+		context.waitTicks(5); // Memory is freed once no frame uses it any more.
+		context.runOnClient(mc -> {
+			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+			Object areas = renderer.getClass().getMethod("getChunkAreaManager").invoke(renderer);
+			Object[] kinds = Class.forName("net.vulkanmod.render.vertex.TerrainRenderType").getEnumConstants();
+			Method place = Class.forName("net.vulkanmod.render.chunk.buffer.DrawParametersBuffer").getMethod("getParamsPtr", long.class, int.class, int.class, int.class);
+			int inUse = 0, needed = 0;
+			for (Object area : (Object[]) field(areas.getClass(), "chunkAreasArr").get(areas)) {
+				Object land = area.getClass().getMethod("getDrawBuffers").invoke(area);
+				long list = (long) land.getClass().getMethod("getDrawParamsPtr").invoke(land);
+				for (int kind = 0; kind < kinds.length; kind++) {
+					Object faces = ((Map<?, ?>) land.getClass().getMethod("getVertexBuffers").invoke(land)).get(kinds[kind]);
+					if (faces == null) continue;
+					inUse += ((Map<?, ?>) field(faces.getClass(), "usedSegments").get(faces)).size();
+					for (int part = 0; part < 512; part++) {
+						boolean any = false;
+						// The third number is where the faces start, or -1.
+						for (int side = 0; side < 7; side++) any |= MemoryUtil.memGetInt((long) place.invoke(null, list, part, kind, side) + 8) != -1;
+						if (any) needed++;
+					}
+				}
+			}
+			if (needed == 0 || inUse != needed) throw new AssertionError(needed + " parts of the world have faces, but " + inUse + " pieces of memory are in use");
+		});
+	}
+
+	/** Blocks that change in view and behind you get drawn, without a new search of the whole world for each. */
+	private static void changesWithoutSearch(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		for (String command : List.of("gamemode spectator @a", "fill 0 144 24 15 159 24 stone", "fill 0 144 -8 15 159 -8 stone", "tp @a 8 150 8 0 0")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		int before = context.computeOnClient(mc -> searches());
+		for (int i = 0; i < 21; i++) {
+			String color = i % 2 == 0 ? "lime_concrete" : "stone";
+			world.getServer().runCommand("fill 0 144 24 15 159 24 " + color);
+			world.getServer().runCommand("fill 0 144 -8 15 159 -8 " + color);
+			context.waitTicks(3);
+		}
+		Chunks.waitFor(world);
+		int searches = (short) (context.computeOnClient(mc -> searches()) - before);
+		int front = count(context.takeScreenshot("vulkan-changed-in-view"), VulkanModTest::isLime);
+		world.getServer().runCommand("tp @a 8 150 8 180 0");
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		int back = count(context.takeScreenshot("vulkan-changed-behind"), VulkanModTest::isLime);
+		if (front < 50000 || back < 50000) throw new AssertionError("changed walls are not drawn: " + front + " green pixels in front, " + back + " behind");
+		if (WideView.on() && searches > 5) throw new AssertionError(searches + " searches for 21 changes that can't bring anything new into view");
+		world.getServer().runCommand("fill 0 144 24 15 159 24 air");
+		world.getServer().runCommand("fill 0 144 -8 15 159 -8 air");
+	}
+
+	/** VulkanMod counts its searches. */
+	private static int searches() throws ReflectiveOperationException {
+		Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+		return (short) renderer.getClass().getMethod("getLastFrame").invoke(renderer);
 	}
 
 	/** What is in a new list. Then writes something else into it and gives it back. */
