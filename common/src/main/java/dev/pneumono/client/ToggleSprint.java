@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
@@ -22,13 +23,15 @@ public final class ToggleSprint extends Module {
 		}
 
 		/** Returns whether the game's option changed. */
-		private boolean sync(OptionInstance<Boolean> game) {
+		private boolean sync(OptionInstance<Boolean> game, KeyMapping key) {
 			boolean next = game.get() != known ? game.get() : ours.get();
+			boolean off = known && !next, changes = game.get() != next;
 			known = next;
 			ours.set(next);
-			if (game.get() == next) return false;
-			game.set(next);
-			return true;
+			if (changes) game.set(next);
+			// A key that was switched on would stay down until it is pressed again.
+			if (off) key.setDown(false);
+			return changes;
 		}
 	}
 
@@ -52,7 +55,7 @@ public final class ToggleSprint extends Module {
 		if (always.get() && !wasAlways) enabled.set(true);
 		wasAlways = always.get();
 		// Both, and not only the first that changed.
-		if (sprintLink.sync(options.toggleSprint()) | sneakLink.sync(options.toggleCrouch())) options.save();
+		if (sprintLink.sync(options.toggleSprint(), options.keySprint) | sneakLink.sync(options.toggleCrouch(), options.keyShift)) options.save();
 	}
 
 	/** Whether the sprint key counts as held. Not in a menu, where the game lets go of every key. */
