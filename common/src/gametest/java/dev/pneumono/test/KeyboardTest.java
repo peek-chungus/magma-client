@@ -105,11 +105,12 @@ public final class KeyboardTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(at[0], at[1]);
 		context.waitTicks(3);
 		check(says(context, "Hold C to look closer"), "the menu does not describe the tile under the mouse");
-		tabTo(context, "Low fire");
+		// Next to it, because the list must not scroll.
+		tabTo(context, "Crosshair");
 		context.waitTicks(2);
 		context.takeScreenshot("keyboard-resting-mouse");
 		check(!says(context, "Hold C to look closer"), "the menu describes the tile under the resting mouse, not the one chosen with Tab");
-		check(says(context, Modules.LOW_FIRE.description.substring(0, 12)), "the menu does not describe the tile chosen with Tab");
+		check(says(context, Modules.CROSSHAIR.description.substring(0, 12)), "the menu does not describe the tile chosen with Tab");
 		context.getInput().setCursorPos(at[0] + 2, at[1]);
 		context.waitTicks(3);
 		check(!says(context, "Hold C to look closer"), "a mouse that only shakes counts as used");
