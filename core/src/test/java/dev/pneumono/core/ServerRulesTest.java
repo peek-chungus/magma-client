@@ -19,7 +19,7 @@ class ServerRulesTest {
 	}
 
 	@Test void knowsWhoForbidsAFreeCamera() {
-		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net", "donutsmp.net", "play.pika-network.net"}) {
+		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net", "donutsmp.net", "play.pika-network.net", "mp.pika.host"}) {
 			assertTrue(ServerRules.find(address).modules().contains("freecam"), address);
 		}
 		assertTrue(ServerRules.find("mc.hypixel.net").modules().contains("freelook"));
