@@ -94,7 +94,7 @@ jobs:
           play() {
             python3 packet-test/run.py --mc "$lab/mc-$VERSION" --packets "$lab/packets-$VERSION.json" --size 320x180 --more --pack --duel --out "$lab/$1.jsonl" "${@:2}"
           }
-          # Fabric with AppleSkin is one of the normal clients, because everyone with these two joins a server that way.
+          # Fabric alone is one of the normal clients, because every Fabric player joins a server that way.
           # Ours plays in its second start, as after the first launch, with the changed classes it has kept.
           play normal-1 & first=$!
           play ours-1 --slot 1 --again --launch "$lab/launch-ours-$VERSION.json"

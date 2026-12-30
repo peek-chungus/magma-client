@@ -94,8 +94,7 @@ def launch(name, jars, **more):
 
 api, sodium = [found[k] for k in ("fabric-api",) if k in found], [found[k] for k in ("sodium",) if k in found]
 own = [str(pathlib.Path(m).resolve()) for m in a.mod]
-# AppleSkin tells servers that it can show their exact saturation. Our packs have it, so the normal game with Fabric gets it too
-launch("fabric", api + [m for m in own if pathlib.Path(m).name.startswith("appleskin")])
+launch("fabric", api)
 launch("sodium", api + sodium)
 if own:
     # The mods of a pack bring their own renderer, and the pack sets up some of them
