@@ -1,11 +1,13 @@
 package dev.pneumono.client;
 
+import dev.pneumono.client.camera.OwnCamera;
 import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Game;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.gui.Scenery;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.FullSpeed;
@@ -43,6 +45,12 @@ public final class PneumonoClient implements ClientModInitializer {
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.pneumono.menu", InputConstants.KEY_RSHIFT, CATEGORY);
 	/** Has no key until the player picks one. */
 	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.UNKNOWN.getValue(), CATEGORY);
+	/** These two do nothing before the player switches their feature on. */
+	public static final KeyMapping FREELOOK_KEY = new KeyMapping("key.pneumono.freelook", InputConstants.KEY_LALT, CATEGORY);
+	public static final KeyMapping FREECAM_KEY = new KeyMapping("key.pneumono.freecam", InputConstants.KEY_F6, CATEGORY);
+
+	/** Starts and stops the auto clicker. Minecraft does not use K. */
+	public static final KeyMapping AUTO_CLICK_KEY = new KeyMapping("key.pneumono.auto_clicker", InputConstants.KEY_K, CATEGORY);
 
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
@@ -61,6 +69,9 @@ public final class PneumonoClient implements ClientModInitializer {
 		AutoTune.load();
 		Game.registerKey(MENU_KEY);
 		Game.registerKey(ZOOM_KEY);
+		Game.registerKey(FREELOOK_KEY);
+		Game.registerKey(FREECAM_KEY);
+		Game.registerKey(AUTO_CLICK_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -76,6 +87,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
 			if (client) Modules.FEWER_FREEZES.tagsLoaded();
 		});
+		ClientTickEvents.START_CLIENT_TICK.register(OwnCamera::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			TickCache.newTick();
 			FullSpeed.tick(Game.loading() || Game.screen() instanceof LevelLoadingScreen);
@@ -83,18 +95,23 @@ public final class PneumonoClient implements ClientModInitializer {
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);
-			Modules.SERVER_LOCK.tick(minecraft);
+			ServerNotice.tick(minecraft);
 			Modules.SPRINT_TOGGLE.tick(minecraft);
+			Modules.AUTO_CLICKER.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();
 			SecondCopy.tick();
 			saveOpenMenu();
+			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null && OwnKeys.takenBy(MENU_KEY) == null) Game.setScreen(new MenuScreen(null));
 			}
 		});
-		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> Modules.SHADERS.gameStarted());
+		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> {
+			Modules.SHADERS.gameStarted();
+			if (Modules.LOOK.on()) Scenery.SHARED.prepare();
+		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> {
 			Benchmark.stop();
 			Modules.SHADERS.gameStops();

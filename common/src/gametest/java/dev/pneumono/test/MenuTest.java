@@ -21,6 +21,7 @@ import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -47,7 +48,6 @@ public final class MenuTest implements FabricClientGameTest {
 			context.waitForScreen(MenuScreen.class);
 			tabs(context);
 			switching(context);
-			locked(context);
 			keyboard(context);
 			settings(context);
 			searching(context);
@@ -70,7 +70,7 @@ public final class MenuTest implements FabricClientGameTest {
 	/** Every feature has a tile on exactly one tab. */
 	private static void tabs(ClientGameTestContext context) {
 		int found = 0;
-		for (String tab : List.of("HUD", "Game", "Boost")) {
+		for (String tab : List.of("HUD", "Game", "Boost", "PvP")) {
 			context.clickScreenButton(tab);
 			context.getInput().setCursorPos(0, 0);
 			context.waitTick();
@@ -102,28 +102,10 @@ public final class MenuTest implements FabricClientGameTest {
 		check(Modules.LOW_FIRE.on() == before, "Space switched the tile that was clicked last");
 	}
 
-	/** A feature that the server does not allow keeps its name and what the player picked. */
-	private static void locked(ClientGameTestContext context) {
-		boolean before = Modules.FOG.enabled.get();
-		Modules.FOG.enabled.set(true);
-		Modules.NO_FOG.lock("Hypixel");
-		Modules.FOG.lock("Hypixel");
-		click(context, "Fog editor", InputConstants.MOUSE_BUTTON_LEFT);
-		context.takeScreenshot("menu-locked");
-		check(Modules.FOG.enabled.get(), "a click on a locked feature changed it for other servers");
-		context.getInput().typeChars("fog editor");
-		context.getInput().pressKey(InputConstants.KEY_RETURN);
-		context.waitTick();
-		check(Modules.FOG.enabled.get(), "Enter on a locked feature changed it for other servers");
-		Modules.FOG.lock(null);
-		Modules.NO_FOG.lock(null);
-		Modules.FOG.enabled.set(before);
-		context.clickScreenButton("HUD");
-	}
-
 	/** Tab goes from a tile to its dots, and typing searches from anywhere. */
 	private static void keyboard(ClientGameTestContext context) {
-		click(context, "CPS", InputConstants.MOUSE_BUTTON_MIDDLE);
+		context.clickScreenButton("HUD");
+		click(context, "Ping", InputConstants.MOUSE_BUTTON_MIDDLE);
 		context.takeScreenshot("menu-hover-column-2");
 		context.getInput().setCursorPos(0, 0);
 		for (String expected : new String[] {"FPS", "FPS settings"}) {
@@ -135,7 +117,7 @@ public final class MenuTest implements FabricClientGameTest {
 		}
 		context.getInput().typeChars("zoom");
 		context.waitTick();
-		check(exists(context, "Zoom") && !exists(context, "CPS"), "typing did not search after Tab");
+		check(exists(context, "Zoom") && !exists(context, "Ping"), "typing did not search after Tab");
 		context.clickScreenButton("Game");
 	}
 
@@ -160,7 +142,7 @@ public final class MenuTest implements FabricClientGameTest {
 		context.takeScreenshot("menu-settings-colors");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
-		check(exists(context, "Zoom"), "Escape in the settings should go back to the tiles");
+		check(exists(context, "Block outline") && !exists(context, "< Back"), "Escape in the settings should go back to the tiles");
 		settle(context);
 		Modules.LOOK.theme.set(Theme.PUMICE);
 		doubleClick(context, "Theme");
@@ -171,7 +153,8 @@ public final class MenuTest implements FabricClientGameTest {
 		settle(context);
 		doubleClick(context, "< Back");
 		context.waitTick();
-		check(exists(context, "Zoom"), "a double click on Back changed the tab");
+		// Only this tab has it.
+		check(exists(context, "Theme") && !exists(context, "< Back"), "a double click on Back changed the tab");
 		settle(context);
 	}
 
@@ -259,7 +242,7 @@ public final class MenuTest implements FabricClientGameTest {
 		Modules.HUD.getFirst().scale.set(2.0);
 		List<Boolean> before = Modules.ALL.stream().map(Module::on).toList();
 		context.clickScreenButton("All off");
-		check(Modules.TILES.stream().allMatch(m -> m.enabled.get() == (m == Modules.SERVER_LOCK)), "All off must leave only Server lock on");
+		check(Modules.TILES.stream().allMatch(m -> !m.enabled.get()), "All off left something on");
 		context.takeScreenshot("menu-all-off");
 		context.clickScreenButton("Undo");
 		check(Modules.ALL.stream().map(Module::on).toList().equals(before), "Undo did not bring the switches back");
@@ -400,6 +383,8 @@ public final class MenuTest implements FabricClientGameTest {
 					check(w.getX() >= 0 && w.getY() >= 0 && w.getRight() <= screen.width && w.getBottom() <= screen.height,
 							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
 				}
+				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
+				check(button("PvP").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);

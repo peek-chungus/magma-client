@@ -94,6 +94,7 @@ ours --out LAB/ours-3.jsonl --only idle --foe
 | Packets per action | A missing or extra attack, click, sprint or movement packet |
 | Order | Packets in an order the normal game never uses, within an action or a tick |
 | Keys and sprinting | Other keys down than in the normal game, or a sprint that starts or stops at another point |
+| Teleports | A teleport of the server that gets two answers, or none |
 | Packets in one tick | Several movements squeezed into one tick |
 | Tick timing | Ticks that run fast, slow or in bursts |
 | Mouse turns | Look angles a real mouse could not produce |
@@ -101,6 +102,9 @@ ours --out LAB/ours-3.jsonl --only idle --foe
 
 The normal game never sends exactly the same packets twice, because keys land on different ticks. So several normal
 recordings set the limits. A change smaller than that spread is not noticed.
+
+The answer to a teleport is left out of the order and the number of packets in a tick. It leaves when the teleport arrives, so
+whether it comes before or after another packet of that tick is chance.
 
 ## Reading Grim's flags
 

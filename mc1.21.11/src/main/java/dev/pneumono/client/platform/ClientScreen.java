@@ -1,6 +1,8 @@
 package dev.pneumono.client.platform;
 
-import dev.pneumono.client.gui.ThemedButtons;
+import dev.pneumono.client.gui.ButtonLook;
+import dev.pneumono.client.gui.Motion;
+import dev.pneumono.client.gui.Paint;
 import dev.pneumono.core.UiScale;
 import net.minecraft.client.InputType;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,6 +18,8 @@ public abstract class ClientScreen extends Screen {
 	private static final int SHAKE = 7;
 	private final Screen parent;
 	private float scale = 1;
+	private final Motion shown = new Motion();
+	private static final float RISE = 7;
 	/** Where the mouse lay when the player went on with the keyboard. */
 	private double restX = Double.NaN;
 	private double restY;
@@ -51,6 +55,16 @@ public abstract class ClientScreen extends Screen {
 		return scale;
 	}
 
+	/** How many dots of the monitor a unit of this screen has. */
+	public final float dots() {
+		return scale * minecraft.getWindow().getGuiScale();
+	}
+
+	/** Whether it comes up softly. Not for screens where the player looks at the game. */
+	protected boolean comesUp() {
+		return true;
+	}
+
 	/** True when the HUD would get in the way of this screen. */
 	public boolean hidesHud() {
 		return false;
@@ -82,10 +96,15 @@ public abstract class ClientScreen extends Screen {
 		int mouseX = byKeyboard ? AWAY : (int) (realMouseX / scale);
 		int mouseY = byKeyboard ? AWAY : (int) (realMouseY / scale);
 		Draw draw = new Draw(graphics).scaled(scale);
+		float shown = comesUp() ? this.shown.go(true) : 1;
+		draw.push(0, Math.round((1 - shown) * RISE * dots()) / dots(), 1);
+		Paint.fadeScreen(shown);
+		ButtonLook.plain(children());
 		drawUnder(draw, mouseX, mouseY);
 		super.render(graphics, mouseX, mouseY, partialTicks);
-		ThemedButtons.paint(draw, children(), mouseX, mouseY);
 		drawOver(draw, mouseX, mouseY);
+		Paint.fadeScreen(1);
+		draw.pop();
 		draw.pop();
 	}
 

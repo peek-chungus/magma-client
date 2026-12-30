@@ -2,6 +2,7 @@ package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.camera.OwnCamera;
 import net.minecraft.client.renderer.LevelRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,5 +18,11 @@ abstract class LevelRendererMixin {
 	@ModifyExpressionValue(method = "renderBlockOutline", at = @At(value = "CONSTANT", args = "intValue=-11010079"))
 	private int pneumono$highContrastOutline(int color) {
 		return pneumono$outline(color);
+	}
+
+	/** Inside of a block, spectators see the world and others would see nearly nothing. VulkanMod and Sodium get the answer from here too. */
+	@ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"))
+	private boolean pneumono$seeFromBlocks(boolean spectator) {
+		return spectator || OwnCamera.throughBlocks();
 	}
 }

@@ -8,15 +8,23 @@ claims here until they have been measured against normal Minecraft.
 
 ## Features
 
-- First start: one page with the settings nearly everyone changes, Minecraft's own on one side and the client's on the other.
-  It stays the first tab, Favorites, of the menu
-- One menu for everything (Right Shift): a tile for each feature that glows while it is on, search by typing, and a drag-and-drop HUD editor
-- Its own title screen with a moving volcano, and five themes that recolor every client menu
+- First start: Auto-tune says what suits your PC and changes nothing unless you say yes. After that comes one page with the settings
+  nearly everyone changes, Minecraft's own on one side and the client's on the other. It stays the first tab, Favorites, of the menu
+- One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab of its own for PvP, search by typing, and a drag-and-drop HUD editor
+- Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
+  recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
+  client's settings from there too. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
+- Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
+  your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
+  from a player who stands still. Freecam also flies through blocks, if you like
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
-- Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
+- Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
+  using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
+- Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
+- A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
@@ -38,13 +46,14 @@ claims here until they have been measured against normal Minecraft.
 - Smoother singleplayer: long redstone lines no longer slow your own worlds down when they switch. Every farm and every
   contraption works exactly as before, because all updates still happen in the same order. On 1.21.11 a world also stops for a
   shorter time when a villager learns to sell a map, or when you use `/locate`
-- Auto-tune: looks at your PC when you press its button, suggests turning down what is too heavy for it, and changes settings
+- Auto-tune: looks at your PC at the first start and when you press its button, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
 It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
-fullbright, seeing without fog or sprinting without a key. Fullbright and Always sprint are off by default. No fog is on, and
-Server lock turns it off on the servers we know do not allow it.
+fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
+are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
+banned for these. The auto clicker sends what a click of your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
 
 ## Install (Windows)
 
@@ -115,3 +124,5 @@ Each version's jar ends up in its own `build/libs/`.
 | `mc1.21.11/` | What is specific to Minecraft 1.21.11 |
 | `pack/` | Makes the files people install |
 | `updater/` | A small program in those files that starts the updater only when there is something to update |
+
+The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.

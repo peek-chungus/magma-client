@@ -2,7 +2,9 @@ package dev.pneumono.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Benchmark;
+import dev.pneumono.client.Look;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.ClientScreen;
@@ -16,7 +18,6 @@ import dev.pneumono.core.Snapshot;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -27,9 +28,10 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -38,51 +40,57 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites", List.of()), HUD("HUD", TileGroup.HUD), GAME("Game", TileGroup.GAME), SPEED("Boost", TileGroup.SPEED);
+		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), PVP("PvP", "pvp", TileOrder.PVP);
 
 		private final String label;
-		private final List<TileGroup> groups;
+		/** One of the pictures in icons.txt. */
+		private final String icon;
+		private final List<Module> modules;
 
-		Tab(String label, List<TileGroup> groups) {
+		Tab(String label, String icon, List<Module> modules) {
 			this.label = label;
-			this.groups = groups;
+			this.icon = icon;
+			this.modules = modules;
 		}
 	}
 
 	/** The dots open the settings. They are null for a feature without any. */
 	private record Tile(Module module, Button button, Button dots, int row) {}
 
-	/** Tiles next to each other. The title is null if they go on with the group above them. */
-	private record TileRow(String title, List<Module> modules) {}
-
 	private static final int COLUMNS = 4;
 	private static final int GAP = 4;
 	private static final int PAD = 10;
 	private static final int HEADER = 30;
 	private static final int TILE_HEIGHT = 66;
+	private static final int TILE_CORNER = 6;
 	/** Where two rows of the others have no room. */
 	private static final int SMALL_TILE_HEIGHT = 58;
-	/** The title of a group. */
-	private static final int TITLE = 12;
 	private static final int HINT = 30;
-	private static final int FOOTER = 26;
-	private static final int SEARCH = 100;
-	private static final int DOTS = 12;
+	private static final int FOOTER = 27;
+	private static final int FOOTER_BUTTON = 17;
+	/** Less where the tabs need the room. */
+	private static final int SEARCH = 96;
+	private static final int TAB_HEIGHT = 16;
+	/** From the left edge of a tab to its picture and of the search box to its picture, how big those are, and from there to the text. */
+	private static final int TAB_SIDE = 8, TAB_ICON = 9, TAB_BETWEEN = 4;
+	private static final int DOTS = 14;
 	private static final int SETTING_ROW = 17;
+	private static final int BACK = 40;
 	/** A second click this soon after the page changed was meant for what was there before. */
 	static final long DOUBLE_CLICK = 400_000_000L;
+	private static final String PICK = "Press the key you want. Escape for no key";
 	private static final String UNDO = " You can undo it until you quit the game.";
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
 	/** The settings on the first one are not there to measure the game without the client. */
-	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED) : List.of(Tab.values());
+	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED, Tab.PVP) : List.of(Tab.values());
 	/** Stays the same the next time the menu opens. */
 	private static Tab tab = TABS.getFirst();
 	/** What "All off" and "Reset all" changed, the newest first. */
 	private static final Deque<Snapshot> UNDOS = new ArrayDeque<>();
 
 	/** The tiles of the open tab, or the ones found, also those that are not scrolled into view. */
-	private List<TileRow> tileRows = List.of();
+	private List<List<Module>> tileRows = List.of();
 	private final List<Tile> tiles = new ArrayList<>();
 	private final List<Button> tileButtons = new ArrayList<>();
 	private final List<Button> tabs = new ArrayList<>();
@@ -90,7 +98,21 @@ public final class MenuScreen extends ClientScreen {
 	/** For the keyboard: the switch of the feature whose settings are open, and one for each row of settings on screen. */
 	private KeyStop powerStop;
 	private final List<KeyStop> rowStops = new ArrayList<>();
-	private EditBox search;
+	private SmoothBox search;
+	/** Whether the tabs have room for pictures. */
+	private boolean pictures;
+	/** Each of these belongs to a feature, a setting, a tab or a cape: how far it is lit, and how far it is on. */
+	private final Map<Object, Motion> lights = new IdentityHashMap<>();
+	private final Map<Object, Motion> ons = new IdentityHashMap<>();
+	/** What is behind the name of the open tab goes over to the next one. */
+	private final Motion pillLeft = new Motion();
+	private final Motion pillRight = new Motion();
+	/** What is on a page comes up softly. */
+	private final Motion page = new Motion();
+	/** Where the last tab ends. */
+	private int tabsRight;
+	/** What the empty search box says. */
+	private String searchHint = "";
 	private final FavoritesPage favorites = new FavoritesPage(this);
 	/** Whether this is the first thing that a new player sees. */
 	private boolean welcome;
@@ -111,6 +133,8 @@ public final class MenuScreen extends ClientScreen {
 	private long pageChanged = System.nanoTime() - DOUBLE_CLICK;
 	/** Whether the key that was picked for the zoom is still down. It must not search as well. */
 	private boolean picking;
+	/** The key of the open feature while the player picks another one, or null. */
+	private KeyMapping waitingFor;
 	/** A held key repeats. Only its first press may switch something. */
 	private int heldKey = -1;
 	private String message = "";
@@ -122,9 +146,9 @@ public final class MenuScreen extends ClientScreen {
 	private String favoritesHelp = "";
 	/** The feature that was described last, so that its text is not built again for each frame. */
 	private Module described;
-	private String describedLock;
 	private String description = "";
 	private String wrapped = "";
+	private Look.Font wrappedIn;
 	private List<String> wrappedLines = List.of();
 
 	public MenuScreen(Screen parent) {
@@ -167,7 +191,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private int searchLeft() {
-		return right() - PAD - SEARCH;
+		return Math.max(right() - PAD - SEARCH, tabsRight + 4);
 	}
 
 	private int bodyTop() {
@@ -185,9 +209,8 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected void build() {
 		int room = height - HEADER - HINT - FOOTER;
-		tileHeight = room >= 2 * (TITLE + TILE_HEIGHT + GAP) - GAP ? TILE_HEIGHT : SMALL_TILE_HEIGHT;
-		// Each of them can have a title.
-		int row = TITLE + tileHeight + GAP;
+		tileHeight = room >= 2 * (TILE_HEIGHT + GAP) - GAP ? TILE_HEIGHT : SMALL_TILE_HEIGHT;
+		int row = tileHeight + GAP;
 		rows = room >= 3 * row - GAP ? 3 : 2;
 		body = tilesBody = rows * row - GAP;
 		favorites.layOut(left() + PAD, right() - PAD);
@@ -203,23 +226,27 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private void initTiles() {
-		int x = left() + PAD - 7;
+		int x = left() + PAD, room = right() - PAD - x, needed = 0;
+		for (Tab t : TABS) needed += tabWidth(t, true) + 2;
+		pictures = needed + 60 <= room;
 		for (Tab t : TABS) {
-			int w = font.width(t.label) + 14;
+			int w = tabWidth(t, pictures);
 			Button button = Button.builder(Component.literal(t.label), b -> {
 				tab = t;
 				firstRow = 0;
+				page.restart();
 				search.setValue("");
 				rebuildWidgets();
-			}).bounds(x, top() + 7, w, 17).build();
+			}).bounds(x, top() + 8, w, TAB_HEIGHT).build();
+			ButtonLook.set(button, ButtonLook.HIDDEN);
 			tabs.add(addRenderableWidget(button));
 			x += w + 2;
 		}
+		tabsRight = x - 2;
+		int from = searchLeft() + TAB_SIDE + TAB_ICON + TAB_BETWEEN, to = right() - PAD - 6;
+		searchHint = Paint.width("Type to search", Shapes.TEXT, false, dots()) <= to - from ? "Type to search" : "Search";
 		String query = search == null ? "" : search.getValue();
-		search = new EditBox(font, searchLeft() + 5, top() + 12, SEARCH - 10, 10, Component.literal("Search"));
-		search.setBordered(false);
-		search.setTextColor(Theme.current().text);
-		search.setTextShadow(false);
+		search = new SmoothBox(from, top() + 11, to - from, 10, dots(), "Search");
 		search.setValue(query);
 		search.setResponder(text -> {
 			firstRow = 0;
@@ -227,6 +254,10 @@ public final class MenuScreen extends ClientScreen {
 		});
 		addRenderableWidget(search);
 		placeTiles();
+	}
+
+	private int tabWidth(Tab t, boolean picture) {
+		return (int) Math.ceil(Paint.width(t.label, Shapes.TEXT, false, dots())) + (picture ? 2 * TAB_SIDE + TAB_ICON + TAB_BETWEEN : 14);
 	}
 
 	/** The buttons of the open tab, or while searching, of any tab where they match. */
@@ -237,8 +268,8 @@ public final class MenuScreen extends ClientScreen {
 		Action tune = new Action("Auto-tune", "more fps boost low-end mode graphics", () -> Game.setScreen(new TuneScreen(this)));
 		Action benchmark = new Action("Benchmark", "more fps test framerate", this::startBenchmark);
 		Action allOff = new Action("All off", "disable everything", () -> changeAll(m -> {
-			// A part without a tile could not be switched on again. Server lock only keeps the player within the rules.
-			if (m.hasTile() && m != Modules.SERVER_LOCK) m.enabled.set(false);
+			// A part without a tile could not be switched on again.
+			if (m.hasTile()) m.enabled.set(false);
 		}));
 		Action resetAll = new Action("Reset all", "default restore", () -> changeAll(m -> {
 			m.enabled.reset();
@@ -260,7 +291,7 @@ public final class MenuScreen extends ClientScreen {
 		}
 		switch (tab) {
 			case FAVORITES -> footer(List.of(tune, move), List.of(new Action("Done", "", this::onClose)));
-			case HUD -> footer(List.of(move, presets), List.of());
+			case HUD, PVP -> footer(List.of(move, presets), List.of());
 			case GAME -> footer(List.of(theme), everything);
 			case SPEED -> footer(List.of(tune, benchmark), List.of());
 		}
@@ -278,14 +309,20 @@ public final class MenuScreen extends ClientScreen {
 
 	private void changePage() {
 		pageChanged = System.nanoTime();
+		page.restart();
 		dragging = null;
+		waitingFor = null;
 		rebuildWidgets();
 	}
 
 	private void initSettings(Module m) {
 		if (search != null) Game.typing(search, false);
-		addRenderableWidget(Button.builder(Component.literal("< Back"), b -> onClose()).bounds(left() + PAD, top() + 7, 44, 17).build());
-		powerStop = addRenderableWidget(new KeyStop(switchLeft(), top() + 10, 22, 11, () -> m.name + (m.on() ? ": On" : ": Off"), event -> {
+		// No taller than its settings need, but it stays where it was. The capes need the room for their pictures.
+		body = m == Modules.CAPES ? tilesBody : Math.min(tilesBody, Math.max(4, m.settings().size()) * SETTING_ROW + 4);
+		Button back = Button.builder(Component.literal("< Back"), b -> onClose()).bounds(left() + PAD, top() + 8, BACK, TAB_HEIGHT).build();
+		ButtonLook.set(back, new ButtonLook(ButtonLook.Kind.PLAIN, null, "Back"));
+		addRenderableWidget(back);
+		powerStop = addRenderableWidget(new KeyStop(switchLeft(), top() + 10, Shapes.SWITCH_WIDTH, Shapes.SWITCH_HEIGHT, () -> m.name + (m.on() ? ": On" : ": Off"), event -> {
 			if (!event.isSelection() && !(m.enabled.get() ? event.isLeft() : event.isRight())) return false;
 			toggle(m);
 			return true;
@@ -301,7 +338,31 @@ public final class MenuScreen extends ClientScreen {
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
+		KeyMapping key = keyOf(m);
+		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
+			waitingFor = key;
+			message = PICK;
+		}));
 		footer(PneumonoClient.BASELINE ? List.of() : actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
+	}
+
+	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
+	private static KeyMapping keyOf(Module m) {
+		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : m == Modules.FREELOOK ? PneumonoClient.FREELOOK_KEY : m == Modules.FREECAM ? PneumonoClient.FREECAM_KEY : null;
+	}
+
+	private void bindOpen(InputConstants.Key key) {
+		if (!key.equals(InputConstants.UNKNOWN) && key.equals(Game.boundKey(PneumonoClient.MENU_KEY))) {
+			message = "That key opens this menu. Pick another one";
+			return;
+		}
+		waitingFor.setKey(key);
+		KeyMapping.resetMapping();
+		minecraft.options.save();
+		message = "";
+		described = null;
+		// Its button says which key it is.
+		changePage();
 	}
 
 	/** Tab only stops at rows that have a setting. */
@@ -321,26 +382,30 @@ public final class MenuScreen extends ClientScreen {
 		int x = left() + PAD;
 		for (Action action : left) x = footerButton(action, x);
 		x = right() - PAD + GAP;
-		for (Action action : right) x -= font.width(action.label) + 16 + GAP;
+		for (Action action : right) x -= footerWidth(action) + GAP;
 		for (Action action : right) x = footerButton(action, x);
 	}
 
+	private int footerWidth(Action action) {
+		return (int) Math.ceil(ButtonLook.Kind.PLAIN.width(action.label, FOOTER_BUTTON, dots()));
+	}
+
 	private int footerButton(Action action, int x) {
-		int w = font.width(action.label) + 16;
-		footer.add(addRenderableWidget(Button.builder(Component.literal(action.label), b -> action.run.run()).bounds(x, footerTop(), w, 18).build()));
+		int w = footerWidth(action);
+		Button button = Button.builder(Component.literal(action.label), b -> action.run.run()).bounds(x, footerTop(), w, FOOTER_BUTTON).build();
+		// The one that closes this, for who does not know another way.
+		if (action.label.equals("Done")) ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.MAIN, null, null));
+		footer.add(addRenderableWidget(button));
 		return x + w + GAP;
 	}
 
-	private List<TileRow> findRows() {
+	/** Tiles next to each other. */
+	private List<List<Module>> findRows() {
 		String query = search.getValue();
-		List<TileRow> found = new ArrayList<>();
-		if (!query.isBlank()) addRows(found, null, Search.find(Modules.TILES, query, Icons::words));
-		else for (TileGroup group : tab.groups) addRows(found, group.title(), group.modules());
+		List<Module> modules = query.isBlank() ? tab.modules : Search.find(Modules.TILES, query, Icons::words);
+		List<List<Module>> found = new ArrayList<>();
+		for (int i = 0; i < modules.size(); i += COLUMNS) found.add(modules.subList(i, Math.min(i + COLUMNS, modules.size())));
 		return found;
-	}
-
-	private static void addRows(List<TileRow> rows, String title, List<Module> modules) {
-		for (int i = 0; i < modules.size(); i += COLUMNS) rows.add(new TileRow(i == 0 ? title : null, modules.subList(i, Math.min(i + COLUMNS, modules.size()))));
 	}
 
 	/** Puts a button under every tile that is on screen. The search box stays, so it keeps the cursor. */
@@ -366,11 +431,10 @@ public final class MenuScreen extends ClientScreen {
 		idleHelp = HELP + (lastRow() > 0 ? " Scroll for more." : "") + (menuKeyTypes() ? " Escape closes the menu." : "");
 		int inner = panelWidth() - 2 * PAD + GAP, y = bodyTop();
 		for (int row = firstRow; row < Math.min(tileRows.size(), firstRow + rows); row++) {
-			TileRow tileRow = tileRows.get(row);
-			if (tileRow.title != null) y += TITLE;
-			for (int column = 0; column < tileRow.modules.size(); column++) {
+			List<Module> tileRow = tileRows.get(row);
+			for (int column = 0; column < tileRow.size(); column++) {
 				int x = left() + PAD + inner * column / COLUMNS;
-				addTile(tileRow.modules.get(column), row, x, y, left() + PAD + inner * (column + 1) / COLUMNS - GAP - x);
+				addTile(tileRow.get(column), row, x, y, left() + PAD + inner * (column + 1) / COLUMNS - GAP - x);
 			}
 			y += tileHeight + GAP;
 		}
@@ -380,11 +444,13 @@ public final class MenuScreen extends ClientScreen {
 	private void addTile(Module m, int row, int x, int y, int w) {
 		Button button = Button.builder(Component.literal(m.name), b -> toggle(m))
 				.createNarration(text -> Component.literal(m.name + (m.on() ? ", on. " : ", off. ") + describe(m))).bounds(x, y, w, tileHeight).build();
+		ButtonLook.set(button, ButtonLook.HIDDEN);
 		tileButtons.add(addRenderableWidget(button));
 		Button dots = null;
 		if (hasSettings(m)) {
 			// After its tile, so that Tab goes there second. clicked() gives it the mouse first.
 			dots = Button.builder(Component.literal(m.name + " settings"), b -> openSettings(m)).bounds(x + w - DOTS, y, DOTS, DOTS).build();
+			ButtonLook.set(dots, ButtonLook.HIDDEN);
 			tileButtons.add(addRenderableWidget(dots));
 		}
 		tiles.add(new Tile(m, button, dots, row));
@@ -399,12 +465,9 @@ public final class MenuScreen extends ClientScreen {
 		return Math.max(0, open == null ? tileRows.size() - rows : open.shownSettings().size() - settingRows());
 	}
 
-	/**
-	 * A server's rules decide about a locked feature, so a click must not change what the player picked for other servers. In
-	 * baseline mode the menu is only there for the benchmark.
-	 */
+	/** In baseline mode the menu is only there for the benchmark. */
 	void toggle(Module m) {
-		if (m.lockedBy() != null || PneumonoClient.BASELINE) return;
+		if (PneumonoClient.BASELINE) return;
 		m.enabled.toggle();
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
 	}
@@ -441,64 +504,92 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		draw.fill(left() - 1, top() - 1, right() + 1, top() + panelHeight() + 1, theme.hover);
-		draw.fill(left(), top(), right(), top() + panelHeight(), theme.panel);
-		if (open != null) return;
-		draw.fill(searchLeft(), top() + 7, right() - PAD, top() + 24, Theme.mix(theme.panel, theme.hover, 0.6));
-		draw.fill(searchLeft(), top() + 23, right() - PAD, top() + 24, !search.getValue().isBlank() ? theme.accent : theme.dim);
+		Paint paint = Paint.on(draw);
+		Shapes.panel(paint, theme, left(), top(), panelWidth(), panelHeight());
+		if (open == null) {
+			boolean over = mouseX >= searchLeft() && mouseX < right() - PAD && mouseY >= top() + 8 && mouseY < top() + 8 + TAB_HEIGHT;
+			Shapes.field(paint, theme, searchLeft(), top() + 8, right() - PAD - searchLeft(), TAB_HEIGHT, light(search, over || !search.getValue().isBlank()));
+		}
+		paint.done();
+	}
+
+	private float light(Object thing, boolean lit) {
+		return lights.computeIfAbsent(thing, t -> new Motion()).go(lit);
+	}
+
+	private float on(Object thing, boolean on) {
+		return ons.computeIfAbsent(thing, t -> new Motion()).at(on);
 	}
 
 	@Override
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		if (open == null) drawTiles(draw, theme, mouseX, mouseY);
-		else drawSettings(draw, theme, open, mouseX, mouseY);
-		if (!message.isEmpty()) Backdrop.banner(draw, message, width / 2, bodyTop() + body + 8);
+		Paint paint = Paint.on(draw);
+		if (open == null) drawTiles(paint, theme, mouseX, mouseY);
+		else drawSettings(paint, theme, open, mouseX, mouseY);
+		if (!message.isEmpty()) Shapes.banner(paint, theme, message, width / 2F, bodyTop() + body + HINT / 2F);
+		paint.done();
+		// These two are made of the game's own squares.
+		if (open == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
+		if (open == Modules.CAPES) for (Capes.Design design : Capes.Design.values()) {
+			Modules.CAPES.drawPreview(draw, design, (capeLeft(design.ordinal()) + capeLeft(design.ordinal() + 1) - GAP - 10 * capeCell()) / 2, capesTop() + 6, capeCell());
+		}
 	}
 
-	private void drawTiles(Draw draw, Theme theme, int mouseX, int mouseY) {
-		boolean searching = !search.getValue().isBlank();
+	private void drawTabs(Paint paint, Theme theme, boolean searching, int mouseX, int mouseY) {
+		float middle = top() + 8 + TAB_HEIGHT / 2F;
+		if (!searching) {
+			Button b = tabs.get(TABS.indexOf(tab));
+			float from = pillLeft.follow(b.getX()), to = pillRight.follow(b.getX() + b.getWidth());
+			paint.glow(from, top() + 10, to - from, TAB_HEIGHT, 5, 7, Theme.alpha(theme.accent, 75));
+			paint.round(from, top() + 8, to - from, TAB_HEIGHT, 5, theme.light() ? theme.accent : Theme.mix(theme.accent, 0xFFFFFFFF, 0.12), theme.accent);
+		}
 		for (int i = 0; i < tabs.size(); i++) {
 			Button b = tabs.get(i);
-			boolean chosen = !searching && TABS.get(i) == tab;
-			draw.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), theme.panel);
-			int color = ThemedButtons.byKeyboard(b) ? theme.text : chosen ? theme.accent : b.isMouseOver(mouseX, mouseY) ? theme.text : theme.dim;
-			draw.plainText(TABS.get(i).label, b.getX() + 7, b.getY() + 4, color);
-			if (chosen) draw.fill(b.getX() + 7, b.getY() + 15, b.getX() + b.getWidth() - 7, b.getY() + 16, theme.accent);
+			Tab t = TABS.get(i);
+			float on = on(t, !searching && t == tab), light = light(t, b.isMouseOver(mouseX, mouseY) || ButtonLook.byKeyboard(b));
+			if (light > 0 && on < 1) paint.round(b.getX(), b.getY(), b.getWidth(), TAB_HEIGHT, 5, Theme.alpha(theme.text, Math.round(16 * light * (1 - on))));
+			if (ButtonLook.byKeyboard(b)) paint.ring(b.getX(), b.getY(), b.getWidth(), TAB_HEIGHT, 5, theme.text);
+			int color = Paint.mix(Paint.mix(theme.dim, theme.text, light), theme.onAccent, on);
+			if (pictures) paint.icon(t.icon, b.getX() + TAB_SIDE, middle - TAB_ICON / 2F, TAB_ICON, color, color);
+			paint.text(t.label, b.getX() + (pictures ? TAB_SIDE + TAB_ICON + TAB_BETWEEN : 7), middle, Shapes.TEXT, false, color);
 		}
-		// Not the box's own hint, because that one has a shadow, which smears on the light theme. Leaves room for the cursor.
-		if (!searching) draw.plainText("Type to search", searchLeft() + 12, top() + 12, theme.dim);
+		paint.icon("search", searchLeft() + TAB_SIDE - 1, middle - TAB_ICON / 2F, TAB_ICON, searching ? theme.accent : theme.dim, theme.dim);
+		// Not the box's own hint, because that one is in the game's letters. Leaves room for the cursor.
+		if (search.getValue().isEmpty()) paint.text(searchHint, search.getX() + 2, middle, Shapes.TEXT, false, theme.dim);
+		search.write(paint, theme);
+	}
+
+	private void drawTiles(Paint paint, Theme theme, int mouseX, int mouseY) {
+		boolean searching = !search.getValue().isBlank();
+		drawTabs(paint, theme, searching, mouseX, mouseY);
+		float shown = page.go(true), sink = (1 - shown) * 4;
 		if (favorites()) {
-			String help = favorites.draw(draw, theme, mouseX, mouseY);
-			scrollBar(draw, theme, favorites.lines(), favoritesBody / FavoritesPage.ROW);
+			paint.fade(shown);
+			String help = favorites.draw(paint, theme, sink, mouseX, mouseY);
+			paint.fade(1);
+			scrollBar(paint, theme, favorites.lines(), favoritesBody / FavoritesPage.ROW);
 			if (help == null) help = footerHelp(mouseX, mouseY);
-			drawHint(draw, help != null ? help : favoritesHelp, theme);
+			drawHint(paint, help != null ? help : favoritesHelp, theme);
 			return;
 		}
-		int titleTop = bodyTop();
-		for (int row = firstRow; row < Math.min(tileRows.size(), firstRow + rows); row++) {
-			String title = tileRows.get(row).title;
-			if (title != null) {
-				draw.plainText(title, left() + PAD, titleTop + 1, theme.dim);
-				titleTop += TITLE;
-			}
-			titleTop += tileHeight + GAP;
-		}
+		paint.fade(shown);
 		Module chosen = null;
 		boolean overTile = tiles.stream().anyMatch(t -> t.button.isMouseOver(mouseX, mouseY));
 		for (int i = 0; i < tiles.size(); i++) {
 			Tile tile = tiles.get(i);
 			boolean hover = tile.button.isMouseOver(mouseX, mouseY);
-			boolean dotsChosen = tile.dots != null && ThemedButtons.byKeyboard(tile.dots);
-			boolean lit = hover || dotsChosen || ThemedButtons.byKeyboard(tile.button) || searching && i == 0 && !overTile;
-			drawTile(draw, theme, tile, lit, dotsChosen || tile.dots != null && tile.dots.isMouseOver(mouseX, mouseY));
+			boolean dotsChosen = tile.dots != null && ButtonLook.byKeyboard(tile.dots);
+			boolean lit = hover || dotsChosen || ButtonLook.byKeyboard(tile.button) || searching && i == 0 && !overTile;
+			drawTile(paint, theme, tile, sink, light(tile.module, lit), dotsChosen || tile.dots != null && tile.dots.isMouseOver(mouseX, mouseY));
 			if (hover || chosen == null && lit) chosen = tile.module;
 		}
-		if (tiles.isEmpty()) Backdrop.centered(draw, footer.isEmpty() ? "Nothing found" : "See the buttons below", width / 2, bodyTop() + body / 2 - 4, theme.dim);
-		scrollBar(draw, theme, tileRows.size(), rows);
+		if (tiles.isEmpty()) paint.centered(footer.isEmpty() ? "Nothing found" : "See the buttons below", width / 2F, bodyTop() + body / 2F, Shapes.TEXT, false, theme.dim);
+		paint.fade(1);
+		scrollBar(paint, theme, tileRows.size(), rows);
 		String help = footerHelp(mouseX, mouseY);
 		if (help == null) help = chosen != null ? description(chosen) : tiles.isEmpty() ? "" : idleHelp;
-		drawHint(draw, help, theme);
+		drawHint(paint, help, theme);
 	}
 
 	private String favoritesHelp() {
@@ -511,10 +602,10 @@ public final class MenuScreen extends ClientScreen {
 	/** What the button under the mouse or chosen with Tab does, or null when there is nothing to explain. */
 	private String footerHelp(int mouseX, int mouseY) {
 		for (Button b : footer) {
-			if (!b.isMouseOver(mouseX, mouseY) && !ThemedButtons.byKeyboard(b)) continue;
+			if (!b.isMouseOver(mouseX, mouseY) && !ButtonLook.byKeyboard(b)) continue;
 			switch (b.getMessage().getString()) {
 				case "All off" -> {
-					return "Turns off every feature on every tab except Server lock." + UNDO;
+					return "Turns off every feature on every tab." + UNDO;
 				}
 				case "Reset all" -> {
 					return "Puts every feature, setting and HUD position back to how it came." + UNDO;
@@ -531,117 +622,91 @@ public final class MenuScreen extends ClientScreen {
 		return null;
 	}
 
-	private void drawTile(Draw draw, Theme theme, Tile tile, boolean lit, boolean onDots) {
+	private void drawTile(Paint paint, Theme theme, Tile tile, float sink, float light, boolean onDots) {
 		Module m = tile.module;
-		int x = tile.button.getX();
-		int y = tile.button.getY();
-		int w = tile.button.getWidth();
-		int bottom = y + tileHeight;
-		boolean on = m.on();
-		int stone = Theme.mix(theme.panel, theme.hover, lit ? 1 : 0.5);
-		// The frame is what the stone leaves free. A thin line on top can end up under the stone, because the game sorts by rounded sizes.
-		int edge = lit ? 1 : 0;
-		int floor = bottom - (on ? 2 : edge);
-		if (lit || on) draw.fill(x, y, x + w, bottom, on ? theme.accent : theme.dim);
-		draw.fill(x + edge, y + edge, x + w - edge, floor, stone);
-		if (on) {
-			// Heat rising from the bottom edge.
-			for (int step = 0; step < 8; step++) {
-				draw.fill(x + edge, bottom - 5 * (8 - step), x + w - edge, Math.min(floor, bottom - 5 * (7 - step)), Theme.mix(stone, theme.lavaCool, 0.05 * (step + 1)));
-			}
+		float x = tile.button.getX(), y = tile.button.getY() + sink - 1.4F * light, w = tile.button.getWidth(), h = tileHeight, middle = x + w / 2;
+		float on = on(m, m.on());
+		if (light > 0) paint.glow(x, y + 3, w, h, TILE_CORNER, 7, Theme.alpha(0, Math.round((theme.light() ? 50 : 110) * light)));
+		// Nothing of the shadow shows through it.
+		if (light > 0) paint.round(x, y, w, h, TILE_CORNER, Theme.alpha(theme.panel, Math.round(255 * light)));
+		// Warm from below while it is on.
+		paint.round(x, y, w, h, TILE_CORNER, Theme.alpha(theme.text, 10 + Math.round(9 * on + 9 * light)), Paint.mix(Theme.alpha(theme.text, 8 + Math.round(9 * light)), Theme.alpha(theme.accent, 74), on));
+		int edge = Paint.mix(Theme.alpha(theme.text, 20), Theme.alpha(theme.accent, 105), on);
+		paint.ring(x, y, w, h, TILE_CORNER, Paint.mix(edge, on > 0.5F ? theme.accent : Theme.alpha(theme.text, 150), light));
+		if (on > 0) {
+			float bar = 17 * on;
+			paint.glow(middle - bar / 2, y + h - 2, bar, 1.4F, 0.7F, 5, Theme.alpha(theme.accent, Math.round(120 * on)));
+			paint.round(middle - bar / 2, y + h - 2, bar, 1.4F, 0.7F, theme.accent);
 		}
-		int main = on ? theme.accent : theme.dim;
-		if (m.lockedBy() != null) drawLock(draw, x + 5, y + 4, theme.text);
-		String label = Icons.label(m);
-		int space = label.indexOf(' ');
-		boolean twoLines = space > 0 && draw.textWidth(label) > w - 4;
-		int cell = tileHeight == TILE_HEIGHT ? 3 : 2;
-		Icons.draw(draw, m, x + (w - Icons.SIZE * cell) / 2, y + (twoLines ? 4 : 7), cell, main, Theme.mix(stone, on ? theme.text : theme.dim, on ? 0.75 : 0.5));
-		if (twoLines) drawLabel(draw, label.substring(0, space), x, w, bottom - 22, on ? theme.text : theme.dim);
-		drawLabel(draw, twoLines ? label.substring(space + 1) : label, x, w, bottom - (twoLines ? 12 : 15), on ? theme.text : theme.dim);
-		if (tile.dots == null) return;
-		int dots = onDots ? theme.accent : lit ? theme.text : Theme.mix(stone, theme.dim, 0.6);
-		for (int i = 0; i < 3; i++) draw.fill(x + w - 9 + 3 * i - 1, y + 4, x + w - 8 + 3 * i, y + 6, dots);
+		int main = Paint.mix(Paint.mix(theme.dim, theme.text, light * 0.6F), theme.accent, on);
+		float icon = h * 0.27F;
+		Icons.paint(paint, m, middle - icon / 2, y + h * 0.36F - icon / 2, icon, main, Paint.mix(Theme.alpha(main, 170), theme.text, on));
+		paint.centered(paint.fit(Icons.label(m), Shapes.TEXT, true, w - 6), middle, y + h * 0.7F, Shapes.TEXT, true, Paint.mix(Paint.mix(theme.dim, theme.text, light * 0.6F), theme.text, on));
+		if (tile.dots != null) Shapes.dots(paint, x + w - 12, y + 6.5F, onDots ? theme.accent : Paint.mix(Theme.alpha(theme.dim, 150), theme.text, light));
 	}
 
-	static void drawLock(Draw draw, int x, int y, int color) {
-		draw.fill(x + 1, y, x + 5, y + 1, color);
-		draw.fill(x + 1, y + 1, x + 2, y + 3, color);
-		draw.fill(x + 4, y + 1, x + 5, y + 3, color);
-		draw.fill(x, y + 3, x + 6, y + 8, color);
-	}
-
-	private void drawLabel(Draw draw, String text, int x, int w, int y, int color) {
-		String fitted = fit(text, w - 2);
-		draw.plainText(fitted, x + (w - draw.textWidth(fitted)) / 2, y, color);
-	}
-
-	private void drawSettings(Draw draw, Theme theme, Module m, int mouseX, int mouseY) {
-		draw.plainText(m.name, left() + PAD + 54, top() + 12, theme.text);
-		if (powerStop.chosen()) draw.outline(switchLeft() - 2, top() + 8, 26, 15, theme.text);
-		drawSwitch(draw, theme, m.on(), switchLeft(), top() + 10);
-		if (m == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
+	private void drawSettings(Paint paint, Theme theme, Module m, int mouseX, int mouseY) {
+		float shown = page.go(true), sink = (1 - shown) * 4, middle = top() + 8 + TAB_HEIGHT / 2F, name = left() + PAD + BACK + 9;
+		Icons.paint(paint, m, name, middle - 5.5F, 11, theme.accent, theme.text);
+		paint.text(m.name, name + 16, middle, Shapes.HEADING, true, theme.text);
+		if (powerStop.chosen()) paint.ring(switchLeft() - 2, top() + 8, Shapes.SWITCH_WIDTH + 4, Shapes.SWITCH_HEIGHT + 4, 8, theme.text);
+		Shapes.toggle(paint, theme, switchLeft(), top() + 10, on(m, m.on()));
 		List<Setting<?>> settings = m.shownSettings();
 		String hint = description(m);
 		placeRows();
+		paint.fade(shown);
 		boolean byKeyboard = rowStops.stream().anyMatch(KeyStop::chosen);
 		for (int i = 0; i < Math.min(settingRows(), settings.size() - firstRow); i++) {
 			int y = bodyTop() + i * SETTING_ROW;
 			boolean hover = byKeyboard ? rowStops.get(i).chosen() : mouseX >= left() + PAD && mouseX < right() - PAD && mouseY >= y && mouseY < y + SETTING_ROW;
 			Setting<?> s = settings.get(firstRow + i);
-			drawSetting(draw, theme, s, y, hover);
+			drawSetting(paint, theme, s, y + sink, light(s, hover), mouseX);
 			if (!hover) continue;
-			if (font.width(s.name) > nameWidth(s)) hint = s.name;
+			if (paint.width(s.name, Shapes.TEXT, false) > nameWidth(s)) hint = s.name;
 			if (s instanceof Setting.Choice<?> c && c.get() instanceof Theme) {
 				for (Theme t : Theme.values()) if (byKeyboard ? t == c.get() : overSwatch(t, mouseX)) hint = t.name().charAt(0) + t.name().substring(1).toLowerCase(Locale.ROOT);
 			}
 		}
-		if (m == Modules.CAPES) drawCapes(draw, theme, mouseX, mouseY);
-		scrollBar(draw, theme, settings.size(), settingRows());
-		drawHint(draw, hint, theme);
+		paint.fade(1);
+		if (m == Modules.CAPES) drawCapes(paint, theme, mouseX, mouseY);
+		scrollBar(paint, theme, settings.size(), settingRows());
+		drawHint(paint, hint, theme);
 	}
 
-	private void drawSetting(Draw draw, Theme theme, Setting<?> s, int y, boolean hover) {
-		if (hover) draw.fill(left() + PAD, y, right() - PAD, y + SETTING_ROW, Theme.mix(theme.panel, theme.hover, 0.6));
-		draw.plainText(fit(s.name, nameWidth(s)), left() + PAD + 4, y + 5, theme.text);
+	private void drawSetting(Paint paint, Theme theme, Setting<?> s, float y, float light, int mouseX) {
+		Shapes.lit(paint, theme, left() + PAD, y, panelWidth() - 2 * PAD, SETTING_ROW, light);
+		float middle = y + SETTING_ROW / 2F;
+		paint.text(paint.fit(s.name, Shapes.TEXT, false, nameWidth(s)), left() + PAD + 5, middle, Shapes.TEXT, false, theme.text);
 		int valueRight = right() - PAD - 4;
 		switch (s) {
-			case Setting.Bool b -> drawSwitch(draw, theme, b.get(), switchLeft(), y + 3);
+			case Setting.Bool b -> Shapes.toggle(paint, theme, switchLeft(), middle - Shapes.SWITCH_HEIGHT / 2F, on(b, b.get()));
 			case Setting.Choice<?> c when c.get() instanceof Theme chosen -> {
 				for (Theme t : Theme.values()) {
-					int x = swatchLeft(t.ordinal());
-					if (t == chosen) draw.fill(x - 2, y + 1, x + 15, y + 16, theme.text);
-					draw.fill(x - 1, y + 2, x + 14, y + 15, t.panel);
-					draw.fill(x + 3, y + 6, x + 10, y + 11, t.accent);
+					float x = swatchLeft(t.ordinal()), side = 13;
+					float over = light(t, light > 0 && overSwatch(t, mouseX)), on = on(t, t == chosen);
+					paint.round(x, middle - side / 2, side, side, side / 2, t.panel);
+					paint.ring(x, middle - side / 2, side, side, side / 2, Paint.mix(Theme.alpha(theme.text, 70 + Math.round(130 * over)), theme.text, on));
+					float dot = 5 + 2 * on;
+					paint.round(x + (side - dot) / 2, middle - dot / 2, dot, dot, dot / 2, t.accent);
 				}
 			}
-			case Setting.Choice<?> c -> {
-				String value = c.display();
-				draw.plainText("<", sliderLeft(), y + 5, theme.dim);
-				draw.plainText(">", valueRight - 5, y + 5, theme.dim);
-				draw.plainText(value, (sliderLeft() + valueRight - draw.textWidth(value)) / 2, y + 5, theme.accent);
-			}
+			case Setting.Choice<?> c -> Shapes.choice(paint, theme, c.display(), sliderLeft(), valueRight, middle, light, mouseX);
 			case Setting.Num n -> {
 				String value = n.display();
-				draw.plainText(value, valueRight - draw.textWidth(value), y + 5, theme.accent);
-				int x = sliderLeft() + (int) (n.fraction() * (sliderRight() - sliderLeft()));
-				draw.fill(sliderLeft(), y + 8, sliderRight(), y + 10, theme.dim);
-				draw.fill(sliderLeft(), y + 8, x, y + 10, theme.accent);
-				draw.fill(x - 2, y + 4, x + 2, y + 14, theme.text);
+				paint.text(value, valueRight - paint.width(value, Shapes.TEXT, false), middle, Shapes.TEXT, false, theme.accent);
+				Shapes.slider(paint, theme, sliderLeft(), sliderRight(), middle, (float) n.fraction(), n == dragging ? 1 : light, true);
 			}
 		}
 	}
 
 	/** Every cape next to each other, because a name does not say what it looks like. */
-	private void drawCapes(Draw draw, Theme theme, int mouseX, int mouseY) {
-		int cell = capeCell();
+	private void drawCapes(Paint paint, Theme theme, int mouseX, int mouseY) {
 		for (Capes.Design design : Capes.Design.values()) {
-			int x = capeLeft(design.ordinal()), w = capeLeft(design.ordinal() + 1) - GAP - x;
-			boolean chosen = design == Modules.CAPES.design.get(), hover = capeAt(mouseX, mouseY) == design;
-			if (chosen || hover) draw.fill(x, capesTop(), x + w, capesTop() + capesHeight(), chosen ? theme.accent : theme.dim);
-			draw.fill(x + 1, capesTop() + 1, x + w - 1, capesTop() + capesHeight() - 1, Theme.mix(theme.panel, theme.hover, hover ? 1 : 0.5));
-			Modules.CAPES.drawPreview(draw, design, x + (w - 10 * cell) / 2, capesTop() + 5, cell);
-			drawLabel(draw, design.label, x, w, capesTop() + capesHeight() - 12, chosen ? theme.text : theme.dim);
+			float x = capeLeft(design.ordinal()), w = capeLeft(design.ordinal() + 1) - GAP - x;
+			float on = on(design, design == Modules.CAPES.design.get()), light = light(design, capeAt(mouseX, mouseY) == design);
+			paint.round(x, capesTop(), w, capesHeight(), TILE_CORNER, Theme.alpha(theme.text, 10 + Math.round(9 * on + 9 * light)), Paint.mix(Theme.alpha(theme.text, 8 + Math.round(9 * light)), Theme.alpha(theme.accent, 74), on));
+			paint.ring(x, capesTop(), w, capesHeight(), TILE_CORNER, Paint.mix(Paint.mix(Theme.alpha(theme.text, 20), Theme.alpha(theme.text, 150), light), theme.accent, on));
+			paint.centered(paint.fit(design.label, Shapes.SMALL, false, w - 4), x + w / 2, capesTop() + capesHeight() - 8, Shapes.SMALL, false, Paint.mix(theme.dim, theme.text, Math.max(on, light)));
 		}
 	}
 
@@ -676,24 +741,13 @@ public final class MenuScreen extends ClientScreen {
 		return x >= swatchLeft(t.ordinal()) - 2 && x < swatchLeft(t.ordinal()) + 16;
 	}
 
-	static void drawSwitch(Draw draw, Theme theme, boolean on, int x, int y) {
-		draw.fill(x, y, x + 22, y + 11, on ? theme.accent : Theme.mix(theme.panel, theme.dim, 0.35));
-		int knob = on ? x + 12 : x + 1;
-		draw.fill(knob, y + 1, knob + 9, y + 10, on ? theme.text : theme.dim);
-	}
-
-	private void scrollBar(Draw draw, Theme theme, int rows, int visible) {
-		if (rows <= visible) return;
-		int x = right() - 6;
-		draw.fill(x, bodyTop(), x + 2, bodyTop() + body, theme.hover);
-		draw.fill(x, bodyTop() + body * firstRow / rows, x + 2, bodyTop() + body * (firstRow + visible) / rows, theme.dim);
+	private void scrollBar(Paint paint, Theme theme, int rows, int visible) {
+		if (rows > visible) Shapes.scrollBar(paint, theme, right() - 6, bodyTop(), body, firstRow / (float) rows, (firstRow + visible) / (float) rows);
 	}
 
 	String description(Module m) {
-		String lock = m == Modules.SPRINT_TOGGLE ? Modules.SPRINT_TOGGLE.alwaysLockedBy() : m.lockedBy();
-		if (m != described || !Objects.equals(lock, describedLock)) {
+		if (m != described) {
 			described = m;
-			describedLock = lock;
 			description = describe(m);
 		}
 		return description;
@@ -701,9 +755,13 @@ public final class MenuScreen extends ClientScreen {
 
 	private static String describe(Module m) {
 		if (PneumonoClient.BASELINE) return "The game was started in baseline mode, to measure it without the client's features";
-		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
-		if (m == Modules.SPRINT_TOGGLE && Modules.SPRINT_TOGGLE.alwaysLockedBy() != null) return "Always sprint is off while you are on " + Modules.SPRINT_TOGGLE.alwaysLockedBy() + ", because of its rules. The sprint key still toggles";
+		if (m == Modules.FREELOOK || m == Modules.FREECAM) return withKey(m, keyOf(m));
+		if (m == Modules.AUTO_CLICKER) {
+			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY, other = OwnKeys.takenBy(key);
+			if (other != null) return OwnKeys.taken(key, other) + ". To use the auto clicker, pick another key in its settings";
+			return m.description + ". " + (key.isUnbound() ? "Pick a key for it in its settings" : key.getTranslatedKeyMessage().getString() + " starts and stops it") + ". Many servers do not allow this";
+		}
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
@@ -711,31 +769,26 @@ public final class MenuScreen extends ClientScreen {
 		return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
 	}
 
-	/** One or two quiet lines. Wrapped once for each text and size, not for each frame. */
-	private void drawHint(Draw draw, String text, Theme theme) {
-		if (!message.isEmpty()) return;
-		if (!wrapped.equals(text)) {
-			wrapped = text;
-			int max = panelWidth() - 2 * PAD;
-			String first = font.plainSubstrByWidth(text, max);
-			if (first.length() < text.length()) {
-				int space = first.lastIndexOf(' ');
-				if (space > 0) first = first.substring(0, space);
-				wrappedLines = List.of(first, fit(text.substring(first.length()).strip(), max));
-			} else {
-				wrappedLines = List.of(text);
-			}
-		}
-		for (int i = 0; i < wrappedLines.size(); i++) draw.plainText(wrappedLines.get(i), left() + PAD, bodyTop() + body + 6 + 10 * i, theme.dim);
+	private static String withKey(Module m, KeyMapping key) {
+		return (key.isUnbound() ? "Has no key yet, see its settings. " : key.getTranslatedKeyMessage().getString() + ": ") + m.description;
 	}
 
-	private String fit(String text, int max) {
-		if (font.width(text) <= max) return text;
-		return font.plainSubstrByWidth(text, max - font.width("...")) + "...";
+	/** One or two quiet lines. Wrapped once for each text and size, not for each frame. */
+	private void drawHint(Paint paint, String text, Theme theme) {
+		if (!message.isEmpty()) return;
+		if (!wrapped.equals(text) || wrappedIn != Modules.LOOK.font.get()) {
+			wrapped = text;
+			wrappedIn = Modules.LOOK.font.get();
+			int max = panelWidth() - 2 * PAD - 2, end = text.length();
+			while (paint.width(text.substring(0, end), Shapes.TEXT, false) > max && text.lastIndexOf(' ', end - 1) > 0) end = text.lastIndexOf(' ', end - 1);
+			wrappedLines = end == text.length() ? List.of(text) : List.of(text.substring(0, end), paint.fit(text.substring(end).strip(), Shapes.TEXT, false, max));
+		}
+		float y = bodyTop() + body + (wrappedLines.size() == 1 ? HINT / 2F : HINT / 2F - 5);
+		for (int i = 0; i < wrappedLines.size(); i++) paint.text(wrappedLines.get(i), left() + PAD + 1, y + 10 * i, Shapes.TEXT, false, theme.dim);
 	}
 
 	private int switchLeft() {
-		return right() - PAD - 26;
+		return right() - PAD - 4 - Shapes.SWITCH_WIDTH;
 	}
 
 	private int sliderLeft() {
@@ -747,7 +800,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private int swatchLeft(int i) {
-		return right() - PAD - 4 - 18 * (Theme.values().length - i) + 4;
+		return right() - PAD - 18 * (Theme.values().length - i) + 1;
 	}
 
 	@Override
@@ -760,6 +813,11 @@ public final class MenuScreen extends ClientScreen {
 			return true;
 		}
 		if (System.nanoTime() - pageChanged < DOUBLE_CLICK) return true;
+		if (waitingFor != null) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) waitingFor = null;
+			else bindOpen(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			return true;
+		}
 		if (favorites.waiting()) {
 			// Clicking is needed to play, so these two only stop waiting.
 			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) favorites.leave();
@@ -873,12 +931,14 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (picking) return true;
-		if (favorites.waiting()) {
+		if (waitingFor != null || favorites.waiting()) {
 			// Enter can start this, and repeats while it is held.
 			if (heldKey == event.key()) return true;
 			heldKey = event.key();
 			picking = true;
-			bindZoom(event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+			InputConstants.Key key = event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event);
+			if (waitingFor != null) bindOpen(key);
+			else bindZoom(key);
 			return true;
 		}
 		boolean typing = open == null && getFocused() == search;
@@ -919,11 +979,25 @@ public final class MenuScreen extends ClientScreen {
 		triggerImmediateNarration(true);
 	}
 
+	/** The arrow keys go straight up and down, so they would jump over a row that has no tile in this column. */
+	private boolean toShorterRow(int way) {
+		Tile from = tiles.stream().filter(t -> getFocused() == t.button || t.dots != null && getFocused() == t.dots).findFirst().orElse(null);
+		if (from == null) return false;
+		List<Tile> there = tiles.stream().filter(t -> t.row == from.row + way).toList();
+		long column = tiles.stream().filter(t -> t.row == from.row && t.button.getX() < from.button.getX()).count();
+		if (there.isEmpty() || column < there.size()) return false;
+		setFocused(there.getLast().button);
+		triggerImmediateNarration(true);
+		return true;
+	}
+
 	/** Tab and the arrow keys only know what is on screen. At the first and the last row of it, this scrolls on to the next one. */
 	private boolean scrolledByKey(KeyEvent event) {
 		boolean tab = event.isCycleFocus();
 		int way = event.isDown() || tab && !event.hasShiftDown() ? 1 : event.isUp() || tab ? -1 : 0;
-		if (way == 0 || firstRow + way < 0 || firstRow + way > lastRow()) return false;
+		if (way == 0) return false;
+		if (!tab && toShorterRow(way)) return true;
+		if (firstRow + way < 0 || firstRow + way > lastRow()) return false;
 		if (open != null) {
 			if (getFocused() != rowStops.get(way > 0 ? settingRows() - 1 : 0)) return false;
 			// The stop stays where it is, and the next setting comes to it.
@@ -996,6 +1070,7 @@ public final class MenuScreen extends ClientScreen {
 		// The next screen gets its release.
 		heldKey = -1;
 		picking = false;
+		waitingFor = null;
 		favorites.leave();
 		PneumonoClient.save();
 	}

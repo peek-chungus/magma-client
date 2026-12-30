@@ -31,8 +31,20 @@ like that has to bring installed copies along, also in Prism's `instance.cfg`, w
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
-the tick. Do not add anything that plays for the user or shows what the game hides. There is one exception, which the owner of the
-client decided: "No fog" is on by default. Server lock (`ServerLock`) keeps it off on servers whose rules do not allow it.
+the tick. Do not add anything that plays for the user or shows what the game hides. There are four exceptions:
+
+- "No fog" is on by default, which the owner of the client decided.
+- "Play while loading" (`KeepPlaying`) shows the world behind the loading screen of resource packs and lets the player go on. The owner
+  asked for that. That it is on by default, also on servers, is the choice of the Claude session that built it. It must not change
+  when a server hears that a pack is loaded.
+- There is an auto clicker for farms (`AutoClicker`), which is off by default. The owner decided that too. It only presses the game's
+  own attack or use key once in a while. The owner also asked for its random range, a plain setting around the pause that is 0 at
+  first. More than that is not allowed: it must not aim, pick targets, copy how people click, or do anything because of an anticheat.
+- Freecam (`OwnCamera`) is off by default. The owner asked for it "without restrictions" (2026-12-30), so it also works on servers and
+  goes through blocks there. It must say once that many servers do not allow it, and never hide from a server or an anticheat.
+
+The client does not switch features off on servers whose rules do not allow them. The owner decided that (2026-12-30) and had the
+"Server lock" that did so removed. It only tells the player, once per join (`ServerNotice`, with the rules in `ServerRules`).
 
 **Before the title screen**
 

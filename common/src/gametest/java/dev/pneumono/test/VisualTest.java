@@ -120,16 +120,6 @@ public final class VisualTest implements FabricClientGameTest {
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(2);
 		check(Modules.FOG.on() && Modules.FOG.color.get() && Modules.FOG.red.get() == 255, "moving a fog slider did nothing");
-		// On a server that does not allow the feature, the same clicks must not change what is saved.
-		Modules.FOG.lock("a test server");
-		context.waitTick();
-		context.getInput().setCursorPos(slider[0] / 2, slider[1]);
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTicks(2);
-		context.takeScreenshot("fog-editor-locked");
-		check(Modules.FOG.red.get() == 255 && Modules.FOG.enabled.get(), "the locked fog editor changed a setting");
-		Modules.FOG.lock(null);
-		context.waitTick();
 		context.clickScreenButton("Done");
 		context.waitForScreen(MenuScreen.class);
 		context.setScreen(() -> null);
