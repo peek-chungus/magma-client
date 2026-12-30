@@ -48,7 +48,6 @@ public final class MenuTest implements FabricClientGameTest {
 			context.waitForScreen(MenuScreen.class);
 			tabs(context);
 			switching(context);
-			locked(context);
 			keyboard(context);
 			settings(context);
 			searching(context);
@@ -103,27 +102,9 @@ public final class MenuTest implements FabricClientGameTest {
 		check(Modules.LOW_FIRE.on() == before, "Space switched the tile that was clicked last");
 	}
 
-	/** A feature that the server does not allow keeps its name and what the player picked. */
-	private static void locked(ClientGameTestContext context) {
-		boolean before = Modules.FOG.enabled.get();
-		Modules.FOG.enabled.set(true);
-		Modules.NO_FOG.lock("Hypixel");
-		Modules.FOG.lock("Hypixel");
-		click(context, "Fog editor", InputConstants.MOUSE_BUTTON_LEFT);
-		context.takeScreenshot("menu-locked");
-		check(Modules.FOG.enabled.get(), "a click on a locked feature changed it for other servers");
-		context.getInput().typeChars("fog editor");
-		context.getInput().pressKey(InputConstants.KEY_RETURN);
-		context.waitTick();
-		check(Modules.FOG.enabled.get(), "Enter on a locked feature changed it for other servers");
-		Modules.FOG.lock(null);
-		Modules.NO_FOG.lock(null);
-		Modules.FOG.enabled.set(before);
-		context.clickScreenButton("HUD");
-	}
-
 	/** Tab goes from a tile to its dots, and typing searches from anywhere. */
 	private static void keyboard(ClientGameTestContext context) {
+		context.clickScreenButton("HUD");
 		click(context, "Ping", InputConstants.MOUSE_BUTTON_MIDDLE);
 		context.takeScreenshot("menu-hover-column-2");
 		context.getInput().setCursorPos(0, 0);
@@ -261,7 +242,7 @@ public final class MenuTest implements FabricClientGameTest {
 		Modules.HUD.getFirst().scale.set(2.0);
 		List<Boolean> before = Modules.ALL.stream().map(Module::on).toList();
 		context.clickScreenButton("All off");
-		check(Modules.TILES.stream().allMatch(m -> m.enabled.get() == (m == Modules.SERVER_LOCK)), "All off must leave only Server lock on");
+		check(Modules.TILES.stream().allMatch(m -> !m.enabled.get()), "All off left something on");
 		context.takeScreenshot("menu-all-off");
 		context.clickScreenButton("Undo");
 		check(Modules.ALL.stream().map(Module::on).toList().equals(before), "Undo did not bring the switches back");

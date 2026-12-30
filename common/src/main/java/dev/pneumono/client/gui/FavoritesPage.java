@@ -540,7 +540,6 @@ final class FavoritesPage {
 
 		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
 			Shapes.toggle(paint, theme, right - 4 - SWITCH, middle - Shapes.SWITCH_HEIGHT / 2F, on.at(module.on()));
-			if (module.lockedBy() != null) paint.icon("lock", dots() - 11, middle - 4, 8, theme.text, theme.text);
 			boolean over = light > 0 && mouseX >= dots() - 2 && mouseX < right - 4 - SWITCH - 2;
 			Shapes.dots(paint, dots() + 2, middle, over ? theme.accent : Paint.mix(Theme.alpha(theme.dim, 150), theme.text, light));
 		}

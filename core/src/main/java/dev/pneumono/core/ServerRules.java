@@ -6,10 +6,11 @@ import java.util.Set;
 
 /**
  * Features that a server's own published rules do not allow, or that its rules say to treat as not allowed.
- * Read the linked page again before changing a line. An id may belong to a feature that is not in this build.
+ * The client only tells the player about them, see ServerNotice. Read the linked page again before changing a line.
+ * An id may belong to a feature that is not in this build.
  */
 public final class ServerRules {
-	/** The features to keep off on every address that ends in the domain. */
+	/** The features that are not allowed on every address that ends in the domain. */
 	public record Rule(String server, String domain, Set<String> modules) {}
 
 	private static final List<Rule> RULES = List.of(

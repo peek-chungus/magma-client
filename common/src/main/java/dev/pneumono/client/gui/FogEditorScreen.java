@@ -34,9 +34,6 @@ public final class FogEditorScreen extends ClientScreen {
 	private Setting.Num dragging;
 	private Button onOff;
 	private Button reset;
-	/** The server that {@link #lockText} was written for. */
-	private String lock;
-	private String lockText;
 
 	public FogEditorScreen(Screen parent) {
 		super(Component.literal("Edit fog"), parent);
@@ -64,7 +61,7 @@ public final class FogEditorScreen extends ClientScreen {
 			Setting<?> s = settings.get(i);
 			stops.add(addRenderableWidget(KeyStop.of(LEFT, FIRST_ROW + i * ROW, WIDTH, ROW, () -> s, event -> {
 				// The same goes for the mouse, see below.
-				if (fog.lockedBy() != null || !KeyStop.change(s, event)) return false;
+				if (!KeyStop.change(s, event)) return false;
 				changed(s);
 				return true;
 			})));
@@ -103,8 +100,6 @@ public final class FogEditorScreen extends ClientScreen {
 	@Override
 	protected void drawUnder(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
-		boolean locked = fog.lockedBy() != null;
-		onOff.active = reset.active = !locked;
 		Paint paint = Paint.on(draw);
 		Shapes.panel(paint, theme, LEFT, TOP, WIDTH, rowsBottom() + 28 - TOP);
 		paint.icon("fog", LEFT + 8, TOP + 5, 10, theme.accent, theme.text);
@@ -115,8 +110,8 @@ public final class FogEditorScreen extends ClientScreen {
 		for (int i = 0; i < settings.size(); i++) {
 			Setting<?> s = settings.get(i);
 			int y = FIRST_ROW + i * ROW;
-			boolean usable = !locked && (!isColor(s) || fog.color.get());
-			float light = lights.get(i).go(stops.get(i).chosen() || s == dragging || !locked && dragging == null && mouseX >= LEFT && mouseX < LEFT + WIDTH && mouseY >= y && mouseY < y + ROW);
+			boolean usable = !isColor(s) || fog.color.get();
+			float light = lights.get(i).go(stops.get(i).chosen() || s == dragging || dragging == null && mouseX >= LEFT && mouseX < LEFT + WIDTH && mouseY >= y && mouseY < y + ROW);
 			Shapes.lit(paint, theme, LEFT + 3, y, WIDTH - 6, ROW - 1, light);
 			Shapes.line(paint, s.name, LEFT + 8, y + (s instanceof Setting.Bool ? 6.5F : 2), usable ? theme.text : theme.dim);
 			if (s instanceof Setting.Bool bool) {
@@ -127,17 +122,9 @@ public final class FogEditorScreen extends ClientScreen {
 			paint.text(value, LEFT + WIDTH - 8 - paint.width(value, Shapes.TEXT, false), y + 6, Shapes.TEXT, false, usable ? theme.accent : theme.dim);
 			if (s instanceof Setting.Num n) Shapes.slider(paint, theme, sliderLeft(), sliderRight(), y + 15.5F, (float) n.fraction(), light, usable);
 		}
-		String banner = locked ? lockText() : fog.on() && !fog.showing() ? NOT_HERE : "";
+		String banner = fog.on() && !fog.showing() ? NOT_HERE : "";
 		if (!banner.isEmpty()) Shapes.banner(paint, theme, banner, Math.max(width / 2F, Shapes.bannerWidth(banner, dots()) / 2 + 2), height - 16);
 		paint.done();
-	}
-
-	private String lockText() {
-		if (!fog.lockedBy().equals(lock)) {
-			lock = fog.lockedBy();
-			lockText = "Off while you are on " + lock + ", because of its rules";
-		}
-		return lockText;
 	}
 
 	private boolean isColor(Setting<?> s) {
@@ -163,8 +150,6 @@ public final class FogEditorScreen extends ClientScreen {
 	protected boolean clicked(MouseButtonEvent event, boolean doubleClick) {
 		if (super.clicked(event, doubleClick)) return true;
 		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || event.x() < LEFT || event.x() >= LEFT + WIDTH || event.y() < FIRST_ROW || event.y() >= rowsBottom()) return false;
-		// Nothing would change in the world, so a click must not change what is saved for other servers either.
-		if (fog.lockedBy() != null) return true;
 		Setting<?> setting = settings.get((int) (event.y() - FIRST_ROW) / ROW);
 		switch (setting) {
 			case Setting.Bool b -> b.toggle();

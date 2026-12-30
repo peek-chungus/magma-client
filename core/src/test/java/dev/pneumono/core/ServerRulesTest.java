@@ -12,7 +12,7 @@ class ServerRulesTest {
 		assertEquals("MCC Island", ServerRules.find("play.mccisland.net").server());
 	}
 
-	@Test void noAutoClickerWhereTheRulesForbidIt() {
+	@Test void knowsWhoForbidsAutoClickers() {
 		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net", "donutsmp.net", "play.pika-network.net", "mp.pika.host"}) {
 			assertTrue(ServerRules.find(address).modules().contains("auto_clicker"), address);
 		}
@@ -33,19 +33,9 @@ class ServerRulesTest {
 		assertFalse(ServerRules.find("play.pika-network.net").modules().contains("freelook"));
 	}
 
-	@Test void nobodySeesMoreThereWhileAPackLoads() {
+	@Test void knowsWhoForbidsPlayingOnWhileAPackLoads() {
 		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net"}) {
 			assertTrue(ServerRules.find(address).modules().contains("keep_playing"), address);
 		}
-	}
-
-	@Test void aLockKeepsThePlayersChoice() {
-		Module m = new Module("m", "m", "m", Module.Category.VISUAL, false);
-		m.enabled.set(true);
-		m.lock("Hypixel");
-		assertFalse(m.on());
-		assertTrue(m.enabled.get());
-		m.lock(null);
-		assertTrue(m.on());
 	}
 }

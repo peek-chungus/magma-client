@@ -39,7 +39,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
-/** The sprint toggle, crosshair, server lock, food info, item counter, sidebar and chat. */
+/** The sprint toggle, crosshair, rules of servers, food info, item counter, sidebar and chat. */
 public final class NewFeaturesTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -73,7 +73,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			always(context, server);
 			context.runOnClient(NewFeaturesTest::staysOff);
 			toggle(context, server, "sneak", o -> o.keyShift, () -> {});
-			lock(context, server);
+			rules(context, server);
 		} finally {
 			reset();
 			for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
@@ -444,46 +444,32 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		return client;
 	}
 
-	/** Pretends that the test server has Hypixel's address. */
-	private static void lock(ClientGameTestContext context, TestDedicatedServerContext server) {
+	/** Pretends that the test server has Hypixel's address. Nothing goes off there, but the player is told once what its rules do not allow. */
+	private static void rules(ClientGameTestContext context, TestDedicatedServerContext server) {
 		Modules.FOOD.enabled.set(true);
-		context.waitTicks(2);
-		check(Modules.FOOD.on(), "food info should work on other servers");
-		context.waitTicks(5);
+		Modules.SPRINT_TOGGLE.enabled.set(true);
+		Modules.SPRINT_TOGGLE.always.set(true);
+		context.waitTicks(7);
 		check(shown(Modules.FOOD).stream().anyMatch(line -> line.startsWith("Saturation up to ")), "on a server the food box says " + shown(Modules.FOOD));
+		check(told(context) == 0, "the player hears of rules on a server that the client does not know");
 		context.takeScreenshot("features-5-food-on-a-server");
 		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");
 		context.waitTicks(3);
-		check(!Modules.FOOD.on() && Modules.FOOD.enabled.get(), "food info should be locked, and stay chosen");
-		check(Modules.CROSSHAIR.lockedBy() == null, "the crosshair should not be locked");
-		check(told(context) == 1, "the lock should say so once");
-		Modules.SPRINT_TOGGLE.always.set(true);
+		check(told(context) == 1, "the player should hear once what the rules of Hypixel do not allow");
+		context.takeScreenshot("features-5-rules");
+		check(Modules.FOOD.on(), "food info should stay on");
 		context.getInput().holdKey(o -> o.keyUp);
 		context.waitTicks(20);
-		check(!doing(context, server, "sprint"), "always sprint works on a server that forbids it");
+		check(doing(context, server, "sprint"), "always sprint should stay on");
 		context.getInput().releaseKey(o -> o.keyUp);
-		Modules.SPRINT_TOGGLE.always.set(false);
-		Modules.SPRINT_TOGGLE.enabled.set(false);
 		changeLobby(context, server);
-		check(!Modules.FOOD.on(), "food info should stay locked after a change of lobby");
-		check(told(context) == 1, "the lock said so again after a change of lobby");
-		context.setScreen(() -> new MenuScreen(null));
-		context.clickScreenButton("HUD");
-		context.takeScreenshot("features-5-locked");
-		context.setScreen(() -> null);
-		context.takeScreenshot("features-5-locked-message");
-		Modules.SERVER_LOCK.enabled.set(false);
-		context.waitTicks(2);
-		check(Modules.FOOD.on(), "turning the lock off should unlock it");
-		Modules.SERVER_LOCK.enabled.set(true);
+		check(told(context) == 1, "the player heard it again after a change of lobby");
 		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
-		context.waitTicks(2);
-		check(Modules.FOOD.on(), "leaving the server should unlock it");
 	}
 
 	private static int told(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> (int) messages().stream().filter(m -> m.toString().contains("Off while you are on")).count());
+		return context.computeOnClient(mc -> (int) messages().stream().filter(m -> m.toString().contains("The rules of Hypixel do not allow: ")).count());
 	}
 
 	/** What a network does to move a player to another of its servers. */

@@ -54,7 +54,7 @@ public final class OwnCamera {
 
 	/** Runs before the game reads its keys. */
 	public static void tick(Minecraft mc) {
-		boolean fly = pressed(PneumonoClient.FREECAM_KEY, Modules.FREECAM), look = pressed(PneumonoClient.FREELOOK_KEY, Modules.FREELOOK);
+		boolean fly = pressed(PneumonoClient.FREECAM_KEY), look = pressed(PneumonoClient.FREELOOK_KEY);
 		boolean possible = mc.player != null && mc.level != null && mc.player.isAlive() && mc.getCameraEntity() == mc.player && !Benchmark.running();
 		if (mode != Mode.OFF && (!possible || mc.player != player)) stop(mc);
 		if (!possible) return;
@@ -83,10 +83,8 @@ public final class OwnCamera {
 	}
 
 	/** Whether the key was pressed since the last tick. */
-	private static boolean pressed(KeyMapping key, Module feature) {
-		boolean pressed = drain(key) && OwnKeys.takenBy(key) == null;
-		if (pressed && feature.enabled.get() && feature.lockedBy() != null) Game.showStatus(feature.name + " is off while you are on " + feature.lockedBy() + ", because of its rules");
-		return pressed;
+	private static boolean pressed(KeyMapping key) {
+		return drain(key) && OwnKeys.takenBy(key) == null;
 	}
 
 	private static boolean drain(KeyMapping key) {

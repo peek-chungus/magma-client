@@ -92,7 +92,6 @@ public final class LeftoverTest implements FabricClientGameTest {
 			});
 			context.getInput().resizeWindow(854, 480);
 			for (Module m : Modules.ALL) {
-				m.lock(null);
 				m.enabled.reset();
 				Snapshot.reset(m);
 			}
@@ -181,17 +180,6 @@ public final class LeftoverTest implements FabricClientGameTest {
 			inMenu(s::reset);
 			if (on != null) same(m.name + ": changing \"" + s.name + "\" and changing it back", on, false);
 		}
-		// What joining a server that does not allow the feature does, and leaving it again. No server forbids the game's own option.
-		if (m != Modules.SPRINT_TOGGLE) {
-			inMenu(() -> m.lock("Test"));
-			play();
-			same(m.name + ": locking it", normal.own, false);
-			sameState(m.name + ": locking it", state());
-			inMenu(() -> m.lock(null));
-			play();
-			if (on != null) same(m.name + ": unlocking it", on, false);
-		}
-
 		inMenu(() -> far(m));
 		play();
 		BufferedImage far = settled(false);

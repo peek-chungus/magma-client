@@ -7,8 +7,8 @@ import net.minecraft.network.Connection;
 import java.lang.ref.WeakReference;
 
 /**
- * Tells the player that a server may not allow what they just started to use, once each time they join one. {@link ServerLock} only knows
- * the rules of a few. Render thread only.
+ * Tells the player that a server may not allow what they just started to use, once each time they join one. {@link ServerNotice} only
+ * knows the rules of a few. Render thread only.
  */
 public final class ServerWarning {
 	private final String text;

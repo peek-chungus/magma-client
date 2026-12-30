@@ -32,7 +32,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -152,7 +151,6 @@ public final class MenuScreen extends ClientScreen {
 	private String favoritesHelp = "";
 	/** The feature that was described last, so that its text is not built again for each frame. */
 	private Module described;
-	private String describedLock;
 	private String description = "";
 	private String wrapped = "";
 	private Look.Font wrappedIn;
@@ -276,8 +274,8 @@ public final class MenuScreen extends ClientScreen {
 		Action tune = new Action("Auto-tune", "more fps boost low-end mode graphics", () -> Game.setScreen(new TuneScreen(this)));
 		Action benchmark = new Action("Benchmark", "more fps test framerate", this::startBenchmark);
 		Action allOff = new Action("All off", "disable everything", () -> changeAll(m -> {
-			// A part without a tile could not be switched on again. Server lock only keeps the player within the rules.
-			if (m.hasTile() && m != Modules.SERVER_LOCK) m.enabled.set(false);
+			// A part without a tile could not be switched on again.
+			if (m.hasTile()) m.enabled.set(false);
 		}));
 		Action resetAll = new Action("Reset all", "default restore", () -> changeAll(m -> {
 			m.enabled.reset();
@@ -477,12 +475,9 @@ public final class MenuScreen extends ClientScreen {
 		return Math.max(0, open == null ? tileRows.size() - rows : open.shownSettings().size() - settingRows());
 	}
 
-	/**
-	 * A server's rules decide about a locked feature, so a click must not change what the player picked for other servers. In
-	 * baseline mode the menu is only there for the benchmark.
-	 */
+	/** In baseline mode the menu is only there for the benchmark. */
 	void toggle(Module m) {
-		if (m.lockedBy() != null || PneumonoClient.BASELINE) return;
+		if (PneumonoClient.BASELINE) return;
 		m.enabled.toggle();
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
 	}
@@ -629,7 +624,7 @@ public final class MenuScreen extends ClientScreen {
 			if (!b.isMouseOver(mouseX, mouseY) && !ButtonLook.byKeyboard(b)) continue;
 			switch (b.getMessage().getString()) {
 				case "All off" -> {
-					return "Turns off every feature on every tab except Server lock." + UNDO;
+					return "Turns off every feature on every tab." + UNDO;
 				}
 				case "Reset all" -> {
 					return "Puts every feature, setting and HUD position back to how it came." + UNDO;
@@ -666,7 +661,6 @@ public final class MenuScreen extends ClientScreen {
 		float icon = h * 0.27F;
 		Icons.paint(paint, m, middle - icon / 2, y + h * 0.36F - icon / 2, icon, main, Paint.mix(Theme.alpha(main, 170), theme.text, on));
 		paint.centered(paint.fit(Icons.label(m), Shapes.TEXT, true, w - 6), middle, y + h * 0.7F, Shapes.TEXT, true, Paint.mix(Paint.mix(theme.dim, theme.text, light * 0.6F), theme.text, on));
-		if (m.lockedBy() != null) paint.icon("lock", x + 4, y + 4, 8, theme.text, theme.text);
 		if (tile.dots != null) Shapes.dots(paint, x + w - 12, y + 6.5F, onDots ? theme.accent : Paint.mix(Theme.alpha(theme.dim, 150), theme.text, light));
 	}
 
@@ -771,10 +765,8 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	String description(Module m) {
-		String lock = m == Modules.SPRINT_TOGGLE ? Modules.SPRINT_TOGGLE.alwaysLockedBy() : m.lockedBy();
-		if (m != described || !Objects.equals(lock, describedLock)) {
+		if (m != described) {
 			described = m;
-			describedLock = lock;
 			description = describe(m);
 		}
 		return description;
@@ -782,9 +774,7 @@ public final class MenuScreen extends ClientScreen {
 
 	private static String describe(Module m) {
 		if (PneumonoClient.BASELINE) return "The game was started in baseline mode, to measure it without the client's features";
-		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
-		if (m == Modules.SPRINT_TOGGLE && Modules.SPRINT_TOGGLE.alwaysLockedBy() != null) return "Always sprint is off while you are on " + Modules.SPRINT_TOGGLE.alwaysLockedBy() + ", because of its rules. The sprint key still toggles";
 		if (m == Modules.FREELOOK || m == Modules.FREECAM) return withKey(m, keyOf(m));
 		if (m == Modules.AUTO_CLICKER) {
 			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY, other = OwnKeys.takenBy(key);

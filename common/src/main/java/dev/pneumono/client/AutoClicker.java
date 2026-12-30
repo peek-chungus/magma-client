@@ -75,7 +75,6 @@ public final class AutoClicker extends Module {
 		held = PneumonoClient.AUTO_CLICK_KEY.isDown();
 		LocalPlayer player = mc.player;
 		if (player == null || !on()) {
-			if (pressed && player != null && lockedBy() != null) Game.showStatus("No auto clicker on " + lockedBy() + ", because of its rules");
 			end();
 			return;
 		}

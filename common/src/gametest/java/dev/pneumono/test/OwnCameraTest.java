@@ -399,25 +399,6 @@ public final class OwnCameraTest implements FabricClientGameTest {
 		toggleFreecam();
 		toggleFreecam();
 		check(told("do not allow Freecam") == 1, "the player was told again");
-
-		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
-		toggleFreecam();
-		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");
-		context.waitTicks(3);
-		isNormal("on a server that forbids Freecam");
-		toggleFreecam();
-		context.getInput().holdKey(PneumonoClient.FREELOOK_KEY);
-		context.waitTicks(3);
-		isNormal("on a server that forbids both, with their keys pressed,");
-		String status = context.computeOnClient(Overlay::status);
-		check(status.equals("Freelook is off while you are on Hypixel, because of its rules"), "with the key pressed on Hypixel the screen says " + status);
-		context.getInput().releaseKey(PneumonoClient.FREELOOK_KEY);
-		context.takeScreenshot("camera-4-locked");
-		context.runOnClient(mc -> mc.getCurrentServer().ip = "play.pika-network.net");
-		context.waitTicks(3);
-		check(Modules.FREELOOK.on() && !Modules.FREECAM.on(), "PikaNetwork allows Freelook and forbids Freecam");
-		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
-		context.waitTicks(3);
 	}
 
 	private int told(String text) {

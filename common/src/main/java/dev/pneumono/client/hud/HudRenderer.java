@@ -46,7 +46,7 @@ public final class HudRenderer {
 			HudItem item = Modules.HUD.get(i);
 			HudPreset.Box box = preset.box(item.id);
 			if (box == null) prepare(i, false, item.position, 1, false, true);
-			else prepare(i, box.on() && item.lockedBy() == null, box.position(item), box.scale() / 100.0, box.background(), true);
+			else prepare(i, box.on(), box.position(item), box.scale() / 100.0, box.background(), true);
 		}
 		drawBoxes(draw, screenWidth, screenHeight);
 	}

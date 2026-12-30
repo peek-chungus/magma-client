@@ -43,7 +43,8 @@ the tick. Do not add anything that plays for the user or shows what the game hid
 - Freecam (`OwnCamera`) is off by default. The owner asked for it "without restrictions" (2026-12-30), so it also works on servers and
   goes through blocks there. It must say once that many servers do not allow it, and never hide from a server or an anticheat.
 
-Server lock (`ServerLock`) keeps all four off on servers whose rules do not allow them.
+The client does not switch features off on servers whose rules do not allow them. The owner decided that (2026-12-30) and had the
+"Server lock" that did so removed. It only tells the player, once per join (`ServerNotice`, with the rules in `ServerRules`).
 
 **Before the title screen**
 

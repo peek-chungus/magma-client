@@ -95,7 +95,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Benchmark.tick(minecraft);
 			EarlyWorld.tick();
 			Modules.FEWER_FREEZES.tick(minecraft);
-			Modules.SERVER_LOCK.tick(minecraft);
+			ServerNotice.tick(minecraft);
 			Modules.SPRINT_TOGGLE.tick(minecraft);
 			Modules.AUTO_CLICKER.tick(minecraft);
 			AutoTune.tick();

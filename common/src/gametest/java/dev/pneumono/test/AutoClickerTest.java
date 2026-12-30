@@ -67,7 +67,6 @@ public final class AutoClickerTest implements FabricClientGameTest {
 				whenItWaits();
 				whenItStops();
 				tabbedOut();
-				locked();
 				run("gamemode survival @a");
 				start();
 			}
@@ -427,29 +426,6 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		context.setScreen(() -> null);
 		CLICKER.pause.reset();
 		context.waitTicks(3);
-	}
-
-	/** Pretends that the test server has the address of one whose rules forbid this. */
-	private void locked() {
-		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
-		start();
-		context.runOnClient(mc -> mc.getCurrentServer().ip = "play.donutsmp.net");
-		context.waitTicks(3);
-		check(!CLICKER.running() && CLICKER.enabled.get(), "it should stop on DonutSMP, and stay chosen for other servers");
-		check(said("because of its rules: ") > 0, "it does not say that it is off on DonutSMP");
-		taken();
-		key();
-		context.waitTicks(3);
-		context.takeScreenshot("auto-clicker-2-locked");
-		context.waitTicks(20);
-		check(!CLICKER.running() && taken().isEmpty(), "K starts it on DonutSMP");
-		context.setScreen(() -> new MenuScreen(null));
-		context.clickScreenButton("Game");
-		context.takeScreenshot("auto-clicker-2-locked-menu");
-		context.setScreen(() -> null);
-		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
-		context.waitTicks(3);
-		check(!CLICKER.running(), "it starts again by itself after the lock is gone");
 	}
 
 	private void singleplayer() {
