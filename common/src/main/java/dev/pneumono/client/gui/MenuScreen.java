@@ -3,6 +3,7 @@ package dev.pneumono.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.ClientScreen;
@@ -733,7 +734,8 @@ public final class MenuScreen extends ClientScreen {
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
 		if (m == Modules.SPRINT_TOGGLE && Modules.SPRINT_TOGGLE.alwaysLockedBy() != null) return "Always sprint is off while you are on " + Modules.SPRINT_TOGGLE.alwaysLockedBy() + ", because of its rules. The sprint key still toggles";
 		if (m == Modules.AUTO_CLICKER) {
-			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY;
+			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY, other = OwnKeys.takenBy(key);
+			if (other != null) return OwnKeys.taken(key, other) + ". To use the auto clicker, pick another key in its settings";
 			return m.description + ". " + (key.isUnbound() ? "Pick a key for it in its settings" : key.getTranslatedKeyMessage().getString() + " starts and stops it") + ". Many servers do not allow this";
 		}
 		if (m != Modules.ZOOM) return m.description;

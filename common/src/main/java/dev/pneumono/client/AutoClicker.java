@@ -41,6 +41,8 @@ public final class AutoClicker extends Module {
 
 	private final ClickTimer timer = new ClickTimer();
 	private boolean running;
+	/** Whether the key was down in the last tick. After it stopped by itself, a key that is still held must not start it again. */
+	private boolean held;
 	private long started;
 	private int hurtTime;
 	/** Where it was started. A server that closes often moves its players to another world, where nobody wants to click. */
@@ -69,15 +71,18 @@ public final class AutoClicker extends Module {
 	void tick(Minecraft mc) {
 		boolean pressed = false;
 		while (PneumonoClient.AUTO_CLICK_KEY.consumeClick()) pressed = true;
+		boolean before = held;
+		held = PneumonoClient.AUTO_CLICK_KEY.isDown();
 		LocalPlayer player = mc.player;
 		if (player == null || !on()) {
 			if (pressed && player != null && lockedBy() != null) Game.showStatus("No auto clicker on " + lockedBy() + ", because of its rules");
 			end();
 			return;
 		}
-		boolean held = PneumonoClient.AUTO_CLICK_KEY.isDown();
-		if (hold.get() ? held && !running : pressed && !running) {
-			start(mc, player);
+		if (hold.get() ? held && !before && !running : pressed && !running) {
+			KeyMapping other = OwnKeys.takenBy(PneumonoClient.AUTO_CLICK_KEY);
+			if (other == null) start(mc, player);
+			else Game.showStatus(OwnKeys.taken(PneumonoClient.AUTO_CLICK_KEY, other) + ". Pick another key for the auto clicker");
 		} else if (hold.get() ? !held && running : pressed) {
 			end();
 			Game.showStatus("Auto clicker off");
