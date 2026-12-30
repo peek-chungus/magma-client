@@ -100,7 +100,10 @@ public final class HiddenParts {
 		if (land != null) land.leaveOutNothing();
 	}
 
-	/** The world gets searched in the usual way. */
+	/**
+	 * The world gets searched in the usual way. VulkanMod has another method that draws everything in front of the eyes, for when
+	 * {@code smartCull} is off or a spectator is inside of a block. That one never comes here, so nothing is left out then.
+	 */
 	public static void leaveOut() {
 		if (land != null && WideView.on()) land.list();
 	}
