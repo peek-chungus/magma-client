@@ -7,6 +7,17 @@ version = "${rootProject.version}+mc${minecraft_version}"
 
 repositories {
 	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
 }
 
 sourceSets {

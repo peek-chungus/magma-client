@@ -66,8 +66,8 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
 - `--slot 1` lets a second run go in parallel on its own pair of cores.
 
 To test a whole pack, give `--mod` our jar and the pack's other mods. A run with `--launch LAB/launch-fabric-26.4.1.json` is
-normal Minecraft with nothing but Fabric. Add it to the normal ones, because every Fabric client tells servers what it is
-while joining.
+normal Minecraft with nothing but Fabric and, if it is among those mods, AppleSkin. Add it to the normal ones, because every
+Fabric client tells servers what it is while joining, and AppleSkin that it can show their exact saturation.
 
 GitHub makes this comparison for both versions, with the mods of the packs and in the second start of our client, on `main` and
 on every pull request that changes the client. That is the "packets" check. The anticheat is left to runs by hand, for the

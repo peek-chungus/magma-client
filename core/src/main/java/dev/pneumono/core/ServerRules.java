@@ -16,7 +16,7 @@ public final class ServerRules {
 			// "Allowed Modifications", read 2026-12-29: a HUD may not add information the player would not normally have,
 			// and anything that does not clearly fit an allowed kind counts as disallowed. It names auto-sprint as disallowed.
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
-			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint")),
+			new Rule("Hypixel", "hypixel.net", Set.of("saturation", "fog", "no_fog", "always_sprint")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
 			// "Auto-movement mods" are not.
 			// https://mcchampionship.com/help/mods

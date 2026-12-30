@@ -11,6 +11,9 @@
 EntityCulling starts with `tickCulling` off. When it is on, hidden mobs and minecarts update less often, so one can briefly be in an old
 position when you turn around. Turning it off costs some speed near big mob farms.
 
+AppleSkin shows the saturation. Our Saturation tile switches it through the part of AppleSkin that is made for other mods
+(`AppleSkinSwitch`), so the player's own settings in `config/appleskin.json5` stay as they are.
+
 ## Mods that players add
 
 The `1.21.11` pack draws with VulkanMod, and a mod that draws with OpenGL itself can't run there. These were tried and crash the game: Physics

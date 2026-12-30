@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 record TileGroup(String title, List<Module> modules) {
 	static final List<TileGroup> HUD = groups(List.of(Module.Category.HUD),
 			of("Info", "fps", "ping", "coordinates", "clock"),
-			of("Your player", "armor", "effects", "food", "items"),
+			of("Your player", "armor", "effects", "saturation", "items"),
 			of("Your keys", "keystrokes", "cps"));
 	static final List<TileGroup> GAME = groups(List.of(Module.Category.VISUAL, Module.Category.GAMEPLAY),
 			of("See better", "fullbright", "no_fog", "zoom", "crosshair"),

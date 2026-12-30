@@ -1,7 +1,6 @@
 package dev.pneumono.client;
 
 import dev.pneumono.client.hud.ArmorHud;
-import dev.pneumono.client.hud.FoodHud;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.ItemsHud;
 import dev.pneumono.client.hud.KeystrokesHud;
@@ -144,15 +143,15 @@ public final class Modules {
 	public static final Fog FOG = new Fog();
 	public static final Capes CAPES = new Capes();
 	public static final Shaders SHADERS = new Shaders();
+	public static final Saturation SATURATION = new Saturation();
 
 	public static final ArmorHud ARMOR = new ArmorHud();
 	public static final ItemsHud ITEMS = new ItemsHud();
-	public static final FoodHud FOOD = new FoodHud();
 	public static final SprintHud SPRINT_STATUS = new SprintHud();
-	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
+	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, SATURATION, LOOK),
 			HUD.stream().map(HudModule.class::cast)).toList();
 
 	/** The features with a tile in the menu. */

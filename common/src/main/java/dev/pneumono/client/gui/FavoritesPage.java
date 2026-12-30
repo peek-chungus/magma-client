@@ -27,6 +27,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * What nearly everyone changes on a new install, on one page: Minecraft's own settings and the features of the client, with a
@@ -120,7 +121,7 @@ final class FavoritesPage {
 								new Link("Resource packs", "Opens Minecraft's own list of resource packs", this::packs))),
 				List.of(
 						new Group("Client mods", new Mod(Modules.FULLBRIGHT), new Mod(hud("fps")), new Mod(hud("ping")), new Mod(Modules.NO_FOG), new ZoomKey()),
-						new Group("On your screen", new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(hud("effects")), new Mod(Modules.FOOD), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR)),
+						new Group("On your screen", Stream.of(hud("coordinates"), Modules.ARMOR, hud("effects"), Modules.SATURATION, hud("keystrokes"), hud("cps"), Modules.CROSSHAIR).filter(Module::hasTile).map(Mod::new).toArray(Row[]::new)),
 						new Group("Looks", new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE))));
 		rows = columns.stream().flatMap(List::stream).flatMap(group -> group.rows.stream()).toList();
 		for (Row row : rows) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);
@@ -238,7 +239,7 @@ final class FavoritesPage {
 	}
 
 	private static Module settings(Row row) {
-		return row instanceof Mod mod ? mod.module : row instanceof ZoomKey ? Modules.ZOOM : null;
+		return row instanceof Mod mod ? mod.dots ? mod.module : null : row instanceof ZoomKey ? Modules.ZOOM : null;
 	}
 
 	boolean dragged(double x) {
@@ -516,10 +517,13 @@ final class FavoritesPage {
 	/** A feature of the client, with the same dots and right click as on its tile. */
 	private final class Mod extends Row {
 		private final Module module;
+		/** Whether there are dots that open settings. */
+		private final boolean dots;
 
 		Mod(Module module) {
 			super(Icons.label(module));
 			this.module = module;
+			dots = MenuScreen.hasSettings(module);
 		}
 
 		@Override String help() {
@@ -537,12 +541,13 @@ final class FavoritesPage {
 		@Override void draw(Draw draw, Theme theme, int y, boolean lit, int mouseX) {
 			MenuScreen.drawSwitch(draw, theme, module.on(), right - 4 - SWITCH, y + 1);
 			if (module.lockedBy() != null) MenuScreen.drawLock(draw, dots() - 10, y + 3, theme.text);
+			if (!dots) return;
 			boolean over = lit && mouseX >= dots() - 2 && mouseX < right - 4 - SWITCH - 2;
 			for (int i = 0; i < 3; i++) draw.fill(dots() + 2 + 3 * i, y + 6, dots() + 3 + 3 * i, y + 8, over ? theme.accent : lit ? theme.text : theme.dim);
 		}
 
 		@Override void click(double x) {
-			if (x >= dots() - 2 && x < right - 4 - SWITCH - 2) menu.openSettings(module);
+			if (dots && x >= dots() - 2 && x < right - 4 - SWITCH - 2) menu.openSettings(module);
 			else menu.toggle(module);
 		}
 

@@ -409,7 +409,7 @@ public final class MenuScreen extends ClientScreen {
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
 	}
 
-	private static boolean hasSettings(Module m) {
+	static boolean hasSettings(Module m) {
 		return !m.settings().isEmpty() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 

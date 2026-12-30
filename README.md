@@ -13,7 +13,8 @@ claims here until they have been measured against normal Minecraft.
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, search by typing, and a drag-and-drop HUD editor
 - Its own title screen with a moving volcano, and five themes that recolor every client menu
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
+- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, item counter
+- Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Our menu switches it on and off
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
@@ -42,7 +43,8 @@ claims here until they have been measured against normal Minecraft.
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
-It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
+It has no combat or movement cheats, and it adds no network packets of its own. AppleSkin tells servers while joining that it is
+there, so that those which also have it can send the exact saturation. Some servers do not allow
 fullbright, seeing without fog or sprinting without a key. Fullbright and Always sprint are off by default. No fog is on, and
 Server lock turns it off on the servers we know do not allow it.
 

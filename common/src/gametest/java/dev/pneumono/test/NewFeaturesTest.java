@@ -5,7 +5,6 @@ import dev.pneumono.client.ToggleSprint;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
-import dev.pneumono.client.hud.TextHud;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.CrosshairShape;
 import dev.pneumono.core.HudLayout;
@@ -23,10 +22,6 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.Connection;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TooltipFlag;
 
 import javax.imageio.ImageIO;
 import java.awt.Rectangle;
@@ -38,7 +33,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
-/** The sprint toggle, crosshair, server lock, food info, item counter, sidebar and chat. */
+/** The sprint toggle, crosshair, server lock, item counter, sidebar and chat. */
 public final class NewFeaturesTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -150,34 +145,15 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	}
 
 	private static void items(ClientGameTestContext context, TestSingleplayerContext world) {
-		Modules.FOOD.enabled.set(true);
 		Modules.ITEMS.enabled.set(true);
 		for (String command : List.of("give @a arrow 100", "give @a spectral_arrow 5", "give @a totem_of_undying", "give @a ender_pearl 16",
 				"give @a golden_apple 3", "item replace entity @a weapon.mainhand with cooked_beef 5", "item replace entity @a weapon.offhand with shield")) world.getServer().runCommand(command);
 		context.waitTicks(20);
-		context.takeScreenshot("features-2-food-and-items");
+		context.takeScreenshot("features-2-items");
 		world.getServer().runCommand("give @a ender_pearl 112");
 		world.getServer().runCommand("give @a arrow 993");
-		// The game tells the client nothing about this change.
-		world.getServer().runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setSaturation(3.5F));
 		context.waitTicks(20);
 		context.takeScreenshot("features-2-many-items");
-		check(shown(Modules.FOOD).contains("Saturation 3.5"), "the food box says " + shown(Modules.FOOD) + " when it is 3.5");
-		List<String> lines = context.computeOnClient(mc -> new ItemStack(Items.COOKED_BEEF)
-				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList());
-		check(lines.contains("+8 food, +12.8 saturation"), "steak says " + lines);
-		check(context.computeOnClient(mc -> new ItemStack(Items.STICK)
-				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).size()) == 1, "a stick has a food line");
-	}
-
-	private static List<String> shown(TextHud box) {
-		try {
-			var field = TextHud.class.getDeclaredField("lines");
-			field.setAccessible(true);
-			return ((List<?>) field.get(box)).stream().map(String::valueOf).toList();
-		} catch (ReflectiveOperationException e) {
-			throw new AssertionError(e);
-		}
 	}
 
 	/** The window the launcher opens has the least room for the boxes. */
@@ -445,16 +421,13 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 
 	/** Pretends that the test server has Hypixel's address. */
 	private static void lock(ClientGameTestContext context, TestDedicatedServerContext server) {
-		Modules.FOOD.enabled.set(true);
+		Modules.SATURATION.enabled.set(true);
 		context.waitTicks(2);
-		check(Modules.FOOD.on(), "food info should work on other servers");
-		context.waitTicks(5);
-		check(shown(Modules.FOOD).stream().anyMatch(line -> line.startsWith("Saturation up to ")), "on a server the food box says " + shown(Modules.FOOD));
-		context.takeScreenshot("features-5-food-on-a-server");
+		check(Modules.SATURATION.on(), "saturation should work on other servers");
 		String real = context.computeOnClient(mc -> mc.getCurrentServer().ip);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = "mc.hypixel.net:25565");
 		context.waitTicks(3);
-		check(!Modules.FOOD.on() && Modules.FOOD.enabled.get(), "food info should be locked, and stay chosen");
+		check(!Modules.SATURATION.on() && Modules.SATURATION.enabled.get(), "saturation should be locked, and stay chosen");
 		check(Modules.CROSSHAIR.lockedBy() == null, "the crosshair should not be locked");
 		check(told(context) == 1, "the lock should say so once");
 		Modules.SPRINT_TOGGLE.always.set(true);
@@ -465,7 +438,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		Modules.SPRINT_TOGGLE.always.set(false);
 		Modules.SPRINT_TOGGLE.enabled.set(false);
 		changeLobby(context, server);
-		check(!Modules.FOOD.on(), "food info should stay locked after a change of lobby");
+		check(!Modules.SATURATION.on(), "saturation should stay locked after a change of lobby");
 		check(told(context) == 1, "the lock said so again after a change of lobby");
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("HUD");
@@ -474,11 +447,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.takeScreenshot("features-5-locked-message");
 		Modules.SERVER_LOCK.enabled.set(false);
 		context.waitTicks(2);
-		check(Modules.FOOD.on(), "turning the lock off should unlock it");
+		check(Modules.SATURATION.on(), "turning the lock off should unlock it");
 		Modules.SERVER_LOCK.enabled.set(true);
 		context.runOnClient(mc -> mc.getCurrentServer().ip = real);
 		context.waitTicks(2);
-		check(Modules.FOOD.on(), "leaving the server should unlock it");
+		check(Modules.SATURATION.on(), "leaving the server should unlock it");
 	}
 
 	private static int told(ClientGameTestContext context) {
@@ -507,7 +480,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		for (int food : new int[] {20, 5}) {
 			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));
 			context.waitTicks(10);
-			check(shown(Modules.SPRINT_STATUS).equals(List.of(food == 5 ? "Too hungry" : "Sprint on")), "the sprint box says " + shown(Modules.SPRINT_STATUS) + " with food " + food);
+			check(Modules.SPRINT_STATUS.lines().equals(List.of(food == 5 ? "Too hungry" : "Sprint on")), "the sprint box says " + Modules.SPRINT_STATUS.lines() + " with food " + food);
 		}
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(20));
 		context.getInput().pressKey(o -> o.keySprint);

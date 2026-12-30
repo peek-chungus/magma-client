@@ -2,6 +2,16 @@
 	"26.4.1": {
 		"fabric_loader": "0.20.1",
 		"mods": {
+			"appleskin": {
+				"name": "AppleSkin",
+				"license": "Unlicense",
+				"version": "3.0.10+mc26.4",
+				"filename": "appleskin-fabric-mc26.4-3.0.10.jar",
+				"url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/isur8gjV/appleskin-fabric-mc26.4-3.0.10.jar",
+				"size": 180431,
+				"sha1": "0f3e7702a2300d5e1a62b1d7af318fe6f3c32a06",
+				"sha512": "385a0142faf58f37a8c821ce3166a524ec21e6b86fc59cda02a142cab9b7f54206dddc59082f9524329727d56f5374f7b2c96eedd14099e642b525a53cec8212"
+			},
 			"badoptimizations": {
 				"name": "BadOptimizations",
 				"license": "ISC",
@@ -121,6 +131,16 @@
 	"1.21.11": {
 		"fabric_loader": "0.20.1",
 		"mods": {
+			"appleskin": {
+				"name": "AppleSkin",
+				"license": "Unlicense",
+				"version": "3.0.8+mc1.21.11",
+				"filename": "appleskin-fabric-mc1.21.11-3.0.8.jar",
+				"url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/59ti1rvg/appleskin-fabric-mc1.21.11-3.0.8.jar",
+				"size": 180107,
+				"sha1": "441fdbf4e9c34fb61517ceb8e15618950dc4d314",
+				"sha512": "d32206cb8d6fac7f0b579f7269203135777283e1639ccb68f8605e9f5469b5b54305fd36ba82c64b48b89ae4f1a38501bfb5827284520c3ec622d95edcfa34de"
+			},
 			"badoptimizations": {
 				"name": "BadOptimizations",
 				"license": "ISC",
@@ -252,6 +272,16 @@
 	"1.21.11-sodium": {
 		"fabric_loader": "0.20.1",
 		"mods": {
+			"appleskin": {
+				"name": "AppleSkin",
+				"license": "Unlicense",
+				"version": "3.0.8+mc1.21.11",
+				"filename": "appleskin-fabric-mc1.21.11-3.0.8.jar",
+				"url": "https://cdn.modrinth.com/data/EsAfCjCV/versions/59ti1rvg/appleskin-fabric-mc1.21.11-3.0.8.jar",
+				"size": 180107,
+				"sha1": "441fdbf4e9c34fb61517ceb8e15618950dc4d314",
+				"sha512": "d32206cb8d6fac7f0b579f7269203135777283e1639ccb68f8605e9f5469b5b54305fd36ba82c64b48b89ae4f1a38501bfb5827284520c3ec622d95edcfa34de"
+			},
 			"badoptimizations": {
 				"name": "BadOptimizations",
 				"license": "ISC",

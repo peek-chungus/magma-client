@@ -15,7 +15,6 @@ import dev.pneumono.client.start.SupportedFaces;
 import dev.pneumono.client.tune.AutoTune;
 import dev.pneumono.core.Config;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
@@ -68,7 +67,6 @@ public final class PneumonoClient implements ClientModInitializer {
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
 		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> TextHuds.PING.connect());
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.PING.join(System.nanoTime()));
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Modules.FOOD.describe(stack, lines));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
 			if (screen instanceof CreativeModeInventoryScreen) Modules.FEWER_FREEZES.creativeInventoryOpens(minecraft.player);
