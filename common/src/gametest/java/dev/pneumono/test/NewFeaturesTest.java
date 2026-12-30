@@ -18,6 +18,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.Connection;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.world.item.Item;
@@ -389,6 +390,17 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			context.getInput().releaseKey(key);
 			context.waitTicks(10);
 		}
+		// Dying switches the game's own toggle off.
+		server.runCommand("kill @a");
+		context.waitForScreen(DeathScreen.class);
+		context.runOnClient(mc -> mc.player.respawn());
+		context.waitFor(mc -> mc.player != null && mc.player.isAlive() && Game.screen() == null, 400);
+		context.waitTicks(20);
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(20);
+		check(doing(context, server, "sprint"), "always sprint does not sprint after dying");
+		context.getInput().releaseKey(o -> o.keyUp);
+		context.waitTicks(10);
 		Modules.SPRINT_TOGGLE.always.set(false);
 		Modules.SPRINT_TOGGLE.enabled.set(false);
 		context.waitTicks(10);
