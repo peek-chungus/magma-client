@@ -7,8 +7,8 @@ import dev.pneumono.core.Setting;
 public final class Freecam extends Module {
 	/** Creative mode flies at about 11. */
 	public final Setting.Num speed = add(new Setting.Num("speed", "Speed (blocks per second)", 12, 2, 60, 1));
-	/** Never on servers, where it would show what the game hides. */
-	public final Setting.Bool blocks = add(new Setting.Bool("blocks", "Fly through blocks in your own worlds", true));
+	/** Also on servers, which the owner of the client decided. */
+	public final Setting.Bool blocks = add(new Setting.Bool("blocks", "Fly through blocks", true));
 	public final Setting.Bool hurt = add(new Setting.Bool("hurt", "Come back when you get hurt", true));
 
 	public Freecam() {

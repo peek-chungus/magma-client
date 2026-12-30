@@ -190,7 +190,7 @@ public final class OwnCamera {
 
 	/** Whether the camera may be inside of a block, where the game would leave out most of the world. */
 	public static boolean throughBlocks() {
-		return mode == Mode.FLY && Modules.FREECAM.blocks.get() && Minecraft.getInstance().hasSingleplayerServer();
+		return mode == Mode.FLY && Modules.FREECAM.blocks.get();
 	}
 
 	/** Takes a turn of the mouse in the game's own units, and says whether it did. */

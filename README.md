@@ -19,7 +19,7 @@ claims here until they have been measured against normal Minecraft.
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
-  from a player who stands still. Freecam flies through blocks in your own worlds, and stops at them on servers
+  from a player who stands still. Freecam also flies through blocks, if you like
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
