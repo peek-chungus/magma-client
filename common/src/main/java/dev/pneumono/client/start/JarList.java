@@ -50,18 +50,38 @@ final class JarList implements Closeable {
 		jars.add(jar);
 		Place place = file -> read(jar, file);
 		jar.versionedStream().map(ZipEntry::getName).filter(name -> name.endsWith(".class")).forEach(name -> places.putIfAbsent(name, place));
-		return !namesOtherJars(jar);
+		return !namesOtherJars(jar, path);
 	}
 
-	/** Java looks at the jars that another one names right after that one, so what comes next is not the next of ours. */
-	private static boolean namesOtherJars(JarFile jar) throws IOException {
+	/**
+	 * Java looks at the jars that another one names right after that one, so what comes next is not the next of ours. It skips those that
+	 * aren't there, as with AppleSkin, which names a library that it brings inside of its own jar.
+	 */
+	private static boolean namesOtherJars(JarFile jar, Path path) throws IOException {
 		ZipEntry manifest = jar.getEntry(JarFile.MANIFEST_NAME);
 		if (manifest == null) return false;
+		StringBuilder names = null;
 		try (BufferedReader lines = new BufferedReader(new InputStreamReader(jar.getInputStream(manifest), StandardCharsets.UTF_8))) {
 			// What is about the whole jar ends with an empty line. In the game's own jar, 5 MB of signatures come after it.
-			for (String line; (line = lines.readLine()) != null && !line.isEmpty(); ) if (line.regionMatches(true, 0, "Class-Path:", 0, 11)) return true;
+			for (String line; (line = lines.readLine()) != null && !line.isEmpty(); ) {
+				// A long line goes on in the next one, after a space.
+				if (names != null && line.startsWith(" ")) names.append(line, 1, line.length());
+				else if (names != null) break;
+				else if (line.regionMatches(true, 0, "Class-Path:", 0, 11)) names = new StringBuilder(line.substring(11));
+			}
 		}
+		if (names == null) return false;
+		for (String name : names.toString().trim().split("\\s+")) if (!name.isEmpty() && mayBeThere(path, name)) return true;
 		return false;
+	}
+
+	/** Also true for everything that isn't clearly a file beside this jar. Then the list only ends earlier than it has to. */
+	private static boolean mayBeThere(Path jar, String name) {
+		try {
+			return !Files.notExists(Path.of(jar.toUri().resolve(name)));
+		} catch (RuntimeException e) {
+			return true;
+		}
 	}
 
 	/** Null if the class isn't in the list or can't be read, for example because the jar is damaged. */
