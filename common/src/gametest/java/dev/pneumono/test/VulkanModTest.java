@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.WideView;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.Module;
@@ -29,12 +30,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -50,6 +53,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 		frameWhileResizing(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
+			set("KeptDraws", "checkAll", true);
 			terrainThreadHearsSignals(context);
 			fadedIn(context);
 			closedMenu(context);
@@ -64,7 +68,11 @@ public final class VulkanModTest implements FabricClientGameTest {
 			pictureOfAnotherSize(context);
 			spectatorView(context, world);
 			clouds(context, world);
+			frameNumbers(context, world);
 			anotherWorld(context, world);
+			landMemory(context, world);
+			changesWithoutSearch(context, world);
+			keptDraws(context, world);
 			pipelines(context, world);
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("VulkanMod changed inside, so check that our fixes for it are still needed and still work", e);
@@ -570,6 +578,197 @@ public final class VulkanModTest implements FabricClientGameTest {
 		});
 	}
 
+	/**
+	 * How wide the game looks, the time and the like are new in every frame. VulkanMod gave the graphics card a job of its own before each
+	 * frame, only to copy these few numbers. Without that a normal frame is one job. And the card has to see the numbers of this frame, not
+	 * of an older one: here the view gets wider with every picture, and each must be the same as with VulkanMod's way.
+	 */
+	private static void frameNumbers(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		if (!WideView.on()) return; // Next to a shader mod VulkanMod copies them as ever.
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runCommand("tp @a 8 150 8 0 10");
+		for (int i = 0; i < 5; i++) {
+			world.getServer().runCommand("summon armor_stand " + (4 + i * 2) + " 148 " + (12 + i) + " {NoGravity:1b,equipment:{head:{id:\"minecraft:diamond_block\",count:1},chest:{id:\"minecraft:iron_chestplate\",count:1}}}");
+		}
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		int view = context.computeOnClient(mc -> mc.options.fov().get());
+		context.runOnClient(mc -> Overlay.hide(mc, true)); // The FPS are never the same twice.
+		List<BufferedImage> normal = wider(context, true), ours = wider(context, false);
+		context.runOnClient(mc -> {
+			Overlay.hide(mc, false);
+			mc.options.fov().set(view);
+		});
+		for (int i = 0; i < normal.size(); i++) {
+			if (Pictures.differences(normal.get(i), ours.get(i)) > 0) throw new AssertionError("with the numbers of the frame right in memory, picture " + i + " is different");
+			if (i > 0 && Pictures.differences(ours.get(i - 1), ours.get(i)) < 1000) throw new AssertionError("the view did not get wider in picture " + i);
+		}
+		double before = jobs(context, true), after = jobs(context, false);
+		System.out.printf(Locale.ROOT, "Jobs for the graphics card in each frame: %.2f, and %.2f without a copy of the frame's numbers%n", before, after);
+		if (before < 1.9) throw new AssertionError("VulkanMod does not copy the numbers of a frame any more, or this test counts wrong: " + before + " jobs per frame");
+		if (after > 1.1) throw new AssertionError("a normal frame is " + after + " jobs for the graphics card instead of one");
+		context.runOnClient(VulkanModTest::fewerNumbers);
+		world.getServer().runCommand("kill @e[type=armor_stand]");
+	}
+
+	/** Writes only the last 4 of the 16 numbers for how wide the game looks. The others have to be there too, and those of the last frame must stay, because the card may still read them. */
+	private static void fewerNumbers(Minecraft minecraft) throws ReflectiveOperationException {
+		Object view = field(GameRenderer.class, "levelProjectionMatrixBuffer").get(minecraft.gameRenderer);
+		Object buffer = field(view.getClass(), "buffer").get(view);
+		long last = memory(buffer);
+		float[] before = new float[16], after = new float[16];
+		MemoryUtil.memFloatBuffer(last, 16).get(before);
+		float[] wanted = before.clone();
+		ByteBuffer numbers = MemoryUtil.memAlloc(16);
+		for (int i = 0; i < 4; i++) numbers.putFloat(i * 4, wanted[12 + i] = i + 100);
+		Class.forName("dev.pneumono.client.vulkan.FrameNumbers$Holder").getMethod("pneumono$write", long.class, ByteBuffer.class).invoke(buffer, 48L, numbers);
+		MemoryUtil.memFree(numbers);
+		MemoryUtil.memFloatBuffer(memory(buffer), 16).get(after);
+		if (!Arrays.equals(after, wanted)) throw new AssertionError("the card would get " + Arrays.toString(after) + " instead of " + Arrays.toString(wanted));
+		MemoryUtil.memFloatBuffer(last, 16).get(after);
+		if (!Arrays.equals(after, before)) throw new AssertionError("the numbers of the last frame changed while the card may still read them");
+	}
+
+	/** Where the card finds what is in this buffer. */
+	private static long memory(Object buffer) throws ReflectiveOperationException {
+		return (long) Class.forName("net.vulkanmod.vulkan.memory.buffer.Buffer").getMethod("getDataPtr").invoke(field(buffer.getClass(), "buffer").get(buffer));
+	}
+
+	private static List<BufferedImage> wider(ClientGameTestContext context, boolean copy) throws ReflectiveOperationException {
+		set("FrameNumbers", "copyAll", copy);
+		context.waitTicks(5);
+		List<BufferedImage> pictures = new ArrayList<>();
+		for (int i = 0; i < 6; i++) {
+			int view = 50 + i * 10;
+			context.runOnClient(mc -> mc.options.fov().set(view));
+			pictures.add(Pictures.take(context, "vulkan-view-" + view + (copy ? "-normal" : "")));
+		}
+		return pictures;
+	}
+
+	private static double jobs(ClientGameTestContext context, boolean copy) throws ReflectiveOperationException {
+		set("FrameNumbers", "copyAll", copy);
+		context.waitTicks(10);
+		context.runOnClient(mc -> Work.reset());
+		context.waitTicks(60);
+		return context.computeOnClient(mc -> Work.jobs / (double) Work.frames);
+	}
+
+	/**
+	 * Walks to and fro over the border of a chunk and puts up and removes glass. VulkanMod did not free the memory on the graphics card
+	 * of what left the view or was removed, so there were more pieces of memory in use than parts of the world with something in them.
+	 */
+	private static void landMemory(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runCommand("fill 2 149 20 5 150 20 glass");
+		for (int i = 0; i < 6; i++) {
+			world.getServer().runCommand("tp @a 8 150 " + (i % 2 == 0 ? 8 : 24) + " 0 40");
+			context.waitTicks(10);
+			Chunks.waitFor(world);
+		}
+		world.getServer().runCommand("fill 2 149 20 5 150 20 air");
+		context.waitTicks(10);
+		Chunks.waitFor(world);
+		context.waitTicks(5); // Memory is freed once no frame uses it any more.
+		context.runOnClient(mc -> {
+			Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+			Object areas = renderer.getClass().getMethod("getChunkAreaManager").invoke(renderer);
+			Object[] kinds = Class.forName("net.vulkanmod.render.vertex.TerrainRenderType").getEnumConstants();
+			Method place = Class.forName("net.vulkanmod.render.chunk.buffer.DrawParametersBuffer").getMethod("getParamsPtr", long.class, int.class, int.class, int.class);
+			int inUse = 0, needed = 0;
+			for (Object area : (Object[]) field(areas.getClass(), "chunkAreasArr").get(areas)) {
+				Object land = area.getClass().getMethod("getDrawBuffers").invoke(area);
+				long list = (long) land.getClass().getMethod("getDrawParamsPtr").invoke(land);
+				for (int kind = 0; kind < kinds.length; kind++) {
+					Object faces = ((Map<?, ?>) land.getClass().getMethod("getVertexBuffers").invoke(land)).get(kinds[kind]);
+					if (faces == null) continue;
+					inUse += ((Map<?, ?>) field(faces.getClass(), "usedSegments").get(faces)).size();
+					for (int part = 0; part < 512; part++) {
+						boolean any = false;
+						// The third number is where the faces start, or -1.
+						for (int side = 0; side < 7; side++) any |= MemoryUtil.memGetInt((long) place.invoke(null, list, part, kind, side) + 8) != -1;
+						if (any) needed++;
+					}
+				}
+			}
+			if (needed == 0 || inUse != needed) throw new AssertionError(needed + " parts of the world have faces, but " + inUse + " pieces of memory are in use");
+		});
+	}
+
+	/** Blocks that change in view and behind you get drawn, without a new search of the whole world for each. */
+	private static void changesWithoutSearch(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		for (String command : List.of("gamemode spectator @a", "fill 0 144 24 15 159 24 stone", "fill 0 144 -8 15 159 -8 stone", "tp @a 8 150 8 0 0")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		int before = context.computeOnClient(mc -> searches());
+		for (int i = 0; i < 21; i++) {
+			String color = i % 2 == 0 ? "lime_concrete" : "stone";
+			world.getServer().runCommand("fill 0 144 24 15 159 24 " + color);
+			world.getServer().runCommand("fill 0 144 -8 15 159 -8 " + color);
+			context.waitTicks(3);
+		}
+		Chunks.waitFor(world);
+		int searches = (short) (context.computeOnClient(mc -> searches()) - before);
+		int front = count(context.takeScreenshot("vulkan-changed-in-view"), VulkanModTest::isLime);
+		world.getServer().runCommand("tp @a 8 150 8 180 0");
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		int back = count(context.takeScreenshot("vulkan-changed-behind"), VulkanModTest::isLime);
+		if (front < 50000 || back < 50000) throw new AssertionError("changed walls are not drawn: " + front + " green pixels in front, " + back + " behind");
+		if (WideView.on() && searches > 5) throw new AssertionError(searches + " searches for 21 changes that can't bring anything new into view");
+		world.getServer().runCommand("fill 0 144 24 15 159 24 air");
+		world.getServer().runCommand("fill 0 144 -8 15 159 -8 air");
+	}
+
+	/**
+	 * What to draw of the land is only written down again once it changed. This walks and flies over borders between parts of the world, and
+	 * puts up and removes stone and glass. All that this whole test drew from kept lists was compared with new ones. All pieces of land
+	 * also share one buffer, so the graphics card needs one description of it and not one for each piece.
+	 */
+	private static void keptDraws(ClientGameTestContext context, TestSingleplayerContext world) throws ReflectiveOperationException {
+		world.getServer().runCommand("gamemode spectator @a");
+		for (int i = 0; i < 60; i++) {
+			world.getServer().runCommand("tp @a " + i * 0.9 + " " + (150 - i % 30) + " " + i * -0.7 + " " + i * 7 + " " + (i % 9 * 10 - 20));
+			if (i % 10 == 3) world.getServer().runCommand("fill " + i + " 145 -20 " + (i + 5) + " 147 -12 " + (i % 20 == 3 ? "stone" : "glass"));
+			if (i % 10 == 8) world.getServer().runCommand("fill 0 145 -20 60 147 -12 air");
+			context.waitTicks(2);
+		}
+		long before = (long) ours("KeptDraws", "written");
+		context.waitTicks(20);
+		Chunks.waitFor(world);
+		context.waitTicks(20);
+		long still = (long) ours("KeptDraws", "written");
+		context.waitTicks(40);
+		long after = (long) ours("KeptDraws", "written"), again = (long) ours("KeptDraws", "again"), wrong = (long) ours("KeptDraws", "wrong");
+		int described = context.computeOnClient(mc -> descriptions());
+		System.out.println("Lists of what to draw: " + after + " written, " + again + " kept, " + wrong + " of them wrong. Descriptions for the land: " + described);
+		if (wrong > 0) throw new AssertionError(wrong + " of " + again + " kept lists of what to draw were wrong");
+		if (WideView.on() && (again < 1000 || before == 0 || after - still > 5)) {
+			throw new AssertionError("lists of what to draw are not kept: " + again + " kept, " + after + " written, " + (after - still) + " of them while nothing changed");
+		}
+		if (WideView.on() && described != 1) throw new AssertionError("the graphics card gets " + described + " descriptions of what is needed for the land");
+		set("KeptDraws", "checkAll", false);
+	}
+
+	/** How often a frame told the graphics card where to find the textures and buffers for the land. */
+	private static int descriptions() throws ReflectiveOperationException {
+		Class<?> type = Class.forName("net.vulkanmod.vulkan.shader.Pipeline");
+		int most = 0;
+		for (Object pipeline : (List<?>) field(type, "PIPELINES").get(null)) {
+			if (!((String) field(type, "name").get(pipeline)).endsWith("terrain")) continue;
+			for (Object sets : (Object[]) field(type, "descriptorSets").get(pipeline)) most = Math.max(most, field(sets.getClass(), "currentIdx").getInt(sets) + 1);
+		}
+		return most;
+	}
+
+	/** VulkanMod counts its searches. */
+	private static int searches() throws ReflectiveOperationException {
+		Object renderer = Class.forName("net.vulkanmod.render.chunk.WorldRenderer").getMethod("getInstance").invoke(null);
+		return (short) renderer.getClass().getMethod("getLastFrame").invoke(renderer);
+	}
+
 	/** What is in a new list. Then writes something else into it and gives it back. */
 	private static byte[] newList() throws ReflectiveOperationException {
 		Class<?> lists = Class.forName("net.vulkanmod.render.chunk.buffer.DrawParametersBuffer");
@@ -629,6 +828,10 @@ public final class VulkanModTest implements FabricClientGameTest {
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
+	}
+
+	private static void set(String type, String name, Object value) throws ReflectiveOperationException {
+		Class.forName("dev.pneumono.client.vulkan." + type).getField(name).set(null, value);
 	}
 
 	/** The part of the picture, from 0 to 1, that anyone could see a difference in. */
