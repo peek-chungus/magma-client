@@ -40,25 +40,22 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileGroup.HUD), GAME("Game", "game", TileGroup.GAME), SPEED("Boost", "boost", TileGroup.SPEED), PVP("PvP", "pvp", TileGroup.PVP);
+		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), PVP("PvP", "pvp", TileOrder.PVP);
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
 		private final String icon;
-		private final List<TileGroup> groups;
+		private final List<Module> modules;
 
-		Tab(String label, String icon, List<TileGroup> groups) {
+		Tab(String label, String icon, List<Module> modules) {
 			this.label = label;
 			this.icon = icon;
-			this.groups = groups;
+			this.modules = modules;
 		}
 	}
 
 	/** The dots open the settings. They are null for a feature without any. */
 	private record Tile(Module module, Button button, Button dots, int row) {}
-
-	/** Tiles next to each other. The title is null if they go on with the group above them. */
-	private record TileRow(String title, List<Module> modules) {}
 
 	private static final int COLUMNS = 4;
 	private static final int GAP = 4;
@@ -68,8 +65,6 @@ public final class MenuScreen extends ClientScreen {
 	private static final int TILE_CORNER = 6;
 	/** Where two rows of the others have no room. */
 	private static final int SMALL_TILE_HEIGHT = 58;
-	/** The title of a group. */
-	private static final int TITLE = 12;
 	private static final int HINT = 30;
 	private static final int FOOTER = 27;
 	private static final int FOOTER_BUTTON = 17;
@@ -95,7 +90,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final Deque<Snapshot> UNDOS = new ArrayDeque<>();
 
 	/** The tiles of the open tab, or the ones found, also those that are not scrolled into view. */
-	private List<TileRow> tileRows = List.of();
+	private List<List<Module>> tileRows = List.of();
 	private final List<Tile> tiles = new ArrayList<>();
 	private final List<Button> tileButtons = new ArrayList<>();
 	private final List<Button> tabs = new ArrayList<>();
@@ -214,9 +209,8 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected void build() {
 		int room = height - HEADER - HINT - FOOTER;
-		tileHeight = room >= 2 * (TITLE + TILE_HEIGHT + GAP) - GAP ? TILE_HEIGHT : SMALL_TILE_HEIGHT;
-		// Each of them can have a title.
-		int row = TITLE + tileHeight + GAP;
+		tileHeight = room >= 2 * (TILE_HEIGHT + GAP) - GAP ? TILE_HEIGHT : SMALL_TILE_HEIGHT;
+		int row = tileHeight + GAP;
 		rows = room >= 3 * row - GAP ? 3 : 2;
 		body = tilesBody = rows * row - GAP;
 		favorites.layOut(left() + PAD, right() - PAD);
@@ -405,16 +399,13 @@ public final class MenuScreen extends ClientScreen {
 		return x + w + GAP;
 	}
 
-	private List<TileRow> findRows() {
+	/** Tiles next to each other. */
+	private List<List<Module>> findRows() {
 		String query = search.getValue();
-		List<TileRow> found = new ArrayList<>();
-		if (!query.isBlank()) addRows(found, null, Search.find(Modules.TILES, query, Icons::words));
-		else for (TileGroup group : tab.groups) addRows(found, group.title(), group.modules());
+		List<Module> modules = query.isBlank() ? tab.modules : Search.find(Modules.TILES, query, Icons::words);
+		List<List<Module>> found = new ArrayList<>();
+		for (int i = 0; i < modules.size(); i += COLUMNS) found.add(modules.subList(i, Math.min(i + COLUMNS, modules.size())));
 		return found;
-	}
-
-	private static void addRows(List<TileRow> rows, String title, List<Module> modules) {
-		for (int i = 0; i < modules.size(); i += COLUMNS) rows.add(new TileRow(i == 0 ? title : null, modules.subList(i, Math.min(i + COLUMNS, modules.size()))));
 	}
 
 	/** Puts a button under every tile that is on screen. The search box stays, so it keeps the cursor. */
@@ -440,11 +431,10 @@ public final class MenuScreen extends ClientScreen {
 		idleHelp = HELP + (lastRow() > 0 ? " Scroll for more." : "") + (menuKeyTypes() ? " Escape closes the menu." : "");
 		int inner = panelWidth() - 2 * PAD + GAP, y = bodyTop();
 		for (int row = firstRow; row < Math.min(tileRows.size(), firstRow + rows); row++) {
-			TileRow tileRow = tileRows.get(row);
-			if (tileRow.title != null) y += TITLE;
-			for (int column = 0; column < tileRow.modules.size(); column++) {
+			List<Module> tileRow = tileRows.get(row);
+			for (int column = 0; column < tileRow.size(); column++) {
 				int x = left() + PAD + inner * column / COLUMNS;
-				addTile(tileRow.modules.get(column), row, x, y, left() + PAD + inner * (column + 1) / COLUMNS - GAP - x);
+				addTile(tileRow.get(column), row, x, y, left() + PAD + inner * (column + 1) / COLUMNS - GAP - x);
 			}
 			y += tileHeight + GAP;
 		}
@@ -584,15 +574,6 @@ public final class MenuScreen extends ClientScreen {
 			return;
 		}
 		paint.fade(shown);
-		int titleTop = bodyTop();
-		for (int row = firstRow; row < Math.min(tileRows.size(), firstRow + rows); row++) {
-			String title = tileRows.get(row).title;
-			if (title != null) {
-				paint.text(title, left() + PAD + 1, titleTop + 5 + sink, Shapes.SMALL, true, theme.dim);
-				titleTop += TITLE;
-			}
-			titleTop += tileHeight + GAP;
-		}
 		Module chosen = null;
 		boolean overTile = tiles.stream().anyMatch(t -> t.button.isMouseOver(mouseX, mouseY));
 		for (int i = 0; i < tiles.size(); i++) {

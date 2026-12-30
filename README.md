@@ -8,8 +8,8 @@ claims here until they have been measured against normal Minecraft.
 
 ## Features
 
-- First start: one page with the settings nearly everyone changes, Minecraft's own on one side and the client's on the other.
-  It stays the first tab, Favorites, of the menu
+- First start: Auto-tune says what suits your PC and changes nothing unless you say yes. After that comes one page with the settings
+  nearly everyone changes, Minecraft's own on one side and the client's on the other. It stays the first tab, Favorites, of the menu
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab of its own for PvP, search by typing, and a drag-and-drop HUD editor
 - Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
@@ -46,7 +46,7 @@ claims here until they have been measured against normal Minecraft.
 - Smoother singleplayer: long redstone lines no longer slow your own worlds down when they switch. Every farm and every
   contraption works exactly as before, because all updates still happen in the same order. On 1.21.11 a world also stops for a
   shorter time when a villager learns to sell a map, or when you use `/locate`
-- Auto-tune: looks at your PC when you press its button, suggests turning down what is too heavy for it, and changes settings
+- Auto-tune: looks at your PC at the first start and when you press its button, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 

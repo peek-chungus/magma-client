@@ -43,7 +43,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 	private static final List<String> ROWS = List.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
 			"GUI scale", "Particles", "Key binds", "Resource packs", "Fullbright", "FPS", "Ping", "No fog", "Zoom key", "Coords", "Armor", "Potion timer", "Saturation",
 			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline");
-	private static final List<String> TITLES = List.of("Minecraft", "On or off", "More", "Client mods", "On your screen", "Looks");
+	private static final List<String> TITLES = List.of("Minecraft", "Client mods");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -126,7 +126,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 			context.waitTick();
 		}
 		check(seen.containsAll(ROWS), "not every row can be seen at " + at + ", only " + seen.stream().distinct().toList());
-		check(seen.containsAll(TITLES), "not every group has its title at " + at + ", only " + seen.stream().distinct().toList());
+		check(seen.containsAll(TITLES), "not every column has its title at " + at + ", only " + seen.stream().distinct().toList());
 		context.takeScreenshot("favorites-end-" + at);
 		context.getInput().scroll(40);
 		for (int i = 0; i < 40; i++) context.getInput().scroll(1);
