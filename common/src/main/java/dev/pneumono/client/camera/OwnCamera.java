@@ -4,6 +4,7 @@ import dev.pneumono.client.Benchmark;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.ServerWarning;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.CameraFlight;
 import dev.pneumono.core.Module;
@@ -12,13 +13,11 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.Connection;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
@@ -33,25 +32,8 @@ public final class OwnCamera {
 	private static final double SIZE = 0.3;
 	private static final double SLOWEST = 1, FASTEST = 100;
 
-	/** Tells the player once on each server. {@link dev.pneumono.client.ServerLock} only knows the rules of a few. */
-	private static final class Warning {
-		private final String text;
-		private WeakReference<Connection> told = new WeakReference<>(null);
-
-		private Warning(String text) {
-			this.text = text;
-		}
-
-		private void show(Minecraft mc) {
-			Connection connection = mc.player.connection.getConnection();
-			if (mc.hasSingleplayerServer() || told.refersTo(connection)) return;
-			told = new WeakReference<>(connection);
-			Game.showMessage(text);
-		}
-	}
-
-	private static final Warning LOOK_WARNING = new Warning("Some servers do not allow Freelook. Check the rules of this one before you use it.");
-	private static final Warning FLY_WARNING = new Warning("Many servers do not allow Freecam. Check the rules of this one before you use it.");
+	private static final ServerWarning LOOK_WARNING = new ServerWarning("Some servers do not allow Freelook. Check the rules of this one before you use it.");
+	private static final ServerWarning FLY_WARNING = new ServerWarning("Many servers do not allow Freecam. Check the rules of this one before you use it.");
 
 	private static final CameraFlight FLIGHT = new CameraFlight();
 	private static Mode mode = Mode.OFF;

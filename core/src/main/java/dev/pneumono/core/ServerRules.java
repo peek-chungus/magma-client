@@ -27,7 +27,8 @@ public final class ServerRules {
 			new Rule("DonutSMP", "donutsmp.net", Set.of("freecam")),
 			// Read 2026-12-30: "Free Cam" is disallowed, "Free Look Mod" is allowed.
 			// https://support.pika-network.net/articles/modifications
-			new Rule("PikaNetwork", "pika-network.net", Set.of("freecam")));
+			new Rule("PikaNetwork", "pika-network.net", Set.of("freecam")),
+			new Rule("PikaNetwork", "pika.host", Set.of("freecam")));
 
 	private ServerRules() {}
 

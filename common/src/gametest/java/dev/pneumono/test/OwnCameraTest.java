@@ -21,6 +21,7 @@ import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -54,7 +55,7 @@ public final class OwnCameraTest implements FabricClientGameTest {
 				menu();
 				freelook();
 				freecam(world);
-				inBlocks();
+				inBlocks(world);
 				comesBack(world);
 			}
 			try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
@@ -278,13 +279,24 @@ public final class OwnCameraTest implements FabricClientGameTest {
 		context.waitTicks(10);
 	}
 
-	private void inBlocks() {
-		toggleFreecam();
-		context.getInput().holdKeyFor(o -> o.keyShift, 8);
+	private void inBlocks(TestSingleplayerContext world) {
+		// Glowstone under so much stone that the game's own search for what can be seen doesn't get there.
+		for (String command : List.of("fill -16 80 -16 31 99 7 stone", "fill -16 80 8 31 99 31 stone", "fill -16 75 -16 31 75 31 glowstone")) world.getServer().runCommand(command);
+		context.runOnClient(mc -> mc.player.setXRot(90));
 		context.waitTicks(10);
-		check(view().place.y < 99.5, "Freecam can't fly into the floor of the player's own world: " + view().place);
-		context.takeScreenshot("camera-3-in-the-floor");
+		Chunks.waitFor(world);
 		toggleFreecam();
+		context.getInput().holdKey(o -> o.keyShift);
+		for (int i = 0; i < 40 && view().place.y > 99.9; i++) context.waitTick();
+		context.getInput().releaseKey(o -> o.keyShift);
+		context.waitTicks(10);
+		double height = view().place.y;
+		check(height > 95 && height < 99.95, "Freecam should be in the floor of the player's own world and is at " + height);
+		context.waitTicks(20);
+		int glowstone = glowstone(Pictures.take(context, "camera-3-in-the-floor"));
+		check(glowstone > 50, "from inside of the floor only " + glowstone + "% of the picture show the glowstone under it");
+		toggleFreecam();
+		context.runOnClient(mc -> mc.player.setXRot(60));
 		Modules.FREECAM.blocks.set(false);
 		toggleFreecam();
 		context.getInput().holdKeyFor(o -> o.keyShift, 20);
@@ -296,6 +308,17 @@ public final class OwnCameraTest implements FabricClientGameTest {
 		context.takeScreenshot("camera-3-at-the-wall");
 		toggleFreecam();
 		Modules.FREECAM.blocks.reset();
+	}
+
+	private static int glowstone(BufferedImage picture) {
+		int count = 0;
+		for (int y = 0; y < picture.getHeight(); y++) {
+			for (int x = 0; x < picture.getWidth(); x++) {
+				int color = picture.getRGB(x, y);
+				if ((color >> 16 & 255) > 60 && (color >> 16 & 255) > 1.3 * (color & 255)) count++;
+			}
+		}
+		return 100 * count / (picture.getWidth() * picture.getHeight());
 	}
 
 	private void comesBack(TestSingleplayerContext world) {
