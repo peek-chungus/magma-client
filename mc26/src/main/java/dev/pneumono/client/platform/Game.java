@@ -59,6 +59,11 @@ public final class Game {
 		Minecraft.getInstance().invalidateSurfaceConfiguration();
 	}
 
+	/** Draws all land from scratch. */
+	public static void redrawLand() {
+		Minecraft.getInstance().levelExtractor.allChanged();
+	}
+
 	/** Whether the loading screen with the logo is still up. */
 	public static boolean loading() {
 		return Minecraft.getInstance().gui.overlay() != null;

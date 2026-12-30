@@ -1,12 +1,15 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Clicks;
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.platform.NewestMouse;
 import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,5 +33,10 @@ abstract class KeyboardHandlerMixin {
 	@WrapMethod(method = "charTyped")
 	private void pneumono$letterInTurn(long window, CharacterEvent event, Operation<Void> type) {
 		NewestMouse.handle(() -> type.call(window, event));
+	}
+
+	@ModifyExpressionValue(method = "charTyped", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getOverlay()Lnet/minecraft/client/gui/screens/Overlay;"))
+	private Overlay pneumono$typeWhileLoading(Overlay overlay) {
+		return Modules.KEEP_PLAYING.blocking(overlay);
 	}
 }

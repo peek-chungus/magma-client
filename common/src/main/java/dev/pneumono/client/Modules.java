@@ -138,6 +138,7 @@ public final class Modules {
 	public static final Crosshair CROSSHAIR = new Crosshair();
 	public static final ToggleSprint SPRINT_TOGGLE = new ToggleSprint();
 	public static final SidebarAndChat SIDEBAR_AND_CHAT = new SidebarAndChat();
+	public static final KeepPlaying KEEP_PLAYING = new KeepPlaying();
 	public static final ServerLock SERVER_LOCK = new ServerLock();
 	public static final MotionBlur MOTION_BLUR = new MotionBlur();
 	public static final NoFog NO_FOG = new NoFog();
@@ -152,7 +153,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, KEEP_PLAYING, SERVER_LOCK, LOOK),
 			HUD.stream().map(HudModule.class::cast)).toList();
 
 	/** The features with a tile in the menu. */

@@ -1,15 +1,18 @@
 package dev.pneumono.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Clicks;
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.NewestMouse;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Final;
@@ -55,5 +58,10 @@ abstract class MouseHandlerMixin {
 	@WrapMethod(method = "onDrop")
 	private void pneumono$filesInTurn(long window, List<Path> files, int failed, Operation<Void> drop) {
 		NewestMouse.handle(() -> drop.call(window, files, failed));
+	}
+
+	@ModifyExpressionValue(method = {"onButton", "onScroll", "handleAccumulatedMovement"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getOverlay()Lnet/minecraft/client/gui/screens/Overlay;"))
+	private Overlay pneumono$useWhileLoading(Overlay overlay) {
+		return Modules.KEEP_PLAYING.blocking(overlay);
 	}
 }

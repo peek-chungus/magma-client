@@ -60,6 +60,11 @@ public final class Game {
 		Minecraft.getInstance().getWindow().updateVsync(Benchmark.vsync());
 	}
 
+	/** Draws all land from scratch. */
+	public static void redrawLand() {
+		Minecraft.getInstance().levelRenderer.allChanged();
+	}
+
 	/** Whether the loading screen with the logo is still up. */
 	public static boolean loading() {
 		return Minecraft.getInstance().getOverlay() != null;
