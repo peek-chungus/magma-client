@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.core.UiScale;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -116,6 +117,14 @@ public final class Game {
 	/** What the camera is attached to, or null outside a world. */
 	public static Entity cameraEntity() {
 		return Minecraft.getInstance().gameRenderer.mainCamera().entity();
+	}
+
+	/** What F5 does, but to this view. */
+	public static void setView(CameraType view) {
+		Minecraft minecraft = Minecraft.getInstance();
+		boolean first = minecraft.options.getCameraType().isFirstPerson();
+		minecraft.options.setCameraType(view);
+		if (first != view.isFirstPerson()) minecraft.gameRenderer.checkEntityPostEffect(view.isFirstPerson() ? minecraft.getCameraEntity() : null);
 	}
 
 	public static float fov() {

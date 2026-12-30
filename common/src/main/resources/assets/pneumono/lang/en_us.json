@@ -1,5 +1,7 @@
 {
 	"key.category.pneumono.main": "Pneumono Client",
 	"key.pneumono.menu": "Open client menu",
-	"key.pneumono.zoom": "Zoom"
+	"key.pneumono.zoom": "Zoom",
+	"key.pneumono.freelook": "Freelook",
+	"key.pneumono.freecam": "Freecam"
 }

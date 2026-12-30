@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -301,6 +302,7 @@ public final class MenuScreen extends ClientScreen {
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
+		if (m == Modules.FREELOOK || m == Modules.FREECAM) actions.add(new Action("Change key", "", () -> Game.setScreen(new KeyBindsScreen(this, minecraft.options))));
 		footer(PneumonoClient.BASELINE ? List.of() : actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
 	}
 
@@ -648,11 +650,17 @@ public final class MenuScreen extends ClientScreen {
 		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
 		if (m == Modules.SPRINT_TOGGLE && Modules.SPRINT_TOGGLE.alwaysLockedBy() != null) return "Always sprint is off while you are on " + Modules.SPRINT_TOGGLE.alwaysLockedBy() + ", because of its rules. The sprint key still toggles";
+		if (m == Modules.FREELOOK) return withKey(m, PneumonoClient.FREELOOK_KEY);
+		if (m == Modules.FREECAM) return withKey(m, PneumonoClient.FREECAM_KEY);
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
 		if (ZoomState.takenBy() == null) return "Hold " + key + " to look closer";
 		return "Another mod already zooms with " + key + ". To use this zoom, give one of them another key in the game's Controls";
+	}
+
+	private static String withKey(Module m, KeyMapping key) {
+		return (key.isUnbound() ? "Has no key yet, see its settings. " : key.getTranslatedKeyMessage().getString() + ": ") + m.description;
 	}
 
 	/** One or two quiet lines. Wrapped once for each text and size, not for each frame. */
