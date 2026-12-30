@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.Game;
-import dev.pneumono.client.platform.Pipelines;
 import dev.pneumono.core.Module;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -43,6 +42,8 @@ import java.util.function.IntPredicate;
 
 /** Checks our fixes for VulkanMod, so it only runs next to it. */
 public final class VulkanModTest implements FabricClientGameTest {
+	private static final int GL_FRAMEBUFFER = 0x8D40;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested() || !FabricLoader.getInstance().isModLoaded("vulkanmod")) return;
@@ -55,10 +56,12 @@ public final class VulkanModTest implements FabricClientGameTest {
 			closedMenu(context);
 			fullUploadBuffer(context);
 			clearedTextures(context);
+			goesOnDrawing(context);
 			improvedTransparency(context);
 			glowOutline(context, world);
 			bannersInOneColor(context, world);
 			waterUnderIce(context, world);
+			solidTrees(context, world);
 			spectatorInsideBlock(context, world);
 			betweenTwoWalls(context, world);
 			pictureOfAnotherSize(context);
@@ -281,6 +284,23 @@ public final class VulkanModTest implements FabricClientGameTest {
 		context.runOnClient(mc -> Textures.clearOne());
 	}
 
+	/** ImmediatelyFast tells the game to draw on the screen at the end of every frame. It did so already, so nothing must start over. Beryl draws in passes of its own, so there nothing is left out. */
+	private static void goesOnDrawing(ClientGameTestContext context) {
+		if (FabricLoader.getInstance().isModLoaded("beryl")) return;
+		context.runOnClient(mc -> {
+			try {
+				Method drawOn = Class.forName("net.vulkanmod.gl.VkGlFramebuffer").getMethod("bindFramebuffer", int.class, int.class);
+				drawOn.invoke(null, GL_FRAMEBUFFER, 0);
+				int before = Sent.now.passes;
+				drawOn.invoke(null, GL_FRAMEBUFFER, 0);
+				if (before == 0) throw new AssertionError("nothing gets drawn on the screen now, so this shows nothing");
+				if (Sent.now.passes != before) throw new AssertionError("the graphics card has to finish and start over for nothing");
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("VulkanMod changed inside, so check that VkGlFramebufferMixin is still needed and still works", e);
+			}
+		});
+	}
+
 	/** VulkanMod can't draw this, and the game crashed. It can be on when the settings come from another game folder. */
 	private static void improvedTransparency(ClientGameTestContext context) {
 		context.runOnClient(mc -> mc.options.improvedTransparency().set(true));
@@ -376,6 +396,20 @@ public final class VulkanModTest implements FabricClientGameTest {
 		world.getServer().runCommand("fill 20 149 20 30 153 30 air");
 	}
 
+	/** With "See-through leaves" off there were still holes in them, and nothing behind the holes, so whole trees could be looked through. */
+	private static void solidTrees(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (String command : List.of("gamemode spectator @a", "fill 34 148 43 46 158 43 oak_leaves[persistent=true]", "fill 34 148 46 46 158 46 red_concrete", "tp @a 40.5 151.4 40.5 0 0")) world.getServer().runCommand(command);
+		context.waitTicks(20);
+		for (boolean seeThrough : new boolean[] {true, false}) {
+			context.runOnClient(mc -> mc.options.cutoutLeaves().set(seeThrough));
+			context.waitTicks(5);
+			Chunks.waitFor(world);
+			int red = count(context.takeScreenshot("vulkan-leaves-" + (seeThrough ? "see-through" : "solid")), rgb -> (rgb >> 16 & 255) > 2 * (rgb >> 8 & 255) && (rgb >> 16 & 255) > 60);
+			if (seeThrough ? red < 5000 : red > 0) throw new AssertionError(red + " pixels of the wall behind the leaves are in view, although see-through leaves are " + (seeThrough ? "on" : "off"));
+		}
+		for (String command : List.of("fill 34 148 43 46 158 43 air", "fill 34 148 46 46 158 46 air")) world.getServer().runCommand(command);
+	}
+
 	/** Chests and everything like them, here a shulker box, vanished while a spectator's eyes were inside a block. */
 	private static void spectatorInsideBlock(ClientGameTestContext context, TestSingleplayerContext world) {
 		for (String command : List.of("gamemode spectator @a", "setblock 40 151 40 stone", "setblock 40 151 43 lime_shulker_box", "tp @a 40.5 149.9 40.5 0 0")) world.getServer().runCommand(command);
@@ -463,25 +497,27 @@ public final class VulkanModTest implements FabricClientGameTest {
 	private static void clouds(ClientGameTestContext context, TestSingleplayerContext world) {
 		if (!(boolean) ours("KnownVersionOnly", "MATCHES")) throw new AssertionError("this is a new VulkanMod, so check that our fixes in mixin/vulkan are still right for it");
 		CloudStatus clouds = context.computeOnClient(mc -> mc.options.cloudStatus().get());
-		// Tests start without clouds. Players have them from the start, and after each reload we see to it that there is room for them.
-		context.runOnClient(mc -> {
-			mc.options.cloudStatus().set(CloudStatus.FANCY);
-			mc.reloadResourcePacks();
-		});
-		context.waitTick();
-		context.waitFor(mc -> !Game.loading() && Pipelines.done(), 1200);
-		Object room = roomForCorners();
 		for (Module m : Modules.ALL) m.enabled.set(false);
+		Modules.FEWER_FREEZES.enabled.set(true);
+		// Tests start without clouds.
+		context.runOnClient(mc -> mc.options.cloudStatus().set(CloudStatus.FANCY));
 		context.getInput().pressKey(InputConstants.KEY_F1);
 		world.getServer().runCommand("fill -4 106 -4 4 114 4 air");
 		world.getServer().runCommand("tick freeze");
 		int[][] views = {{150, -25}, {194, 5}, {230, 30}};
-		List<BufferedImage> normal = cloudPictures(context, world, views, "normal");
-		Modules.FEWER_FREEZES.enabled.set(true);
+		Object list = listOfCorners();
 		int before = (int) ours("VulkanClouds", "used");
 		List<BufferedImage> kept = cloudPictures(context, world, views, "kept");
 		int used = (int) ours("VulkanClouds", "used") - before;
 		if (used < views.length) throw new AssertionError("clouds from the background were used only " + used + " times");
+		if (listOfCorners() != list) throw new AssertionError("VulkanMod had to make a longer list of corners for these clouds, and everything else that uses it gets slower");
+		cloudDistance(context, world, kept.get(kept.size() - 1));
+		Modules.FEWER_FREEZES.enabled.set(false);
+		// New clouds, only for the place where the player is.
+		context.runOnClient(mc -> mc.options.cloudStatus().set(CloudStatus.FAST));
+		context.waitTicks(5);
+		context.runOnClient(mc -> mc.options.cloudStatus().set(CloudStatus.FANCY));
+		List<BufferedImage> normal = cloudPictures(context, world, views, "normal");
 		double empty = differentPixels(normal.get(0), normal.get(normal.size() - 1));
 		if (empty < 0.05) throw new AssertionError("no clouds in the pictures");
 		for (int i = 0; i < normal.size(); i++) {
@@ -489,12 +525,43 @@ public final class VulkanModTest implements FabricClientGameTest {
 			PneumonoClient.LOGGER.info("Cloud picture {}: {}% of it is different", i, String.format("%.3f", different * 100));
 			if (different > 0.002) throw new AssertionError("clouds from the background look different in picture " + i + ": " + different);
 		}
-		if (roomForCorners() != room) throw new AssertionError("VulkanMod had to make more room for these clouds, which stops the picture");
-		cloudDistance(context, world, kept.get(kept.size() - 1));
 		world.getServer().runCommand("tick unfreeze");
 		context.runOnClient(mc -> mc.options.cloudStatus().set(clouds));
 		context.getInput().pressKey(InputConstants.KEY_F1);
 		for (Module m : Modules.ALL) m.enabled.reset();
+	}
+
+	/** Clouds out of view are left out. Looks around, up and down, once with all of them and once without. Beryl can draw them from other places than the camera, so there all of them stay. */
+	private static void cloudsInView(ClientGameTestContext context, String place) {
+		if (FabricLoader.getInstance().isModLoaded("beryl")) return;
+		int[][] directions = {{0, -90}, {40, -35}, {130, -10}, {220, 5}, {310, 20}, {0, 60}};
+		int most = 0;
+		for (int[] direction : directions) {
+			context.runOnClient(mc -> {
+				mc.player.setYRot(direction[0]);
+				mc.player.setXRot(direction[1]);
+			});
+			String name = "vulkan-clouds-" + place + "-" + direction[0] + "-" + direction[1];
+			// Land far below still comes in at first, and then the pictures are different too.
+			for (int tries = 5; ; tries--) {
+				context.runOnClient(mc -> Modules.FAST_DRAWING.enabled.set(false));
+				context.waitTicks(2);
+				BufferedImage all = read(context.takeScreenshot(name + "-all"));
+				int faces = (int) ours("VulkanClouds", "drawn");
+				context.runOnClient(mc -> Modules.FAST_DRAWING.enabled.set(true));
+				context.waitTicks(2);
+				double different = differentPixels(all, read(context.takeScreenshot(name + "-in-view")));
+				int left = (int) ours("VulkanClouds", "drawn");
+				PneumonoClient.LOGGER.info("{}: {} of {} faces drawn, {}% of the picture is different", name, left, faces, String.format("%.3f", different * 100));
+				if (left > faces / 2) throw new AssertionError("clouds out of view are drawn: " + left + " of " + faces + " in " + name);
+				most = Math.max(most, faces);
+				if (different == 0) break;
+				if (tries == 0) throw new AssertionError("clouds in view are missing: " + different + " of the picture is different in " + name);
+				context.waitTicks(20);
+			}
+		}
+		if (most == 0) throw new AssertionError("no clouds were drawn");
+		context.runOnClient(mc -> Modules.FAST_DRAWING.enabled.set(false));
 	}
 
 	/**
@@ -518,7 +585,8 @@ public final class VulkanModTest implements FabricClientGameTest {
 		if (near < 0.05 || different > 0.002) throw new AssertionError("a new cloud distance is not used: " + near + " of the picture is different with a small one, " + different + " after going back");
 	}
 
-	private static Object roomForCorners() {
+	/** The one that blocks, menus and clouds share. */
+	private static Object listOfCorners() {
 		try {
 			Object drawer = Class.forName("net.vulkanmod.vulkan.Renderer").getMethod("getDrawer").invoke(null);
 			Object list = drawer.getClass().getMethod("getQuadsIndexBuffer").invoke(drawer);
@@ -539,6 +607,7 @@ public final class VulkanModTest implements FabricClientGameTest {
 				context.waitTicks(20);
 				pictures.add(read(context.takeScreenshot("vulkan-clouds-" + view[0] + "-" + step + "-" + name)));
 			}
+			if (Modules.FEWER_FREEZES.on()) cloudsInView(context, "at-" + view[0]);
 		}
 		return pictures;
 	}
@@ -584,7 +653,13 @@ public final class VulkanModTest implements FabricClientGameTest {
 
 	/** Once the title screen is up, no menu, item or new window size may make the game stop to make a pipeline. */
 	private static void pipelines(ClientGameTestContext context, TestSingleplayerContext world) {
+		// They are made each time the game has loaded its shaders. Other tests load them with the client's features off, and then none are made.
+		context.runOnClient(Minecraft::reloadResourcePacks);
+		context.waitTick();
+		context.waitFor(mc -> !Game.loading(), 1200);
 		waitForPipelines(context);
+		context.waitTicks(20);
+		context.takeScreenshot("vulkan-after-reload");
 		world.getServer().runCommand("gamemode survival @a");
 		context.waitTicks(20);
 		int before = (int) ours("VulkanPipelines", "stops");
@@ -605,13 +680,6 @@ public final class VulkanModTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		int made = (int) ours("VulkanPipelines", "stops") - before;
 		if (made > 0) throw new AssertionError("the game stopped " + made + " times to make a pipeline");
-		// New resources mean new shaders, so everything has to be made again.
-		context.runOnClient(Minecraft::reloadResourcePacks);
-		context.waitTick();
-		context.waitFor(mc -> !Game.loading(), 1200);
-		waitForPipelines(context);
-		context.waitTicks(20);
-		context.takeScreenshot("vulkan-after-reload");
 	}
 
 	private static void waitForPipelines(ClientGameTestContext context) {

@@ -18,6 +18,7 @@ public final class ZoomKeyTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		boolean on = Modules.ZOOM.on();
 		Modules.ZOOM.enabled.set(true);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {

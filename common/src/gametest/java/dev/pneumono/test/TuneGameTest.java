@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.gui.TuneScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.tune.AutoTune;
@@ -41,9 +42,14 @@ public final class TuneGameTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		context.waitForScreen(TitleScreen.class);
 		context.runOnClient(mc -> AutoTune.askOnce());
+		context.waitForScreen(MenuScreen.class);
+		context.clickScreenButton("Auto-tune");
 		context.waitForScreen(TuneScreen.class);
 		// This one is about the real PC. When there is nothing to turn down, the button says "Done".
 		context.clickScreenButton(hasButton(context, "Not now") ? "Not now" : "Done");
+		context.waitForScreen(MenuScreen.class);
+		MenuTest.settle(context);
+		context.clickScreenButton("Done");
 		context.waitForScreen(TitleScreen.class);
 		context.runOnClient(mc -> AutoTune.askOnce());
 		context.waitTicks(5);

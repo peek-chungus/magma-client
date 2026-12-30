@@ -53,7 +53,7 @@ public final class DefaultsTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				context.takeScreenshot("defaults-2-every-box" + at);
 				check(shownApart(context), "HUD boxes overlap on screen at" + at);
-				check(context.computeOnClient(mc -> edges(item("coordinates"))[1] - edges(item("cps"))[3]) <= 3, "there is an empty row for the ping, which only servers have, at" + at);
+				check(context.computeOnClient(mc -> edges(item("cps"))[1] - edges(item("fps"))[3]) <= 3, "there is an empty row for the ping, which only servers have, at" + at);
 				for (String id : List.of("coordinates", "keystrokes", "items", "food")) item(id).enabled.set(false);
 				longPotionNames(context, world, at);
 				subtitles(context, at);

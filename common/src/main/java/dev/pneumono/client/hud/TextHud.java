@@ -37,13 +37,18 @@ public class TextHud extends HudItem {
 		// The game must not go on with a sample from the editor.
 		next = editing ? 0 : now + REFRESH;
 		lines = content(Minecraft.getInstance());
-		if (editing && lines.isEmpty()) lines = sample;
+		if (editing && lines.isEmpty()) lines = sample();
 		width = width(lines);
-		usualWidth = Math.max(width(sample), width(widest));
+		usualWidth = Math.max(width(sample()), width(widest));
 	}
 
 	List<String> content(Minecraft mc) {
 		return source.apply(mc);
+	}
+
+	/** What the editor shows when there is nothing else, which is also as much as the box usually takes up. */
+	List<String> sample() {
+		return sample;
 	}
 
 	/** For tests: what it shows right now. */
@@ -78,7 +83,7 @@ public class TextHud extends HudItem {
 
 	@Override
 	public int fullHeight() {
-		return height(Math.max(lines.size(), sample.size()));
+		return height(Math.max(lines.size(), sample().size()));
 	}
 
 	static int height(int lines) {
