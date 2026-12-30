@@ -161,7 +161,7 @@ public final class MenuTest implements FabricClientGameTest {
 		context.takeScreenshot("menu-settings-colors");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTick();
-		check(exists(context, "Zoom"), "Escape in the settings should go back to the tiles");
+		check(exists(context, "Block outline") && !exists(context, "< Back"), "Escape in the settings should go back to the tiles");
 		settle(context);
 		Modules.LOOK.theme.set(Theme.PUMICE);
 		doubleClick(context, "Theme");
@@ -172,7 +172,8 @@ public final class MenuTest implements FabricClientGameTest {
 		settle(context);
 		doubleClick(context, "< Back");
 		context.waitTick();
-		check(exists(context, "Zoom"), "a double click on Back changed the tab");
+		// Only this tab has it.
+		check(exists(context, "Theme") && !exists(context, "< Back"), "a double click on Back changed the tab");
 		settle(context);
 	}
 
