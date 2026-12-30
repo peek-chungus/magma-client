@@ -36,6 +36,11 @@ abstract class ServerChunkCacheMixin implements SavedLand.Chunks {
 		});
 	}
 
+	@Override
+	public void pneumono$lightChanges(int x, int z) {
+		((SavedLand.Files) chunkMap).pneumono$hasToBeSaved(x, z);
+	}
+
 	/** The server keeps calling this while it waits for a chunk. */
 	@Inject(method = "runDistanceManagerUpdates", at = @At("HEAD"))
 	private void pneumono$checkpoint(CallbackInfoReturnable<Boolean> info) {
