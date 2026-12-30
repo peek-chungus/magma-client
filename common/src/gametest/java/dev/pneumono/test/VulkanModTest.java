@@ -531,8 +531,9 @@ public final class VulkanModTest implements FabricClientGameTest {
 		for (Module m : Modules.ALL) m.enabled.reset();
 	}
 
-	/** Clouds out of view are left out. Looks around, up and down, once with all of them and once without. */
+	/** Clouds out of view are left out. Looks around, up and down, once with all of them and once without. Beryl can draw them from other places than the camera, so there all of them stay. */
 	private static void cloudsInView(ClientGameTestContext context, String place) {
+		if (FabricLoader.getInstance().isModLoaded("beryl")) return;
 		int[][] directions = {{0, -90}, {40, -35}, {130, -10}, {220, 5}, {310, 20}, {0, 60}};
 		int most = 0;
 		for (int[] direction : directions) {
