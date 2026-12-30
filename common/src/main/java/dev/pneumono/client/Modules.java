@@ -11,6 +11,7 @@ import dev.pneumono.client.shaders.Shaders;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.client.visual.Fog;
 import dev.pneumono.client.visual.MotionBlur;
+import dev.pneumono.client.visual.NoFog;
 import dev.pneumono.core.HudModule;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Module.Category;
@@ -139,6 +140,7 @@ public final class Modules {
 	public static final SidebarAndChat SIDEBAR_AND_CHAT = new SidebarAndChat();
 	public static final ServerLock SERVER_LOCK = new ServerLock();
 	public static final MotionBlur MOTION_BLUR = new MotionBlur();
+	public static final NoFog NO_FOG = new NoFog();
 	public static final Fog FOG = new Fog();
 	public static final Capes CAPES = new Capes();
 	public static final Shaders SHADERS = new Shaders();
@@ -150,7 +152,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ARMOR, ITEMS, FOOD, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.concat(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SERVER_LOCK, LOOK),
 			HUD.stream().map(HudModule.class::cast)).toList();
 
 	/** The features with a tile in the menu. */

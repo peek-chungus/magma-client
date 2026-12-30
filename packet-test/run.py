@@ -35,7 +35,7 @@ ap.add_argument("--crowd", action="store_true", help="also fight between dropped
 ap.add_argument("--mobs", action="store_true", help="also use items on every kind of mob that thinks with a brain")
 ap.add_argument("--duel", action="store_true", help="also fight a player-like target that runs around the player")
 ap.add_argument("--foe", action="store_true", help="also fight a second player, with normal Minecraft on the cores of the other slot")
-ap.add_argument("--zoom", action="store_true", help="also look around while holding C, our zoom key")
+ap.add_argument("--zoom", action="store_true", help="also look around while holding C, set as our zoom key")
 ap.add_argument("--break", dest="fault", choices=BREAKS, help="damage the packets on purpose, to test the checks")
 ap.add_argument("--slot", type=int, default=0, help="separates parallel runs")
 ap.add_argument("--shots", help="folder for screenshots")
@@ -201,8 +201,9 @@ rawMouseInput:true
         procs.append(subprocess.Popen(command, cwd=game, env=env, stdout=open(work / log, "w"), stderr=subprocess.STDOUT))
         return procs[-1]
     command = prepare(game, launch, "Tester")
-    if a.toggle and not ours:   # our client has its own switch for this, in the launch file
-        with open(game / "options.txt", "a") as f: f.write("toggleSprint:true\ntoggleCrouch:true\n")
+    with open(game / "options.txt", "a") as f:
+        if a.toggle and not ours: f.write("toggleSprint:true\ntoggleCrouch:true\n")   # our client switches them on itself, see the launch file
+        if a.zoom and ours: f.write("key_key.pneumono.zoom:key.keyboard.c\n")   # it has no key until the player picks one
     clog = lambda: (work / "client.log").read_text(errors="replace")
     if a.again:
         client = start(command, game)

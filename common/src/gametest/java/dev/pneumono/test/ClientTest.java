@@ -23,6 +23,7 @@ public final class ClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		ZoomKey.onC(context);
 		for (Module m : Modules.ALL) m.enabled.set(true);
 		Modules.PARTICLES.enabled.set(false);
 

@@ -38,7 +38,7 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		HUD("HUD"), GAME("Game"), SPEED("Boost");
+		FAVORITES("Favorites"), HUD("HUD"), GAME("Game"), SPEED("Boost");
 
 		private final String label;
 
@@ -73,8 +73,10 @@ public final class MenuScreen extends ClientScreen {
 	private static final String UNDO = " You can undo it until you quit the game.";
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
+	/** The settings on the first one are not there to measure the game without the client. */
+	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED) : List.of(Tab.values());
 	/** Stays the same the next time the menu opens. */
-	private static Tab tab = Tab.HUD;
+	private static Tab tab = TABS.getFirst();
 	/** What "All off" and "Reset all" changed, the newest first. */
 	private static final Deque<Snapshot> UNDOS = new ArrayDeque<>();
 
@@ -88,9 +90,15 @@ public final class MenuScreen extends ClientScreen {
 	private KeyStop powerStop;
 	private final List<KeyStop> rowStops = new ArrayList<>();
 	private EditBox search;
-	/** Rows of tiles on screen, and the height they take. */
+	private final FavoritesPage favorites = new FavoritesPage(this);
+	/** Whether this is the first thing that a new player sees. */
+	private boolean welcome;
+	/** Rows of tiles on screen. */
 	private int rows;
+	/** The height of the tiles or settings, and of the favorites. The first of the three is the one that shows now. */
 	private int body;
+	private int tilesBody;
+	private int favoritesBody;
 	/** The module whose settings are open, or null for the tiles. */
 	private Module open;
 	/** The first row of tiles or settings on screen. */
@@ -99,6 +107,8 @@ public final class MenuScreen extends ClientScreen {
 	private int tilesRow;
 	private Setting.Num dragging;
 	private long pageChanged = System.nanoTime() - DOUBLE_CLICK;
+	/** Whether the key that was picked for the zoom is still down. It must not search as well. */
+	private boolean picking;
 	/** A held key repeats. Only its first press may switch something. */
 	private int heldKey = -1;
 	private String message = "";
@@ -118,10 +128,23 @@ public final class MenuScreen extends ClientScreen {
 		keyReleased = !PneumonoClient.MENU_KEY.isDown();
 	}
 
+	/** The favorites, for a new install. What is on them is what everyone would look for first. */
+	public static MenuScreen welcome(Screen parent) {
+		tab = TABS.getFirst();
+		MenuScreen menu = new MenuScreen(parent);
+		menu.welcome = true;
+		return menu;
+	}
+
+	/** Whether the favorites show, and not tiles that were searched or settings. */
+	private boolean favorites() {
+		return open == null && tab == Tab.FAVORITES && (search == null || search.getValue().isBlank());
+	}
+
 	/** Two, or three where a tab needs it and the window has room. */
 	private int rows() {
 		int most = 0;
-		for (Tab t : Tab.values()) most = Math.max(most, (int) Modules.TILES.stream().filter(t::has).count());
+		for (Tab t : TABS) most = Math.max(most, (int) Modules.TILES.stream().filter(t::has).count());
 		return most > 2 * COLUMNS && height >= HEADER + 3 * (TILE_HEIGHT + GAP) + HINT + FOOTER ? 3 : 2;
 	}
 
@@ -141,8 +164,9 @@ public final class MenuScreen extends ClientScreen {
 		return left() + panelWidth();
 	}
 
+	/** The same for every tab, so that they stay under the mouse. */
 	private int top() {
-		return Math.max(0, (height - panelHeight()) / 2);
+		return Math.max(0, (height - HEADER - Math.max(tilesBody, favoritesBody) - HINT - FOOTER) / 2);
 	}
 
 	private int searchLeft() {
@@ -164,7 +188,10 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected void build() {
 		rows = rows();
-		body = rows * (TILE_HEIGHT + GAP) - GAP;
+		body = tilesBody = rows * (TILE_HEIGHT + GAP) - GAP;
+		favorites.layOut(left() + PAD, right() - PAD);
+		int room = height - HEADER - HINT - FOOTER;
+		favoritesBody = PneumonoClient.BASELINE ? 0 : Math.min(favorites.lines(), room / FavoritesPage.ROW) * FavoritesPage.ROW;
 		idleHelp = menuKeyTypes() ? HELP + " Escape closes the menu." : HELP;
 		described = null;
 		// The panel may have another width now.
@@ -178,7 +205,7 @@ public final class MenuScreen extends ClientScreen {
 
 	private void initTiles() {
 		int x = left() + PAD - 7;
-		for (Tab t : Tab.values()) {
+		for (Tab t : TABS) {
 			int w = font.width(t.label) + 14;
 			Button button = Button.builder(Component.literal(t.label), b -> {
 				tab = t;
@@ -233,6 +260,7 @@ public final class MenuScreen extends ClientScreen {
 			return;
 		}
 		switch (tab) {
+			case FAVORITES -> footer(List.of(tune, move), List.of(new Action("Done", "", this::onClose)));
 			case HUD -> footer(List.of(move, presets), List.of());
 			case GAME -> footer(List.of(theme), everything);
 			case SPEED -> footer(List.of(tune, benchmark), List.of());
@@ -315,6 +343,18 @@ public final class MenuScreen extends ClientScreen {
 		tileButtons.forEach(this::removeWidget);
 		tileButtons.clear();
 		tiles.clear();
+		favorites.leave();
+		favorites.stops().forEach(this::removeWidget);
+		if (favorites()) {
+			body = favoritesBody;
+			shown = List.of();
+			firstRow = Math.clamp(firstRow, 0, lastRow());
+			placeFavorites();
+			favorites.stops().forEach(this::addRenderableWidget);
+			tileFooter();
+			return;
+		}
+		body = tilesBody;
 		shown = findShown();
 		firstRow = Math.clamp(firstRow, 0, extraRows(shown.size(), COLUMNS, rows));
 		int inner = panelWidth() - 2 * PAD + GAP;
@@ -338,7 +378,12 @@ public final class MenuScreen extends ClientScreen {
 		tileFooter();
 	}
 
+	private void placeFavorites() {
+		favorites.place(bodyTop(), favoritesBody / FavoritesPage.ROW, firstRow);
+	}
+
 	private int lastRow() {
+		if (favorites()) return Math.max(0, favorites.lines() - favoritesBody / FavoritesPage.ROW);
 		return open == null ? extraRows(shown.size(), COLUMNS, rows) : extraRows(open.shownSettings().size(), 1, settingRows());
 	}
 
@@ -350,7 +395,7 @@ public final class MenuScreen extends ClientScreen {
 	 * A server's rules decide about a locked feature, so a click must not change what the player picked for other servers. In
 	 * baseline mode the menu is only there for the benchmark.
 	 */
-	private void toggle(Module m) {
+	void toggle(Module m) {
 		if (m.lockedBy() != null || PneumonoClient.BASELINE) return;
 		m.enabled.toggle();
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
@@ -360,7 +405,7 @@ public final class MenuScreen extends ClientScreen {
 		return !m.settings().isEmpty() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
-	private void openSettings(Module m) {
+	void openSettings(Module m) {
 		if (m == Modules.SHADERS) {
 			Game.setScreen(Modules.SHADERS.screen(this));
 			return;
@@ -407,14 +452,21 @@ public final class MenuScreen extends ClientScreen {
 		boolean searching = !search.getValue().isBlank();
 		for (int i = 0; i < tabs.size(); i++) {
 			Button b = tabs.get(i);
-			boolean chosen = !searching && tab.ordinal() == i;
+			boolean chosen = !searching && TABS.get(i) == tab;
 			draw.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), theme.panel);
 			int color = ThemedButtons.byKeyboard(b) ? theme.text : chosen ? theme.accent : b.isMouseOver(mouseX, mouseY) ? theme.text : theme.dim;
-			draw.plainText(Tab.values()[i].label, b.getX() + 7, b.getY() + 4, color);
+			draw.plainText(TABS.get(i).label, b.getX() + 7, b.getY() + 4, color);
 			if (chosen) draw.fill(b.getX() + 7, b.getY() + 15, b.getX() + b.getWidth() - 7, b.getY() + 16, theme.accent);
 		}
 		// Not the box's own hint, because that one has a shadow, which smears on the light theme. Leaves room for the cursor.
 		if (!searching) draw.plainText("Type to search", searchLeft() + 12, top() + 12, theme.dim);
+		if (favorites()) {
+			String help = favorites.draw(draw, theme, mouseX, mouseY);
+			scrollBar(draw, theme, favorites.lines(), favoritesBody / FavoritesPage.ROW);
+			if (help == null) help = footerHelp(mouseX, mouseY);
+			drawHint(draw, help != null ? help : favoritesHelp(), theme);
+			return;
+		}
 		Module chosen = null;
 		boolean overTile = tiles.stream().anyMatch(t -> t.button.isMouseOver(mouseX, mouseY));
 		for (int i = 0; i < tiles.size(); i++) {
@@ -432,6 +484,13 @@ public final class MenuScreen extends ClientScreen {
 		drawHint(draw, help, theme);
 	}
 
+	private String favoritesHelp() {
+		String scroll = lastRow() > 0 ? " Scroll for more." : "";
+		if (!welcome) return "What most players change. Right-click a client mod for its settings." + scroll;
+		KeyMapping key = PneumonoClient.MENU_KEY;
+		return "Welcome! Set what you like and press Done." + scroll + (key.isUnbound() ? "" : " " + key.getTranslatedKeyMessage().getString() + " brings you back here while you play.");
+	}
+
 	/** What the button under the mouse or chosen with Tab does, or null when there is nothing to explain. */
 	private String footerHelp(int mouseX, int mouseY) {
 		for (Button b : footer) {
@@ -442,6 +501,12 @@ public final class MenuScreen extends ClientScreen {
 				}
 				case "Reset all" -> {
 					return "Puts every feature, setting and HUD position back to how it came." + UNDO;
+				}
+				case "Auto-tune" -> {
+					return "Looks at this PC and suggests which video settings to turn down for more FPS.";
+				}
+				case "Move things" -> {
+					return "Drag the boxes on your screen to where you want them.";
 				}
 				default -> {}
 			}
@@ -481,7 +546,7 @@ public final class MenuScreen extends ClientScreen {
 		for (int i = 0; i < 3; i++) draw.fill(x + w - 9 + 3 * i - 1, y + 4, x + w - 8 + 3 * i, y + 6, dots);
 	}
 
-	private static void drawLock(Draw draw, int x, int y, int color) {
+	static void drawLock(Draw draw, int x, int y, int color) {
 		draw.fill(x + 1, y, x + 5, y + 1, color);
 		draw.fill(x + 1, y + 1, x + 2, y + 3, color);
 		draw.fill(x + 4, y + 1, x + 5, y + 3, color);
@@ -556,7 +621,7 @@ public final class MenuScreen extends ClientScreen {
 		return x >= swatchLeft(t.ordinal()) - 2 && x < swatchLeft(t.ordinal()) + 16;
 	}
 
-	private static void drawSwitch(Draw draw, Theme theme, boolean on, int x, int y) {
+	static void drawSwitch(Draw draw, Theme theme, boolean on, int x, int y) {
 		draw.fill(x, y, x + 22, y + 11, on ? theme.accent : Theme.mix(theme.panel, theme.dim, 0.35));
 		int knob = on ? x + 12 : x + 1;
 		draw.fill(knob, y + 1, knob + 9, y + 10, on ? theme.text : theme.dim);
@@ -569,10 +634,11 @@ public final class MenuScreen extends ClientScreen {
 		draw.fill(x, bodyTop() + body * firstRow / rows, x + 2, bodyTop() + body * (firstRow + visible) / rows, theme.dim);
 	}
 
-	private String description(Module m) {
-		if (m != described || !Objects.equals(m.lockedBy(), describedLock)) {
+	String description(Module m) {
+		String lock = m == Modules.SPRINT_TOGGLE ? Modules.SPRINT_TOGGLE.alwaysLockedBy() : m.lockedBy();
+		if (m != described || !Objects.equals(lock, describedLock)) {
 			described = m;
-			describedLock = m.lockedBy();
+			describedLock = lock;
 			description = describe(m);
 		}
 		return description;
@@ -582,8 +648,9 @@ public final class MenuScreen extends ClientScreen {
 		if (PneumonoClient.BASELINE) return "The game was started in baseline mode, to measure it without the client's features";
 		if (m.lockedBy() != null) return m.name + " is off while you are on " + m.lockedBy() + ", because of its rules. Server lock can be turned off";
 		if (m == Modules.FULLBRIGHT && Modules.SHADERS.running()) return "Lights up dark areas, but little or nothing while shaders are on. Some servers do not allow it";
+		if (m == Modules.SPRINT_TOGGLE && Modules.SPRINT_TOGGLE.alwaysLockedBy() != null) return "Always sprint is off while you are on " + Modules.SPRINT_TOGGLE.alwaysLockedBy() + ", because of its rules. The sprint key still toggles";
 		if (m != Modules.ZOOM) return m.description;
-		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one in the game's Controls";
+		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";
 		String key = PneumonoClient.ZOOM_KEY.getTranslatedKeyMessage().getString();
 		KeyMapping other = ZoomState.takenBy();
 		if (other == null) return "Hold " + key + " to look closer";
@@ -640,6 +707,12 @@ public final class MenuScreen extends ClientScreen {
 			return true;
 		}
 		if (System.nanoTime() - pageChanged < DOUBLE_CLICK) return true;
+		if (favorites.waiting()) {
+			// Clicking is needed to play, so these two only stop waiting.
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) favorites.leave();
+			else bindZoom(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			return true;
+		}
 		if (open == null) {
 			for (Tile tile : tiles) {
 				if (tile.dots == null || !tile.button.isMouseOver(event.x(), event.y())) continue;
@@ -659,6 +732,7 @@ public final class MenuScreen extends ClientScreen {
 			setFocused(search);
 			return true;
 		}
+		if (favorites()) return favorites.clicked(event);
 		if (open == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT || event.x() < left() + PAD || event.x() >= right() - PAD) return false;
 		if (event.y() >= top() && event.y() < bodyTop()) {
 			if (event.x() < switchLeft() - 4) return false;
@@ -684,12 +758,18 @@ public final class MenuScreen extends ClientScreen {
 		return true;
 	}
 
+	private void bindZoom(InputConstants.Key key) {
+		message = favorites.bind(key);
+		described = null;
+	}
+
 	private void slide(double x) {
 		dragging.setFraction((x - sliderLeft()) / (sliderRight() - sliderLeft()));
 	}
 
 	@Override
 	protected boolean dragged(MouseButtonEvent event, double dx, double dy) {
+		if (favorites.dragged(event.x())) return true;
 		if (dragging == null) return super.dragged(event, dx, dy);
 		slide(event.x());
 		return true;
@@ -698,6 +778,7 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected boolean released(MouseButtonEvent event) {
 		dragging = null;
+		favorites.released();
 		if (PneumonoClient.MENU_KEY.matchesMouse(event)) keyReleased = true;
 		return super.released(event);
 	}
@@ -707,7 +788,8 @@ public final class MenuScreen extends ClientScreen {
 		int next = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, lastRow());
 		if (next == firstRow) return true;
 		firstRow = next;
-		if (open == null) placeTiles();
+		if (favorites()) placeFavorites();
+		else if (open == null) placeTiles();
 		return true;
 	}
 
@@ -722,11 +804,24 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	public void setFocused(GuiEventListener listener) {
 		super.setFocused(listener);
+		if (favorites()) {
+			firstRow = favorites.firstFor(listener);
+			placeFavorites();
+		}
 		if (open == null && search != null && listener != search) Game.typing(search, true);
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (picking) return true;
+		if (favorites.waiting()) {
+			// Enter can start this, and repeats while it is held.
+			if (heldKey == event.key()) return true;
+			heldKey = event.key();
+			picking = true;
+			bindZoom(event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+			return true;
+		}
 		boolean typing = open == null && getFocused() == search;
 		boolean presses = event.isConfirmation() || event.isSelection() && !typing;
 		if (presses && heldKey == event.key()) return true;
@@ -799,7 +894,10 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	public boolean keyReleased(KeyEvent event) {
 		if (PneumonoClient.MENU_KEY.matches(event)) keyReleased = true;
-		if (event.key() == heldKey) heldKey = -1;
+		if (event.key() == heldKey) {
+			heldKey = -1;
+			picking = false;
+		}
 		return super.keyReleased(event);
 	}
 
@@ -807,7 +905,7 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	public boolean charTyped(CharacterEvent event) {
 		if (open != null) return super.charTyped(event);
-		if (!keyReleased) return true;
+		if (!keyReleased || picking) return true;
 		if (getFocused() != search) {
 			if (event.codepoint() == ' ') return true;
 			setFocused(search);
@@ -836,6 +934,8 @@ public final class MenuScreen extends ClientScreen {
 		if (search != null) Game.typing(search, false);
 		// The next screen gets its release.
 		heldKey = -1;
+		picking = false;
+		favorites.leave();
 		PneumonoClient.save();
 	}
 }

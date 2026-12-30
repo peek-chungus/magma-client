@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.Connection;
@@ -61,10 +62,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		reset();
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer(RobotTest.onFreePort()); var connection = server.connect()) {
 			Chunks.waitFor(connection);
+			Modules.SPRINT_TOGGLE.status.set(true);
 			toggle(context, server, "sprint", o -> o.keySprint, () -> context.getInput().holdKey(o -> o.keyUp));
 			hungry(context, server);
 			context.getInput().releaseKey(o -> o.keyUp);
-			Modules.SPRINT_TOGGLE.sneak.set(true);
+			always(context, server);
 			toggle(context, server, "sneak", o -> o.keyShift, () -> {});
 			lock(context, server);
 		} finally {
@@ -179,7 +181,9 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		List<Boolean> before = Modules.HUD.stream().map(m -> m.enabled.get()).toList();
 		Modules.HUD.forEach(m -> m.enabled.set(true));
 		Modules.SPRINT_TOGGLE.enabled.set(true);
+		Modules.SPRINT_TOGGLE.status.set(true);
 		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(2);
 		context.getInput().pressKey(o -> o.keySprint);
 		for (boolean items : new boolean[] {true, false}) {
 			Modules.ITEMS.enabled.set(items);
@@ -340,7 +344,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.getInput().pressKey(key);
 		context.waitTicks(10);
 		check(!doing(context, server, what), what + " stayed on with the feature off");
-		Modules.SPRINT_TOGGLE.enabled.set(true);
+		boolean sprint = what.equals("sprint");
+		Setting.Bool ours = sprint ? Modules.SPRINT_TOGGLE.enabled : Modules.SPRINT_TOGGLE.sneak;
+		ours.set(true);
+		context.waitTicks(2);
+		check(context.computeOnClient(mc -> game(mc.options, sprint).get()), "Minecraft's own option for " + what + " did not go on with ours");
 		context.getInput().pressKey(key);
 		context.waitTicks(20);
 		check(doing(context, server, what), what + " did not stay on after one press");
@@ -358,7 +366,32 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		walk.run();
 		context.waitTicks(20);
 		check(!doing(context, server, what), what + " did not stop after the second press");
+		context.runOnClient(mc -> game(mc.options, sprint).set(false));
+		context.waitTicks(2);
+		check(!ours.get(), "ours did not go off with Minecraft's own option for " + what);
+	}
+
+	private static OptionInstance<Boolean> game(Options options, boolean sprint) {
+		return sprint ? options.toggleSprint() : options.toggleCrouch();
+	}
+
+	/** Does what holding the sprint key does, and no more. */
+	private static void always(ClientGameTestContext context, TestDedicatedServerContext server) {
+		Modules.SPRINT_TOGGLE.always.set(true);
+		context.waitTicks(3);
+		check(Modules.SPRINT_TOGGLE.on(), "always sprint does nothing, because the feature is off");
+		check(!doing(context, server, "sprint"), "sprinting without walking");
+		for (boolean ahead : new boolean[] {true, false}) {
+			Function<Options, KeyMapping> key = ahead ? o -> o.keyUp : o -> o.keyDown;
+			context.getInput().holdKey(key);
+			context.waitTicks(20);
+			check(doing(context, server, "sprint") == ahead, "always sprint, walking " + (ahead ? "ahead: does not sprint" : "back: sprints"));
+			context.getInput().releaseKey(key);
+			context.waitTicks(10);
+		}
+		Modules.SPRINT_TOGGLE.always.set(false);
 		Modules.SPRINT_TOGGLE.enabled.set(false);
+		context.waitTicks(10);
 	}
 
 	private static boolean doing(ClientGameTestContext context, TestDedicatedServerContext server, String what) {
@@ -386,6 +419,13 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		check(!Modules.FOOD.on() && Modules.FOOD.enabled.get(), "food info should be locked, and stay chosen");
 		check(Modules.CROSSHAIR.lockedBy() == null, "the crosshair should not be locked");
 		check(told(context) == 1, "the lock should say so once");
+		Modules.SPRINT_TOGGLE.always.set(true);
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(20);
+		check(!doing(context, server, "sprint"), "always sprint works on a server that forbids it");
+		context.getInput().releaseKey(o -> o.keyUp);
+		Modules.SPRINT_TOGGLE.always.set(false);
+		Modules.SPRINT_TOGGLE.enabled.set(false);
 		changeLobby(context, server);
 		check(!Modules.FOOD.on(), "food info should stay locked after a change of lobby");
 		check(told(context) == 1, "the lock said so again after a change of lobby");
@@ -424,6 +464,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	/** The toggle stays on while the player is too hungry to sprint, but the box must not claim a sprint. */
 	private static void hungry(ClientGameTestContext context, TestDedicatedServerContext server) {
 		Modules.SPRINT_TOGGLE.enabled.set(true);
+		context.waitTicks(2);
 		context.getInput().pressKey(o -> o.keySprint);
 		for (int food : new int[] {20, 5}) {
 			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));

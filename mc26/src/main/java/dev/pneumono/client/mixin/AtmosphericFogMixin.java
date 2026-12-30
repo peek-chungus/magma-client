@@ -24,6 +24,7 @@ abstract class AtmosphericFogMixin {
 
 	@Inject(method = "setupFog", at = @At("TAIL"))
 	private void pneumono$distance(FogData fog, Camera camera, ClientLevel level, float renderDistance, DeltaTracker deltaTracker, CallbackInfo info) {
+		if (Modules.NO_FOG.on()) Modules.NO_FOG.apply(fog);
 		if (Modules.FOG.on()) Modules.FOG.apply(fog, renderDistance);
 	}
 

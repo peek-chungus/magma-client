@@ -8,14 +8,16 @@ claims here until they have been measured against normal Minecraft.
 
 ## Features
 
+- First start: one page with the settings nearly everyone changes, Minecraft's own on one side and the client's on the other.
+  It stays the first tab, Favorites, of the menu
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, search by typing, and a drag-and-drop HUD editor
 - Its own title screen with a moving volcano, and five themes that recolor every client menu
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS with 1% low, CPS, keystrokes, coordinates, ping, armor, potion timers, clock, saturation, item counter
-- Zoom (hold C, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle
+- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timers, clock, saturation, item counter
+- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
-- Motion blur that lasts equally long at any FPS, a live fog editor, and six capes that only you can see
+- Motion blur that lasts equally long at any FPS, no fog in the distance and the Nether, a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
@@ -36,12 +38,13 @@ claims here until they have been measured against normal Minecraft.
 - Smoother singleplayer: long redstone lines no longer slow your own worlds down when they switch. Every farm and every
   contraption works exactly as before, because all updates still happen in the same order. On 1.21.11 a world also stops for a
   shorter time when a villager learns to sell a map, or when you use `/locate`
-- Auto-tune: looks at your PC on first launch, suggests turning down what is too heavy for it, and changes settings
+- Auto-tune: looks at your PC when you press its button, suggests turning down what is too heavy for it, and changes settings
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
-It has no combat or movement cheats, and it adds no network packets of its own. Fullbright and fog
-thinner than normal are off by default because some servers do not allow them.
+It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
+fullbright, seeing without fog or sprinting without a key. Fullbright and Always sprint are off by default. No fog is on, and
+Server lock turns it off on the servers we know do not allow it.
 
 ## Install (Windows)
 

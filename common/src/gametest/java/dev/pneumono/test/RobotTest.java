@@ -194,6 +194,7 @@ public final class RobotTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (!requested()) return;
+		ZoomKey.onC(context);
 		this.context = context;
 		input = context.getInput();
 		log.start();
@@ -1048,9 +1049,9 @@ public final class RobotTest implements FabricClientGameTest {
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 		});
 		bind(PneumonoClient.MENU_KEY, PneumonoClient.MENU_KEY.getDefaultKey());
-		bind(PneumonoClient.ZOOM_KEY, PneumonoClient.ZOOM_KEY.getDefaultKey());
 		if (context.computeOnClient(mc -> !mc.getLanguageManager().getSelected().equals("en_us"))) setLanguage("en_us");
 		context.restoreDefaultGameOptions();
+		ZoomKey.onC(context);
 		// The server only sends as many chunks as the game last asked for.
 		context.runOnClient(mc -> mc.options.broadcastOptions());
 		input.resizeWindow(854, 480);

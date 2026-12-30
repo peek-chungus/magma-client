@@ -26,7 +26,7 @@ public final class FoodHud extends TextHud {
 	private boolean foodFirst;
 
 	public FoodHud() {
-		super("food", "Food", "Your saturation (hidden hunger, used up first) and what held food gives. It says \"up to\" where the server rarely sends it", false,
+		super("food", "Saturation", "Your saturation (hidden hunger, used up first) and what held food gives. It says \"up to\" where the server rarely sends it", false,
 				Anchor.CENTER, Anchor.END, -210, -4, List.of("+8 food, +12.8 sat.", "Saturation 5"), "Saturation up to 12.8", null);
 	}
 

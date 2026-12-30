@@ -1,7 +1,7 @@
 package dev.pneumono.client.tune;
 
 import dev.pneumono.client.PneumonoClient;
-import dev.pneumono.client.gui.TuneScreen;
+import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.Pc;
 import dev.pneumono.core.tune.Hardware;
@@ -66,12 +66,12 @@ public final class AutoTune {
 		if (ASK) askOnce();
 	}
 
-	/** Shows the suggestion once, the first time the title screen is up. */
+	/** Shows the settings that most players change once, the first time the title screen is up. The suggestion is behind a button there. */
 	public static void askOnce() {
 		if (HISTORY.asked() || !(Game.screen() instanceof TitleScreen title) || Game.loading()) return;
 		HISTORY.setAsked();
 		saveHistory();
-		Game.setScreen(new TuneScreen(title));
+		Game.setScreen(MenuScreen.welcome(title));
 	}
 
 	public static Hardware readHardware() {
