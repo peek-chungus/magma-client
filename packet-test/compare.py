@@ -81,7 +81,8 @@ def summarise(path):
     r["join"] = {}   # by step, because a server can also send the player to another one later
     r["steps"], r["order"], r["per_tick"] = {}, set(), collections.Counter()
     r["tick_gaps"], r["angles"] = [], []
-    step, tick, last_tick, last_rot = "join", [], None, None
+    r["teleports"] = r["answers"] = 0
+    step, tick, last_tick, last_rot, place = "join", [], None, None, False
     for e in events:
         if "mark" in e:
             if not e["mark"].startswith("closed"):
@@ -89,7 +90,7 @@ def summarise(path):
             continue
         if e["side"] == "clientbound":
             if e["name"] == "player_position":
-                last_rot = None
+                last_rot = None; r["teleports"] += 1
             continue
         n = e["name"]
         if e["state"] != "play":
@@ -107,8 +108,13 @@ def summarise(path):
             if last_tick is not None and step not in ("join", "end"):
                 r["tick_gaps"].append(e["t"] - last_tick)
             last_tick, tick = e["t"], []
+        elif n == "accept_teleportation":
+            # The answer leaves when the teleport arrives, not with the tick, so it says nothing about the order inside one.
+            # 1.21.11 only answers with a number, and sends the new place right after it as a move.
+            r["answers"] += 1; place = len(e["data"]) <= 10
         elif n not in LOOSE:
-            tick.append(n)
+            if not (place and n in MOVES): tick.append(n)
+            place = False
         c = r["steps"].setdefault(step, collections.Counter())
         c[n] += 1
         rot = rotation(e) if n in MOVES else None
@@ -188,6 +194,8 @@ def main(ours, *normal):
     normal_order = set().union(*(v["order"] for v in vs))
     check("order inside a tick", [f"{a} before {b}, normal game only does the reverse"
                                   for a, b in sorted(o["order"] - normal_order) if (b, a) in normal_order])
+    # The last teleport can come too late for its answer to be in the recording
+    check("answers to teleports", [] if 0 <= o["teleports"] - o["answers"] <= 1 else [f"{o['answers']} answers to {o['teleports']} teleports"])
     peak = {k: max(v["per_tick"][k] for v in vs) for v in vs for k in v["per_tick"]}
     check("packets in one tick", [f"{k}: {c}, normal at most {peak.get(k, 0)}"
                                   for k, c in o["per_tick"].items() if c > peak.get(k, 0) and k in peak])
