@@ -73,6 +73,7 @@
 		"LetterMixin",
 		"LetterTexturesMixin",
 		"LevelChunkSignalsMixin",
+		"LevelExtractorMixin",
 		"LevelLoadingScreenMixin",
 		"LevelRendererMixin",
 		"LightmapRenderStateExtractorMixin",

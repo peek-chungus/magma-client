@@ -1,5 +1,6 @@
 package dev.pneumono.client;
 
+import dev.pneumono.client.camera.OwnCamera;
 import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Game;
@@ -43,6 +44,9 @@ public final class PneumonoClient implements ClientModInitializer {
 	public static final KeyMapping MENU_KEY = new KeyMapping("key.pneumono.menu", InputConstants.KEY_RSHIFT, CATEGORY);
 	/** Has no key until the player picks one. */
 	public static final KeyMapping ZOOM_KEY = new KeyMapping("key.pneumono.zoom", InputConstants.UNKNOWN.getValue(), CATEGORY);
+	/** These two do nothing before the player switches their feature on. */
+	public static final KeyMapping FREELOOK_KEY = new KeyMapping("key.pneumono.freelook", InputConstants.KEY_LALT, CATEGORY);
+	public static final KeyMapping FREECAM_KEY = new KeyMapping("key.pneumono.freecam", InputConstants.KEY_F6, CATEGORY);
 
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
@@ -61,6 +65,8 @@ public final class PneumonoClient implements ClientModInitializer {
 		AutoTune.load();
 		Game.registerKey(MENU_KEY);
 		Game.registerKey(ZOOM_KEY);
+		Game.registerKey(FREELOOK_KEY);
+		Game.registerKey(FREECAM_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -76,6 +82,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		CommonLifecycleEvents.TAGS_LOADED.register((registries, client) -> {
 			if (client) Modules.FEWER_FREEZES.tagsLoaded();
 		});
+		ClientTickEvents.START_CLIENT_TICK.register(OwnCamera::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			TickCache.newTick();
 			FullSpeed.tick(Game.loading() || Game.screen() instanceof LevelLoadingScreen);

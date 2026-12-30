@@ -18,6 +18,14 @@ class ServerRulesTest {
 		}
 	}
 
+	@Test void knowsWhoForbidsAFreeCamera() {
+		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net", "donutsmp.net", "play.pika-network.net", "mp.pika.host"}) {
+			assertTrue(ServerRules.find(address).modules().contains("freecam"), address);
+		}
+		assertTrue(ServerRules.find("mc.hypixel.net").modules().contains("freelook"));
+		assertFalse(ServerRules.find("play.pika-network.net").modules().contains("freelook"));
+	}
+
 	@Test void aLockKeepsThePlayersChoice() {
 		Module m = new Module("m", "m", "m", Module.Category.VISUAL, false);
 		m.enabled.set(true);

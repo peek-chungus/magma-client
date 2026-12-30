@@ -15,10 +15,13 @@ claims here until they have been measured against normal Minecraft.
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
+- Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
+  your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
+  from a player who stands still. Freecam flies through blocks in your own worlds, and stops at them on servers
 - Sidebar you can shrink, move or hide, and a chat that scrolls back 1000 lines
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
-- Server lock: features that Hypixel or MCC Island do not allow turn themselves off while you play there
+- Server lock: features that Hypixel, MCC Island, DonutSMP or PikaNetwork do not allow turn themselves off while you play there
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
@@ -45,8 +48,8 @@ claims here until they have been measured against normal Minecraft.
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
 It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
-fullbright, seeing without fog or sprinting without a key. Fullbright and Always sprint are off by default. No fog is on, and
-Server lock turns it off on the servers we know do not allow it.
+fullbright, Freelook, Freecam, seeing without fog or sprinting without a key. All but No fog are off by default. No fog is on,
+and Server lock turns it off on the servers we know do not allow it.
 
 ## Install (Windows)
 

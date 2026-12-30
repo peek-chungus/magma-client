@@ -8,6 +8,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Clicks;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.ZoomState;
+import dev.pneumono.client.camera.OwnCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Overlay;
@@ -30,14 +31,14 @@ abstract class MouseHandlerMixin {
 	}
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-	private void pneumono$scrollZoom(long handle, double x, double y, CallbackInfo info) {
-		if (handle == minecraft.getWindow().handle() && ZoomState.scroll(x, y)) info.cancel();
+	private void pneumono$scroll(long handle, double x, double y, CallbackInfo info) {
+		if (handle == minecraft.getWindow().handle() && (ZoomState.scroll(x, y) || OwnCamera.scroll(x, y))) info.cancel();
 	}
 
 	@WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
-	private void pneumono$slowWhileZoomed(LocalPlayer player, double x, double y, Operation<Void> turn) {
+	private void pneumono$turn(LocalPlayer player, double x, double y, Operation<Void> turn) {
 		double scale = ZoomState.turnScale();
-		turn.call(player, x * scale, y * scale);
+		if (!OwnCamera.turn(x * scale, y * scale)) turn.call(player, x * scale, y * scale);
 	}
 
 	@ModifyExpressionValue(method = {"onButton", "onScroll", "handleAccumulatedMovement"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;overlay()Lnet/minecraft/client/gui/screens/Overlay;"))
