@@ -338,17 +338,19 @@ public final class MenuScreen extends ClientScreen {
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
+		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", "", () -> Game.setScreen(new AntiDropScreen(this))));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
 			waitingFor = key;
 			message = PICK;
 		}));
-		footer(PneumonoClient.BASELINE ? List.of() : actions, List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
+		footer(PneumonoClient.BASELINE ? List.of() : actions, m.settings().isEmpty() ? List.of() : List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
 	}
 
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
 	private static KeyMapping keyOf(Module m) {
-		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : m == Modules.FREELOOK ? PneumonoClient.FREELOOK_KEY : m == Modules.FREECAM ? PneumonoClient.FREECAM_KEY : null;
+		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : m == Modules.FREELOOK ? PneumonoClient.FREELOOK_KEY : m == Modules.FREECAM ? PneumonoClient.FREECAM_KEY
+				: m == Modules.ANTI_DROP ? PneumonoClient.ANTI_DROP_KEY : null;
 	}
 
 	private void bindOpen(InputConstants.Key key) {
@@ -473,7 +475,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private static boolean hasSettings(Module m) {
-		return !m.settings().isEmpty() || m == Modules.SHADERS && Modules.SHADERS.loaded();
+		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
 	void openSettings(Module m) {
@@ -761,6 +763,11 @@ public final class MenuScreen extends ClientScreen {
 			KeyMapping key = PneumonoClient.AUTO_CLICK_KEY, other = OwnKeys.takenBy(key);
 			if (other != null) return OwnKeys.taken(key, other) + ". To use the auto clicker, pick another key in its settings";
 			return m.description + ". " + (key.isUnbound() ? "Pick a key for it in its settings" : key.getTranslatedKeyMessage().getString() + " starts and stops it") + ". Many servers do not allow this";
+		}
+		if (m == Modules.ANTI_DROP) {
+			KeyMapping key = PneumonoClient.ANTI_DROP_KEY, other = OwnKeys.takenBy(key);
+			if (other != null) return OwnKeys.taken(key, other) + ". To drop a locked item, pick another key in the settings";
+			return m.description + ". Pick them with /antidrop or in the settings" + (key.isUnbound() ? "" : ", and hold " + key.getTranslatedKeyMessage().getString() + " to drop one anyway");
 		}
 		if (m != Modules.ZOOM) return m.description;
 		if (PneumonoClient.ZOOM_KEY.isUnbound()) return "Has no key yet. Pick one on the Favorites tab";

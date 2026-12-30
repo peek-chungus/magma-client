@@ -5,6 +5,8 @@
 	"client": [
 		"AbstractButtonMixin",
 		"AbstractClientPlayerMixin",
+		"AntiDropCreativeMixin",
+		"AntiDropMixin",
 		"AtmosphericFogMixin",
 		"AutoClickerMixin",
 		"AvatarRendererMixin",

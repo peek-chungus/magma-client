@@ -19,6 +19,11 @@ class ServerRulesTest {
 		assertEquals("PikaNetwork", ServerRules.find("mp.pika.host").server());
 	}
 
+	@Test void noAntiDropWhereTheRulesDoNotCoverIt() {
+		for (String address : new String[] {"mc.hypixel.net", "play.mccisland.net", "donutsmp.net"}) assertTrue(ServerRules.find(address).modules().contains("anti_drop"), address);
+		assertFalse(ServerRules.find("mp.pika.host").modules().contains("anti_drop"));
+	}
+
 	@Test void leavesOtherServersAlone() {
 		for (String address : new String[] {null, "", "localhost", "127.0.0.1:25565", "[::1]:25565", "nothypixel.net", "hypixel.net.example.com"}) {
 			assertNull(ServerRules.find(address), address);
