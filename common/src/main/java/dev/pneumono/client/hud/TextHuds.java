@@ -1,7 +1,6 @@
 package dev.pneumono.client.hud;
 
 import dev.pneumono.client.Clicks;
-import dev.pneumono.client.Frames;
 import dev.pneumono.core.HudPosition.Anchor;
 import dev.pneumono.core.PingEstimate;
 import net.minecraft.client.Minecraft;
@@ -35,11 +34,8 @@ public final class TextHuds {
 
 	public static List<HudItem> create() {
 		return List.of(
-				new TextHud("fps", "FPS", "Average FPS, and how low it dips when the game stutters", true, Anchor.START, Anchor.START, 4, 4, List.of("120 FPS (90 low)"), mc -> {
-					long low = Math.round(Frames.LOW.get());
-					return List.of(low == 0 ? mc.getFps() + " FPS" : mc.getFps() + " FPS (" + low + " low)");
-				}),
-				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.START, Anchor.START, 4, 21, List.of("0 | 0 CPS"), mc -> {
+				new FpsHud(),
+				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.START, Anchor.START, 4, 38, List.of("0 | 0 CPS"), mc -> {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
@@ -57,7 +53,7 @@ public final class TextHuds {
 						return mc.player == null || !mc.showOnlyReducedInfo();
 					}
 				},
-				new TextHud("ping", "Ping", "Your delay to the server", false, Anchor.START, Anchor.START, 4, 38, List.of("30 ms"), mc -> {
+				new TextHud("ping", "Ping", "Your delay to the server", true, Anchor.START, Anchor.START, 4, 21, List.of("30 ms"), mc -> {
 					if (mc.player == null || mc.hasSingleplayerServer()) return List.of();
 					if (mc.player.connection.getPlayerInfo(mc.player.getUUID()) == null) return List.of();
 					int delay = PING.get(listed(mc), System.nanoTime());

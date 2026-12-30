@@ -38,8 +38,8 @@ python3 compare.py LAB/ours.jsonl LAB/normal-1.jsonl LAB/normal-2.jsonl
 - `--mobs` uses items on 19 kinds of mobs, such as villagers, piglins and allays. The game swings the arm at once if it
   expects the mob to take the item, and it works that out from its own copy of the mob.
 - `--toggle` adds 13 situations with the sprint and sneak keys set to Toggle, such as opening the inventory, chatting and
-  dying. Normal Minecraft uses its own Toggle options for them. Our client uses its sprint toggle, which
-  `launch-ours-toggle-26.4.1.json` switches on.
+  dying. Normal Minecraft gets them from its options. In our client the sprint toggle of
+  `launch-ours-toggle-26.4.1.json` switches the same options on. `launch-ours-always-26.4.1.json` has "Always sprint" on.
 - `--crowd` adds a fight between dropped items, item displays, stained glass and thousands of particles. Without a graphics
   card the game gets slow there and bunches up ticks, so compare it with runs that draw the same way.
 - `--duel` adds a fight against a player-like target that runs around the player at the edge of their reach, while the

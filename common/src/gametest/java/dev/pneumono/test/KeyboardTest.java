@@ -74,7 +74,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 				context.waitTick();
 				back.add(focused(context));
 			}
-			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Sprint toggle", "Low fire").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
+			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Toggle sprint", "Low fire").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
 		}
 	}
 
@@ -217,19 +217,23 @@ public final class KeyboardTest implements FabricClientGameTest {
 	}
 
 	/** What the narrator would read. */
-	private static String focused(ClientGameTestContext context) {
+	static String focused(ClientGameTestContext context) {
 		return context.computeOnClient(mc -> {
 			GuiEventListener at = Game.screen().getFocused();
 			if (at instanceof Button || at instanceof EditBox) return ((AbstractWidget) at).getMessage().getString();
-			if (at == null) return "nothing";
-			try {
-				var says = at.getClass().getDeclaredField("says");
-				says.setAccessible(true);
-				return (String) ((Supplier<?>) says.get(at)).get();
-			} catch (ReflectiveOperationException e) {
-				throw new AssertionError(e);
-			}
+			return at == null ? "nothing" : says(at);
 		});
+	}
+
+	/** What the narrator reads for a row or box that is not a button of the game. */
+	static String says(GuiEventListener at) {
+		try {
+			var says = at.getClass().getDeclaredField("says");
+			says.setAccessible(true);
+			return (String) ((Supplier<?>) says.get(at)).get();
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static void check(boolean ok, String problem) {
