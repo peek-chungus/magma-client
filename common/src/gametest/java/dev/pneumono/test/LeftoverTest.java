@@ -181,14 +181,16 @@ public final class LeftoverTest implements FabricClientGameTest {
 			inMenu(s::reset);
 			if (on != null) same(m.name + ": changing \"" + s.name + "\" and changing it back", on, false);
 		}
-		// What joining a server that does not allow the feature does, and leaving it again.
-		inMenu(() -> m.lock("Test"));
-		play();
-		same(m.name + ": locking it", normal.own, false);
-		sameState(m.name + ": locking it", state());
-		inMenu(() -> m.lock(null));
-		play();
-		if (on != null) same(m.name + ": unlocking it", on, false);
+		// What joining a server that does not allow the feature does, and leaving it again. No server forbids the game's own option.
+		if (m != Modules.SPRINT_TOGGLE) {
+			inMenu(() -> m.lock("Test"));
+			play();
+			same(m.name + ": locking it", normal.own, false);
+			sameState(m.name + ": locking it", state());
+			inMenu(() -> m.lock(null));
+			play();
+			if (on != null) same(m.name + ": unlocking it", on, false);
+		}
 
 		inMenu(() -> far(m));
 		play();
@@ -312,6 +314,8 @@ public final class LeftoverTest implements FabricClientGameTest {
 	}
 
 	private static void far(Setting<?> setting) {
+		// The game's own option, which stays as it is when the rest of the feature goes off.
+		if (setting == Modules.SPRINT_TOGGLE.sneak) return;
 		switch (setting) {
 			case Setting.Bool b -> b.set(!b.defaultValue);
 			case Setting.Choice<?> c -> c.cycle(-1);

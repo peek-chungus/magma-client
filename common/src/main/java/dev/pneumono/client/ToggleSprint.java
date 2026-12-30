@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
@@ -22,13 +23,15 @@ public final class ToggleSprint extends Module {
 		}
 
 		/** Returns whether the game's option changed. */
-		private boolean sync(OptionInstance<Boolean> game) {
+		private boolean sync(OptionInstance<Boolean> game, KeyMapping key) {
 			boolean next = game.get() != known ? game.get() : ours.get();
+			boolean off = known && !next, changes = game.get() != next;
 			known = next;
 			ours.set(next);
-			if (game.get() == next) return false;
-			game.set(next);
-			return true;
+			if (changes) game.set(next);
+			// A key that was switched on would stay down until it is pressed again.
+			if (off) key.setDown(false);
+			return changes;
 		}
 	}
 
@@ -36,8 +39,8 @@ public final class ToggleSprint extends Module {
 	public final Setting.Bool sneak = add(new Setting.Bool("sneak", "Toggle sneak", false));
 	public final Setting.Bool status = add(new Setting.Bool("status", "Show on screen when it is on", false));
 	private final Link sprintLink = new Link(enabled), sneakLink = new Link(sneak);
-	/** Whether {@link #always} was on in the last tick. */
-	private boolean wasAlways;
+	/** Whether {@link #always} was on in the last tick. Null at the start, where everything stays as the player left it. */
+	private Boolean wasAlways;
 	/** The server that does not allow {@link #always}, or null. The toggle itself is part of Minecraft and allowed everywhere. */
 	private String notOn;
 
@@ -49,10 +52,10 @@ public final class ToggleSprint extends Module {
 		if (PneumonoClient.BASELINE) return;
 		Options options = minecraft.options;
 		// Would do nothing while the feature is off, so it switches that on as well.
-		if (always.get() && !wasAlways) enabled.set(true);
+		if (always.get() && Boolean.FALSE.equals(wasAlways)) enabled.set(true);
 		wasAlways = always.get();
 		// Both, and not only the first that changed.
-		if (sprintLink.sync(options.toggleSprint()) | sneakLink.sync(options.toggleCrouch())) options.save();
+		if (sprintLink.sync(options.toggleSprint(), options.keySprint) | sneakLink.sync(options.toggleCrouch(), options.keyShift)) options.save();
 	}
 
 	/** Whether the sprint key counts as held. Not in a menu, where the game lets go of every key. */

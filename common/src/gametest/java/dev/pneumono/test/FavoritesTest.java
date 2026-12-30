@@ -19,13 +19,18 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.client.renderer.fog.FogData;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
 
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -80,6 +85,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 				context.takeScreenshot("favorites-in-world");
 				context.setScreen(() -> null);
 				fog(context, world);
+				thickFog();
 			}
 		} finally {
 			context.setScreen(() -> null);
@@ -286,9 +292,67 @@ public final class FavoritesTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			BufferedImage foggy = Pictures.take(context, "favorites-fog-" + place);
 			Modules.NO_FOG.enabled.set(true);
+			if (place.equals("overworld")) boss(context, world);
 			int other = Pictures.differences(clear, foggy);
 			check(other > 2000, "No fog changes nothing in " + place + ", only " + other + " dots");
 		}
+	}
+
+	/** The dragon's fog. Nothing else in the game makes any. */
+	private static void boss(ClientGameTestContext context, TestSingleplayerContext world) {
+		boolean before = Modules.NO_FOG.thick.get();
+		Modules.NO_FOG.thick.set(true);
+		ServerBossEvent bar = world.getServer().computeOnServer(s -> {
+			ServerBossEvent event = bossBar();
+			event.setCreateWorldFog(true);
+			event.addPlayer(s.getPlayerList().getPlayers().getFirst());
+			return event;
+		});
+		context.waitTicks(10);
+		check(context.computeOnClient(mc -> Game.bossFog()), "there is no boss fog, so this tests nothing");
+		BufferedImage without = Pictures.take(context, "favorites-boss-without-fog");
+		Modules.NO_FOG.enabled.set(false);
+		context.waitTicks(5);
+		BufferedImage with = Pictures.take(context, "favorites-boss-with-fog");
+		Modules.NO_FOG.enabled.set(true);
+		Modules.NO_FOG.thick.set(before);
+		world.getServer().runOnServer(s -> bar.removeAllPlayers());
+		context.waitTicks(10);
+		BufferedImage clear = Pictures.take(context, "favorites-boss-gone");
+		// Only the land: the game also stops drawing the sky for such a boss, with or without fog.
+		int pixels = clear.getWidth() * clear.getHeight() / 2;
+		check(Pictures.differences(land(clear), land(without)) < pixels / 100, "without its fog, a boss still changes the land");
+		check(Pictures.differences(land(clear), land(with)) > pixels / 10, "boss fog changes nothing, so this tests nothing");
+	}
+
+	private static BufferedImage land(BufferedImage picture) {
+		return picture.getSubimage(0, picture.getHeight() / 2, picture.getWidth(), picture.getHeight() / 2);
+	}
+
+	/** 26.4.1 also wants an id. */
+	private static ServerBossEvent bossBar() {
+		try {
+			var make = ServerBossEvent.class.getConstructors()[0];
+			List<Object> values = new ArrayList<>(List.of(Component.literal("Boss"), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS));
+			if (make.getParameterCount() == 4) values.addFirst(UUID.randomUUID());
+			return (ServerBossEvent) make.newInstance(values.toArray());
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	/** Next to Sodium, which leaves out the land behind fog, that is a setting. */
+	private static void thickFog() {
+		boolean before = Modules.NO_FOG.thick.get();
+		for (boolean thick : new boolean[] {false, true}) for (int end : new int[] {96, 1024}) {
+			Modules.NO_FOG.thick.set(thick);
+			FogData fog = new FogData();
+			fog.environmentalStart = 10;
+			fog.environmentalEnd = end;
+			Modules.NO_FOG.apply(fog, 256);
+			check(fog.environmentalEnd > 1024 == (thick || end == 1024), "with thick fog " + (thick ? "off" : "on") + ", fog of " + end + " blocks ends at " + fog.environmentalEnd);
+		}
+		Modules.NO_FOG.thick.set(before);
 	}
 
 	/** Clicks this far from the right end of a row. */

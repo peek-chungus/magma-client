@@ -49,9 +49,9 @@ public final class EmptyFrameTest implements FabricClientGameTest {
 	private static List<Sent> look(ClientGameTestContext context, String name) {
 		context.runOnClient(mc -> Sent.start());
 		context.waitTicks(40);
+		context.waitFor(mc -> Sent.count() > 20, 1200);
 		List<Sent> frames = context.computeOnClient(mc -> Sent.stop());
 		PneumonoClient.LOGGER.info("Looking at the sky. {}: {}", name, Sent.describe(frames));
-		if (frames.size() < 10) throw new AssertionError("only " + frames.size() + " frames were drawn");
 		return frames;
 	}
 

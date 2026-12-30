@@ -1,6 +1,7 @@
 package dev.pneumono.test;
 
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.ToggleSprint;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudRenderer;
@@ -15,9 +16,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.network.Connection;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.world.item.Item;
@@ -67,6 +70,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			hungry(context, server);
 			context.getInput().releaseKey(o -> o.keyUp);
 			always(context, server);
+			context.runOnClient(NewFeaturesTest::staysOff);
 			toggle(context, server, "sneak", o -> o.keyShift, () -> {});
 			lock(context, server);
 		} finally {
@@ -389,9 +393,43 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			context.getInput().releaseKey(key);
 			context.waitTicks(10);
 		}
+		// Dying switches the game's own toggle off.
+		server.runCommand("kill @a");
+		context.waitForScreen(DeathScreen.class);
+		context.runOnClient(mc -> mc.player.respawn());
+		context.waitFor(mc -> mc.player != null && mc.player.isAlive() && Game.screen() == null, 400);
+		context.waitTicks(20);
+		context.getInput().holdKey(o -> o.keyUp);
+		context.waitTicks(20);
+		check(doing(context, server, "sprint"), "always sprint does not sprint after dying");
+		context.getInput().releaseKey(o -> o.keyUp);
+		context.waitTicks(10);
 		Modules.SPRINT_TOGGLE.always.set(false);
 		Modules.SPRINT_TOGGLE.enabled.set(false);
 		context.waitTicks(10);
+	}
+
+	/** At the next start of the game, "Always sprint" must not switch the feature on again for a player who switched it off. */
+	private static void staysOff(Minecraft mc) {
+		try {
+			var make = ToggleSprint.class.getDeclaredConstructor();
+			var tick = ToggleSprint.class.getDeclaredMethod("tick", Minecraft.class);
+			make.setAccessible(true);
+			tick.setAccessible(true);
+			ToggleSprint started = make.newInstance();
+			started.always.set(true);
+			for (int i = 0; i < 3; i++) tick.invoke(started, mc);
+			check(!started.enabled.get(), "always sprint switched itself on at the start of the game");
+			started.always.set(false);
+			tick.invoke(started, mc);
+			started.always.set(true);
+			tick.invoke(started, mc);
+			check(started.enabled.get(), "always sprint does nothing when the player switches it on");
+			started.enabled.set(false);
+			tick.invoke(started, mc);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private static boolean doing(ClientGameTestContext context, TestDedicatedServerContext server, String what) {

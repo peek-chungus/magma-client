@@ -1,5 +1,7 @@
 package dev.pneumono.test;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,12 +20,23 @@ public final class Sent {
 	/** The frame that is being drawn. */
 	public static Sent now = new Sent();
 	private static List<Sent> frames;
+	/** Whether the game had a tick in it. */
+	private boolean ticked;
+
+	static {
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> now.ticked = true);
+	}
 
 	private Sent() {}
 
+	/** With each tick, the game also draws the moving textures. A slow computer has little more than one frame for each tick, so those with one don't count. */
 	public static void nextFrame() {
-		if (frames != null) frames.add(now);
+		if (frames != null && !now.ticked) frames.add(now);
 		now = new Sent();
+	}
+
+	static int count() {
+		return frames.size();
 	}
 
 	static void start() {
@@ -37,7 +50,7 @@ public final class Sent {
 		return all;
 	}
 
-	/** For the frame in the middle, so that single ones with a new menu or moving textures don't matter. */
+	/** For the frame in the middle, so that single ones with a new menu don't matter. */
 	static int middle(List<Sent> frames, ToIntFunction<Sent> what) {
 		int[] sorted = frames.stream().mapToInt(what).sorted().toArray();
 		return sorted[sorted.length / 2];
