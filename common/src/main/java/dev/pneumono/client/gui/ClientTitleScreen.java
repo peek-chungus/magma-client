@@ -53,7 +53,7 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final int UNITS_HIGH = 360;
 	/** Smaller than this many dots of the monitor for a unit, and the small texts are hard to read. */
 	private static final float SMALLEST = 1.7F;
-	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 21, LOW_LETTERS = 16, LINE = 0.88F, UNDER_NAME = 16, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
+	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 21, LOW_LETTERS = 16, LINE = 0.88F, UNDER_NAME = 16, TALL_LOGO = 56, LOW_LOGO = 40, BESIDE_LOGO = 9, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
 	private static final float FOOTER_TEXT = 6, SWATCH = 7;
 
 	private Button realms;
@@ -62,6 +62,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private int left;
 	private float nameTop;
 	private boolean tall;
+	/** How big the logo beside the name is, or 0 if there is no room for it. */
+	private float logo;
 	private float bottom;
 	private float footer;
 	private float swatchLeft;
@@ -109,15 +111,18 @@ public final class ClientTitleScreen extends TitleBase {
 			// The Tab key would get to those below before the new one.
 			if (child instanceof AbstractWidget widget && widget.getY() >= options.getBottom()) widget.setTabOrderGroup(1);
 		}
-		int width = Math.min(COLUMN, screen.width - x - 4);
-		boolean fits = options != null && width >= 40;
 		Button.Builder settings = settingsButton(screen);
-		if (fits) settings.bounds(x, options.getY(), width, options.getHeight());
-		else settings.bounds(screen.width - COLUMN - 4, 4, COLUMN, 20);
+		// The logo needs little room. Its name shows under the mouse.
+		int side = options == null ? 20 : options.getHeight();
+		if (options != null && x + side <= screen.width) settings.bounds(x, options.getY(), side, side);
+		else settings.bounds(screen.width - side - 4, 4, side, side);
 		KeyMapping key = PneumonoClient.MENU_KEY, other = OwnKeys.takenBy(key);
-		if (other != null) settings.tooltip(Tooltip.create(Component.literal(OwnKeys.taken(key, other) + ". To open these with a key, pick another one in the game's Controls")));
-		else if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.empty().append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
-		Game.addWidget(screen, settings.build());
+		if (other != null) settings.tooltip(Tooltip.create(Component.literal(SETTINGS + ". " + OwnKeys.taken(key, other) + ". To open these with a key, pick another one in the game's Controls")));
+		else if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.literal(SETTINGS + ". ").append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
+		else settings.tooltip(Tooltip.create(Component.literal(SETTINGS)));
+		Button button = settings.build();
+		ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.LOGO, null, null));
+		Game.addWidget(screen, button);
 	}
 
 	private static Button.Builder settingsButton(Screen parent) {
@@ -174,6 +179,14 @@ public final class ClientTitleScreen extends TitleBase {
 		left = Math.round(Math.min(SIDE * unit, Math.max(8 * unit, (width - WIDTH * unit) / 3)));
 		int right = left + Math.round(WIDTH * unit), gap = Math.max(1, Math.round(GAP * unit)), order = -children().size();
 		nameTop = Math.max(4, (height - (needed + FOOTER) * unit) / 2);
+		float nameWidth = 0;
+		for (List<Word> line : tall ? TALL : LOW) {
+			float wide = 0;
+			for (Word word : line) wide += Paint.width(word.text, (tall ? TALL_LETTERS : LOW_LETTERS) * unit, true, scale);
+			nameWidth = Math.max(nameWidth, wide);
+		}
+		logo = (tall ? TALL_LOGO : LOW_LOGO) * unit;
+		if (left + logo + (BESIDE_LOGO + 8) * unit + nameWidth > width) logo = 0;
 		int y = Math.round(nameTop + (needed - buttons + UNDER_NAME) * unit);
 		for (Button button : big) {
 			place(button, left, y, right - left, Math.round(BIG * unit), order++);
@@ -309,9 +322,14 @@ public final class ClientTitleScreen extends TitleBase {
 	}
 
 	private void drawName(Paint paint, Theme theme) {
-		float size = (tall ? TALL_LETTERS : LOW_LETTERS) * unit, middle = nameTop + size * LINE / 2;
+		float size = (tall ? TALL_LETTERS : LOW_LETTERS) * unit, middle = nameTop + size * LINE / 2, start = left;
+		if (logo > 0) {
+			// Its foot starts where the buttons start.
+			Logo.draw(paint, left - logo * 0.05F, nameTop + ((tall ? TALL : LOW).size() * size * LINE - logo) / 2, logo, theme.light());
+			start += logo + BESIDE_LOGO * unit;
+		}
 		for (List<Word> line : tall ? TALL : LOW) {
-			float x = left, shadow = left;
+			float x = start, shadow = start;
 			// It has to be easy to read on any part of the sky.
 			if (!theme.light()) for (Word word : line) shadow = paint.text(word.text, shadow, middle + size * 0.07F, size, true, 0x66000000);
 			for (Word word : line) x = paint.text(word.text, x, middle, size, true, word.bright ? theme.accent : theme.text);

@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -32,6 +33,8 @@ public final class ButtonLook {
 		MAIN(0.28F, 0, 0.43F, true),
 		/** Only a small text, without a box around it. */
 		LINE(0, 0, 0.6F, false),
+		/** The client's logo on one of the game's own buttons, for menus that keep their look. */
+		LOGO(0, 0.86F, 0, false),
 		/** The screen draws it itself. */
 		HIDDEN(0, 0, 0, false);
 
@@ -66,6 +69,7 @@ public final class ButtonLook {
 		int pneumono$news();
 	}
 
+	private static final Identifier GAME_BUTTON = Identifier.withDefaultNamespace("widget/button"), GAME_BUTTON_LIT = Identifier.withDefaultNamespace("widget/button_highlighted");
 	static final ButtonLook HIDDEN = new ButtonLook(Kind.HIDDEN, null, null);
 
 	private static final String[] COUNTS = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "9+"};
@@ -137,6 +141,15 @@ public final class ButtonLook {
 
 	public void draw(Draw draw, AbstractWidget button) {
 		if (kind == Kind.HIDDEN) return;
+		if (kind == Kind.LOGO) {
+			// A resource pack can change this picture, and then the button still fits to those around it.
+			draw.sprite(button.isHovered() || button.isFocused() ? GAME_BUTTON_LIT : GAME_BUTTON, button.getX(), button.getY(), button.getWidth(), button.getHeight());
+			Paint paint = Paint.on(draw);
+			float size = button.getHeight() * kind.icon;
+			Logo.draw(paint, button.getX() + (button.getWidth() - size) / 2, button.getY() + (button.getHeight() - size) / 2, size, false);
+			paint.done();
+			return;
+		}
 		Theme theme = Theme.current();
 		float x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight(), corner = h * kind.corner;
 		float light = this.light.go(button.active && (button.isHovered() || byKeyboard(button)));
