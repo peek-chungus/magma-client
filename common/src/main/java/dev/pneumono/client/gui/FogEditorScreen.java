@@ -158,6 +158,8 @@ public final class FogEditorScreen extends ClientScreen {
 				dragging = n;
 				slide(event.x());
 			}
+			// The fog has none.
+			case Setting.Text t -> {}
 		}
 		changed(setting);
 		return true;

@@ -306,6 +306,7 @@ public final class LeftoverTest implements FabricClientGameTest {
 		if (setting == Modules.SPRINT_TOGGLE.sneak) return;
 		switch (setting) {
 			case Setting.Bool b -> b.set(!b.defaultValue);
+			case Setting.Text t -> t.set("Someone else");
 			case Setting.Choice<?> c -> c.cycle(-1);
 			case Setting.Num n -> n.set(n.max - n.defaultValue >= n.defaultValue - n.min ? n.max : n.min);
 		}

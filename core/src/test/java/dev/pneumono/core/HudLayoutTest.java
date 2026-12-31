@@ -20,6 +20,7 @@ class HudLayoutTest {
 			new Kind("cps", Anchor.START, Anchor.START, 4, 21, 52, 14, 58, 14),
 			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 100, 24, 136, 24),
 			new Kind("ping", Anchor.START, Anchor.START, 4, 38, 34, 14, 40, 14),
+			new Kind("tps", Anchor.START, Anchor.START, 4, 38, 52, 14, 52, 14),
 			new Kind("clock", Anchor.END, Anchor.END, -4, -4, 32, 14, 32, 14),
 			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 116, 44),
 			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 62, 72, 62, 72),
@@ -395,11 +396,11 @@ class HudLayoutTest {
 		HudLayout.Box clock = box("clock");
 		assertEquals(4, clock.x(), "no room in the corner, so it starts out on the left");
 		int x = width - 4 - clock.width(), y = height - 4 - clock.height();
-		positions[4].moveTo(x, y, width, height, clock.fullWidth(), clock.fullHeight(), 4, 4);
+		positions[KINDS.stream().map(Kind::name).toList().indexOf("clock")].moveTo(x, y, width, height, clock.fullWidth(), clock.fullHeight(), 4, 4);
 		place(on, false);
 		assertEquals(x, clock.x());
 		assertEquals(y, clock.y());
-		positions[4].reset();
+		positions[KINDS.stream().map(Kind::name).toList().indexOf("clock")].reset();
 		place(on, false);
 		assertEquals(4, clock.x());
 	}

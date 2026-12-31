@@ -523,6 +523,7 @@ public final class RobotTest implements FabricClientGameTest {
 	private static void change(Setting<?> setting, double part) {
 		switch (setting) {
 			case Setting.Bool b -> b.set(part < 0.5);
+			case Setting.Text t -> t.set(part < 0.3 ? "" : part < 0.6 ? "Robot" : "A much longer name than usual");
 			case Setting.Num n -> n.setFraction(part);
 			case Setting.Choice<?> c -> c.cycle(1 + (int) (part * 5));
 		}

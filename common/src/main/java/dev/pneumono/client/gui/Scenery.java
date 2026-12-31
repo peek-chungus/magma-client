@@ -281,6 +281,19 @@ public final class Scenery {
 		if (soft > 0) quad(draw, picture.soft, places, visible * soft);
 	}
 
+	/** A part of the menu that shows the land as it is, without blur. Until that is there it has the colors of the sky. */
+	void window(Draw draw, float x, float y, float width, float height) {
+		load();
+		Theme theme = Theme.current();
+		Paint paint = Paint.on(draw);
+		paint.rect(x, y, width, height, theme.skyTop, Theme.mix(theme.ground, theme.horizon, 0.25));
+		paint.done();
+		if (picture == null) return;
+		float across = Math.min(1, width / height / picture.shape), down = Math.min(1, picture.shape / (width / height));
+		float left = (1 - across) / 2, top = (1 - down) / 2;
+		quad(draw, picture.sharp, new float[] {x, y, x + width, y + height, left, top, left + across, top + down}, 1);
+	}
+
 	private static void quad(Draw draw, PaintPage page, float[] places, float visible) {
 		int color = Theme.alpha(0xFFFFFF, Math.round(255 * visible));
 		draw.quads(new Quads(page, places, new int[] {color, color}), 1);
