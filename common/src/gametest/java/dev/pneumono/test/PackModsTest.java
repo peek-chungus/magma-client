@@ -67,6 +67,14 @@ public final class PackModsTest implements FabricClientGameTest {
 			if (PackMods.HITBOXES.hasTile()) {
 				shows(context, world, PackMods.HITBOXES, "time set noon", i -> new Rectangle(0, 0, i.getWidth(), i.getHeight()));
 				check(!context.computeOnClient(mc -> mc.debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES)), "the game's hitboxes stay on after switching them off");
+				// Somebody who had them on before still has them on after that.
+				context.runOnClient(mc -> Game.showHitboxes(true));
+				for (boolean on : new boolean[] {true, false}) {
+					PackMods.HITBOXES.enabled.set(on);
+					context.waitTicks(3);
+				}
+				check(context.computeOnClient(mc -> Game.hitboxes()), "switching the hitboxes on and off took the game's own ones away");
+				context.runOnClient(mc -> Game.showHitboxes(false));
 			}
 			if (PackMods.SKINS.hasTile()) {
 				run(world, "kill @e[type=armor_stand]");

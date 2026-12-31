@@ -124,6 +124,11 @@ public final class Game {
 		return Minecraft.getInstance().debugEntries.isOverlayVisible();
 	}
 
+	/** Whether the player has the boxes on that {@link #showHitboxes} switches. */
+	public static boolean hitboxes() {
+		return Minecraft.getInstance().debugEntries.getStatus(DebugScreenEntries.ENTITY_HITBOXES) == DebugScreenEntryStatus.ALWAYS_ON;
+	}
+
 	/** The boxes around everything that moves, the same as F3 and B. The game saves this. */
 	public static void showHitboxes(boolean show) {
 		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.ENTITY_HITBOXES, show ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
