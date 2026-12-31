@@ -5,8 +5,8 @@ import dev.pneumono.client.Modules;
 /** Moves from 0 to 1 while something is so, and back again when it is not. Fast at first and then slower, in about a sixth of a second. */
 public final class Motion {
 	private static final double SPEED = 1 / 0.045e9;
-	/** Something that was not drawn for this long starts again from 0. */
-	private static final long GONE = 400_000_000L;
+	/** Something that was not drawn for this long starts again from 0. Longer than any frame, or a very slow PC would never see it. */
+	private static final long GONE = 5_000_000_000L;
 
 	private float value;
 	private long last;
@@ -47,7 +47,7 @@ public final class Motion {
 	}
 
 	/** Begins with the first step again. */
-	void restart() {
+	public void restart() {
 		last = 0;
 	}
 }

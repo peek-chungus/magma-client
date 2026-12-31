@@ -65,6 +65,13 @@ public abstract class ClientScreen extends Screen {
 		return true;
 	}
 
+	/** Also when the player comes back to it from another screen. */
+	@Override
+	public void added() {
+		super.added();
+		shown.restart();
+	}
+
 	/** True when the HUD would get in the way of this screen. */
 	public boolean hidesHud() {
 		return false;
