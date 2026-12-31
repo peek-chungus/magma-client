@@ -3,6 +3,7 @@ package dev.pneumono.client;
 import dev.pneumono.client.camera.OwnCamera;
 import dev.pneumono.client.early.EarlyWorld;
 import dev.pneumono.client.platform.ClientScreen;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
@@ -101,6 +102,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.SPRINT_TOGGLE.tick(minecraft);
 			Modules.AUTO_CLICKER.tick(minecraft);
 			Modules.ANTI_DROP.tick(minecraft);
+			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();
 			UpdateCheck.tick();

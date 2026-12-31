@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
@@ -20,8 +21,9 @@ import java.util.List;
 
 /** The Armor tile switches uku's Armor HUD while the game runs, and leaves its settings alone. Only runs next to that mod. */
 public final class ArmorTest implements FabricClientGameTest {
-	/** Where the four slots are, in units of the game's GUI from the middle of the screen. */
-	private static final int LEFT = 98 + 29 + 82, WIDE = 82, HIGH = 22;
+	/** Where the four slots are with the settings of our packs, in units of the game's GUI from the middle of the screen. With the numbers above them. */
+	private static final int LEFT = 98, WIDE = 82, HIGH = 22 + 9;
+	private static final HudItem CLOCK = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -47,7 +49,7 @@ public final class ArmorTest implements FabricClientGameTest {
 				world.getServer().runCommand("item replace entity @a armor." + command);
 			context.waitTicks(20);
 			check(Pictures.differences(without, slots(context, "armor-2-on")) > 0, "the armor does not show next to the hotbar");
-			besideTheItemCounter(context);
+			besideTheClock(context);
 			click(context, InputConstants.MOUSE_BUTTON_LEFT);
 			context.setScreen(() -> null);
 			context.waitTicks(3);
@@ -76,7 +78,8 @@ public final class ArmorTest implements FabricClientGameTest {
 		} finally {
 			context.setScreen(() -> null);
 			Modules.ARMOR.enabled.reset();
-			Modules.ITEMS.enabled.reset();
+			CLOCK.enabled.reset();
+			CLOCK.scale.reset();
 			context.runOnClient(mc -> mc.options.vignette().set(edge));
 		}
 	}
@@ -92,19 +95,30 @@ public final class ArmorTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Both start out on the left of the hotbar. */
-	private static void besideTheItemCounter(ClientGameTestContext context) {
-		Modules.ITEMS.enabled.set(true);
+	/** In a window this small, a big clock would be at the same place. */
+	private static void besideTheClock(ClientGameTestContext context) {
+		CLOCK.enabled.set(true);
+		CLOCK.scale.set(2.0);
+		context.waitTicks(10);
+		context.takeScreenshot("armor-3-clock");
+		check(!overTheArmor(context), "the clock is over the armor");
+		Modules.ARMOR.enabled.set(false);
+		context.waitTicks(10);
+		check(overTheArmor(context), "without the armor, the clock is somewhere else too, so this tests nothing");
+		Modules.ARMOR.enabled.set(true);
+		CLOCK.enabled.set(false);
 		context.waitTicks(5);
-		context.takeScreenshot("armor-3-item-counter");
-		boolean apart = context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(Modules.ITEMS);
+	}
+
+	/** Whether the clock is where the armor is. */
+	private static boolean overTheArmor(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			HudLayout.Box box = HudRenderer.OWN.box(CLOCK);
+			check(box.shown(), "the clock does not show");
 			float unit = Game.uiScale();
-			int left = mc.getWindow().getGuiScaledWidth() / 2 - LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
-			return (box.left() + box.fullWidth()) * unit <= left || box.left() * unit >= left + WIDE || (box.top() + box.fullHeight()) * unit <= top;
+			int left = mc.getWindow().getGuiScaledWidth() / 2 + LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
+			return (box.left() + box.fullWidth()) * unit > left && box.left() * unit < left + WIDE && (box.top() + box.fullHeight()) * unit > top;
 		});
-		check(apart, "the item counter is over the armor");
-		Modules.ITEMS.enabled.set(false);
 	}
 
 	/** Uses the real tile. */
@@ -119,7 +133,7 @@ public final class ArmorTest implements FabricClientGameTest {
 		BufferedImage image = Pictures.take(context, name);
 		int scale = context.computeOnClient(mc -> (int) mc.getWindow().getGuiScale());
 		// With the warning that is above a slot.
-		int left = Math.max(0, image.getWidth() / 2 - LEFT * scale), high = (HIGH + 12) * scale;
+		int left = image.getWidth() / 2 + LEFT * scale, high = (HIGH + 12) * scale;
 		return image.getSubimage(left, image.getHeight() - high, WIDE * scale, high);
 	}
 

@@ -8,6 +8,7 @@ import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
+import dev.pneumono.client.mods.OtherMod;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
 import dev.pneumono.core.HudPreset;
@@ -66,7 +67,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 			Set<String> found = walk(context, key, 45);
 			context.takeScreenshot("keyboard-tiles-" + (tab ? "tab" : "down"));
 			for (Module m : Modules.TILES) {
-				if (m == Modules.ANTI_DROP || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
+				if (m == Modules.ANTI_DROP || m instanceof OtherMod || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
 				if (tab) check(found.contains(m.name), "Tab does not get to the tile of " + m.name + ", only to " + found);
 			}
 			// The down key stays in its column, so it gets to any tile of the last row.

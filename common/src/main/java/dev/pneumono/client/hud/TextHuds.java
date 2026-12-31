@@ -65,7 +65,6 @@ public final class TextHuds {
 					}
 				},
 				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.END, -4, -4, List.of("12:00"),
-						mc -> List.of(LocalTime.now().format(CLOCK))),
-				new EffectsHud());
+						mc -> List.of(LocalTime.now().format(CLOCK))));
 	}
 }
