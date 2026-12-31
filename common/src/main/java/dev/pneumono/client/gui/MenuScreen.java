@@ -40,7 +40,7 @@ import java.util.function.Consumer;
  */
 public final class MenuScreen extends ClientScreen {
 	private enum Tab {
-		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), PVP("PvP", "pvp", TileOrder.PVP);
+		FAVORITES("Favorites", "favorites", List.of()), HUD("HUD", "hud", TileOrder.HUD), GAME("Game", "game", TileOrder.GAME), SPEED("Boost", "boost", TileOrder.SPEED), MODS("Mods", "mods", TileOrder.MODS);
 
 		private final String label;
 		/** One of the pictures in icons.txt. */
@@ -83,7 +83,7 @@ public final class MenuScreen extends ClientScreen {
 	private static final String HELP = "Click to switch. Right-click for settings.";
 
 	/** The settings on the first one are not there to measure the game without the client. */
-	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED, Tab.PVP) : List.of(Tab.values());
+	private static final List<Tab> TABS = PneumonoClient.BASELINE ? List.of(Tab.HUD, Tab.GAME, Tab.SPEED, Tab.MODS) : List.of(Tab.values());
 	/** Stays the same the next time the menu opens. */
 	private static Tab tab = TABS.getFirst();
 	/** What "All off" and "Reset all" changed, the newest first. */
@@ -292,9 +292,10 @@ public final class MenuScreen extends ClientScreen {
 		// Moving things around is what players come back for, so it has the same place everywhere.
 		switch (tab) {
 			case FAVORITES -> footer(List.of(move, tune), List.of(new Action("Done", "", this::onClose)));
-			case HUD, PVP -> footer(List.of(move, presets), List.of());
+			case HUD -> footer(List.of(move, presets), List.of());
 			case GAME -> footer(List.of(move, theme), everything);
 			case SPEED -> footer(List.of(move, tune, benchmark), List.of());
+			case MODS -> footer(List.of(move), List.of());
 		}
 	}
 

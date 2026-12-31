@@ -38,7 +38,8 @@ public final class AppleSkinTest implements FabricClientGameTest {
 		boolean edge = context.computeOnClient(mc -> mc.options.vignette().get());
 		context.runOnClient(mc -> mc.options.vignette().set(false));
 		Modules.SATURATION.enabled.reset();
-		check(Modules.SATURATION.on(), "someone who adds AppleSkin does not see it at first");
+		check(!Modules.SATURATION.on(), "saturation is on although nobody switched it on");
+		Modules.SATURATION.enabled.set(true);
 		String settings = settings();
 		Map<Field, Boolean> parts = parts();
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -107,7 +108,7 @@ public final class AppleSkinTest implements FabricClientGameTest {
 	/** Uses the real tile. */
 	private static void click(ClientGameTestContext context) {
 		context.setScreen(() -> new MenuScreen(null));
-		context.clickScreenButton("HUD");
+		context.clickScreenButton("Mods");
 		MenuTest.settle(context);
 		MenuTest.click(context, "Saturation", InputConstants.MOUSE_BUTTON_LEFT);
 		context.setScreen(() -> null);

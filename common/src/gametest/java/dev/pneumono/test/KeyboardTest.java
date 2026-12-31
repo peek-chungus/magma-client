@@ -57,9 +57,9 @@ public final class KeyboardTest implements FabricClientGameTest {
 
 	/** Not every tile has room in a small window. Going past the last one brings the next row. */
 	private static void tiles(ClientGameTestContext context) {
-		menu(context, "PvP");
-		Set<String> pvp = walk(context, InputConstants.KEY_TAB, 20);
-		check(pvp.contains(Modules.ANTI_DROP.name), "Tab does not get to the tile of Anti-drop, only to " + pvp);
+		menu(context, "Mods");
+		Set<String> mods = walk(context, InputConstants.KEY_TAB, 20);
+		check(mods.contains(Modules.ANTI_DROP.name), "Tab does not get to the tile of Anti-drop, only to " + mods);
 		for (int key : new int[] {InputConstants.KEY_TAB, InputConstants.KEY_DOWN}) {
 			boolean tab = key == InputConstants.KEY_TAB;
 			menu(context, "Game");

@@ -122,6 +122,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	private static void withoutGap(ClientGameTestContext context) {
 		Modules.CROSSHAIR.gap.set(0.0);
 		Modules.CROSSHAIR.size.set(8.0);
+		Modules.CROSSHAIR.outline.set(1.0);
 		// A color that nothing else has.
 		Modules.CROSSHAIR.red.set(80.0);
 		Modules.CROSSHAIR.blue.set(120.0);

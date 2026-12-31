@@ -69,7 +69,7 @@ public final class AntiDropTest implements FabricClientGameTest {
 		context.takeScreenshot("anti-drop-off");
 		ANTI_DROP.enabled.set(true);
 		context.setScreen(() -> new MenuScreen(null));
-		context.clickScreenButton("PvP");
+		context.clickScreenButton("Mods");
 		context.waitTicks(10);
 		context.takeScreenshot("anti-drop-tile");
 		context.clickScreenButton("Anti-drop settings");

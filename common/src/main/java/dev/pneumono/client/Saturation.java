@@ -9,7 +9,7 @@ public final class Saturation extends Module {
 
 	Saturation() {
 		super("saturation", "Saturation", "Shows your saturation (hidden hunger, used up first) and what food gives, on the hunger bar and in item descriptions. Made by the mod AppleSkin",
-				Category.HUD, LOADED);
+				Category.HUD, false);
 	}
 
 	/** Without AppleSkin there is nothing to switch. */

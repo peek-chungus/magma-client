@@ -33,7 +33,8 @@ public final class ArmorTest implements FabricClientGameTest {
 		boolean edge = context.computeOnClient(mc -> mc.options.vignette().get());
 		context.runOnClient(mc -> mc.options.vignette().set(false));
 		Modules.ARMOR.enabled.reset();
-		check(Modules.ARMOR.on(), "someone who adds uku's Armor HUD does not see it at first");
+		check(!Modules.ARMOR.on(), "the armor is on although nobody switched it on");
+		Modules.ARMOR.enabled.set(true);
 		String settings = settings();
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			Chunks.waitFor(world);
@@ -52,6 +53,12 @@ public final class ArmorTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			check(!Modules.ARMOR.on(), "the tile does not switch it off");
 			check(Pictures.differences(without, slots(context, "armor-4-off")) == 0, "something of the armor is left after switching it off");
+			click(context, InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(3);
+			check(context.computeOnClient(mc -> enabled()), "the mod's own settings say that it is off, although only our tile is");
+			context.runOnClient(mc -> Game.screen().onClose());
+			context.waitTicks(3);
+			check(!context.computeOnClient(mc -> enabled()), "a look at the mod's own settings switched it on");
 			click(context, InputConstants.MOUSE_BUTTON_LEFT);
 			check(Modules.ARMOR.on(), "the tile does not switch it on again");
 			context.setScreen(() -> null);
@@ -74,6 +81,17 @@ public final class ArmorTest implements FabricClientGameTest {
 		}
 	}
 
+	/** What the mod hears from its settings. */
+	private static boolean enabled() {
+		try {
+			Object manager = Class.forName("ru.berdinskiybear.armorhud.ArmorHudMod").getMethod("getManager").invoke(null);
+			Object config = manager.getClass().getMethod("getConfig").invoke(manager);
+			return (boolean) config.getClass().getMethod("isEnabled").invoke(config);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
+	}
+
 	/** Both start out on the left of the hotbar. */
 	private static void besideTheItemCounter(ClientGameTestContext context) {
 		Modules.ITEMS.enabled.set(true);
@@ -92,7 +110,7 @@ public final class ArmorTest implements FabricClientGameTest {
 	/** Uses the real tile. */
 	private static void click(ClientGameTestContext context, int button) {
 		context.setScreen(() -> new MenuScreen(null));
-		context.clickScreenButton("HUD");
+		context.clickScreenButton("Mods");
 		MenuTest.settle(context);
 		MenuTest.click(context, "Armor", button);
 	}

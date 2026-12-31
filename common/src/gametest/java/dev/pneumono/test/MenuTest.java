@@ -70,7 +70,7 @@ public final class MenuTest implements FabricClientGameTest {
 	/** Every feature has a tile on exactly one tab. */
 	private static void tabs(ClientGameTestContext context) {
 		int found = 0;
-		for (String tab : List.of("HUD", "Game", "Boost", "PvP")) {
+		for (String tab : List.of("HUD", "Game", "Boost", "Mods")) {
 			context.clickScreenButton(tab);
 			context.getInput().setCursorPos(0, 0);
 			context.waitTick();
@@ -386,7 +386,7 @@ public final class MenuTest implements FabricClientGameTest {
 							w.getMessage().getString() + " is off the screen at " + size[0] + "x" + size[1]);
 				}
 				int search = screen.children().stream().filter(EditBox.class::isInstance).mapToInt(box -> ((EditBox) box).getX()).findFirst().orElseThrow();
-				check(button("PvP").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
+				check(button("Mods").getRight() < search, "the tabs run into the search box at " + size[0] + "x" + size[1]);
 			});
 		}
 		context.setScreen(() -> null);
