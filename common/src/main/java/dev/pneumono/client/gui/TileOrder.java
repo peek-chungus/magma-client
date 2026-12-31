@@ -10,7 +10,8 @@ import java.util.List;
 /** Which tiles each tab of the menu has, and in which order. */
 final class TileOrder {
 	/** Mods that others made and that come with our packs, and anti-drop, which was a mod of its own. One whose mod is missing has no tile. */
-	static final List<Module> MODS = modules("saturation", "armor", "anti_drop");
+	static final List<Module> MODS = modules("saturation", "armor", "anti_drop", "crystal_optimizer", "anchor_optimizer", "consumable_optimizer",
+			"shield_fixes", "shield_optimizer", "hitboxes", "skin_layers");
 	static final List<Module> HUD = tab(List.of(Module.Category.HUD), "fps", "ping", "cps", "keystrokes", "coordinates", "clock", "effects", "items");
 	static final List<Module> GAME = tab(List.of(Module.Category.VISUAL, Module.Category.GAMEPLAY), "no_fog", "fullbright", "zoom", "crosshair",
 			"sprint_toggle", "sidebar_and_chat", "keep_playing", "auto_clicker", "freelook", "freecam",

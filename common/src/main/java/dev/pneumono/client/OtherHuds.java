@@ -17,7 +17,9 @@ public final class OtherHuds {
 			// Draws on the hunger bar and the hearts, and only with what changes once per tick.
 			"squeek.appleskin.",
 			// Draws slots like those of the hotbar. The little jumps of its warning come once per tick then.
-			"ru.berdinskiybear.armorhud."};
+			"ru.berdinskiybear.armorhud.",
+			// Has a place for HUD parts of Walksy's mods. The ones in our packs have none.
+			"main.walksy.lib."};
 	private static Boolean found;
 
 	private OtherHuds() {}

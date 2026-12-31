@@ -44,7 +44,14 @@ final class Icons {
 			Map.entry("clock", "Clock"),
 			Map.entry("effects", "Potion timer"),
 			Map.entry("keystrokes", "Keystrokes"),
-			Map.entry("armor", "Armor"));
+			Map.entry("armor", "Armor"),
+			Map.entry("crystal_optimizer", "Crystals"),
+			Map.entry("anchor_optimizer", "Anchors"),
+			Map.entry("consumable_optimizer", "Fast eating"),
+			Map.entry("shield_fixes", "Shield fixes"),
+			Map.entry("shield_optimizer", "Shield timing"),
+			Map.entry("hitboxes", "Hitboxes"),
+			Map.entry("skin_layers", "3D skins"));
 
 	/** Other words players use for a feature, for the search. */
 	private static final Map<String, String> WORDS = Map.ofEntries(
@@ -83,7 +90,14 @@ final class Icons {
 			Map.entry("clock", "real time"),
 			Map.entry("effects", "potions potion effects status"),
 			Map.entry("keystrokes", "wasd keyboard mouse"),
-			Map.entry("armor", "armour durability gear uku"));
+			Map.entry("armor", "armour durability gear uku"),
+			Map.entry("crystal_optimizer", "marlow marlows crystal optimizer end cpvp pvp"),
+			Map.entry("anchor_optimizer", "hero heros anchor optimizer respawn glowstone cpvp pvp"),
+			Map.entry("consumable_optimizer", "walksy consumable optimizer food eat golden apple gapple ping pvp"),
+			Map.entry("shield_fixes", "walksy block sound pvp"),
+			Map.entry("shield_optimizer", "imwhy shield optimizer block delay pvp"),
+			Map.entry("hitboxes", "hit box combat f3 b aim red pvp"),
+			Map.entry("skin_layers", "3d skin layers hat jacket"));
 
 	private Icons() {}
 

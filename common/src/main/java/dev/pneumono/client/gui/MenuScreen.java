@@ -9,6 +9,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.ZoomState;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
+import dev.pneumono.client.mods.OtherMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.core.Module;
@@ -477,7 +478,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	static boolean hasSettings(Module m) {
-		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || m == Modules.ARMOR && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
+		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || (m == Modules.ARMOR || m == OtherMods.SKINS) && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
 	void openSettings(Module m) {
@@ -487,6 +488,10 @@ public final class MenuScreen extends ClientScreen {
 		}
 		if (m == Modules.ARMOR) {
 			Game.setScreen(Modules.ARMOR.screen(this));
+			return;
+		}
+		if (m == OtherMods.SKINS) {
+			Game.setScreen(OtherMods.SKINS.screen(this));
 			return;
 		}
 		if (open == null) tilesRow = firstRow;

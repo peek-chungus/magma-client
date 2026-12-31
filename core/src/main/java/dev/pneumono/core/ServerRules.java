@@ -19,25 +19,31 @@ public final class ServerRules {
 			// Nothing may change the player's perspective either. Auto clicking and macros are named as well (read 2026-12-30).
 			// Seeing and playing on while a resource pack loads fits none of the allowed kinds.
 			// Neither does stopping an item from being dropped, which nothing on the page names.
+			// The same goes for the mods for fights (read 2026-12-31), but not for 3D skins and the look of your own shield, which only look different.
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
-			new Rule("Hypixel", "hypixel.net", Set.of("saturation", "fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop")),
+			new Rule("Hypixel", "hypixel.net", Set.of("saturation", "fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop",
+					"crystal_optimizer", "anchor_optimizer", "consumable_optimizer", "shield_fixes", "hitboxes")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
 			// "Auto-movement mods" are not. Freecam and moving the camera while the player does not turn are named as disallowed, and so
 			// are "auto/burst clicking buttons or macros" (read 2026-12-30).
 			// Seeing more than the normal game while a resource pack loads is not listed either.
 			// The same goes for stopping an item from being dropped: what fits no allowed kind should be assumed to be not allowed.
+			// And for the mods for fights (read 2026-12-31).
 			// https://mcchampionship.com/help/mods
-			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop")),
+			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop",
+					"crystal_optimizer", "anchor_optimizer", "consumable_optimizer", "shield_fixes", "hitboxes")),
 			// Read 2026-12-30: "No Freecam", and nothing about looking around. No auto clickers for hitting mobs, breaking or placing blocks,
 			// fishing, spawners or any other farming.
 			// Mods that "change how inventory actions work" are not allowed either, which can be read as including anti-drop.
+			// "anchor / crystal mods that enhance PVP in a massive way" are named under macros (read 2026-12-31).
 			// https://rules.donutsmp.net/
-			new Rule("DonutSMP", "donutsmp.net", Set.of("freecam", "auto_clicker", "anti_drop")),
+			new Rule("DonutSMP", "donutsmp.net", Set.of("freecam", "auto_clicker", "anti_drop", "crystal_optimizer", "anchor_optimizer")),
 			// Read 2026-12-30: "Free Cam" is disallowed, "Free Look Mod" is allowed. No auto clickers and nothing else that clicks for the
 			// player or helps with it. It has two domains.
+			// "Crystal Optimiser" is disallowed by name (read 2026-12-31).
 			// https://support.pika-network.net/articles/modifications
-			new Rule("PikaNetwork", "pika-network.net", Set.of("freecam", "auto_clicker")),
-			new Rule("PikaNetwork", "pika.host", Set.of("freecam", "auto_clicker")));
+			new Rule("PikaNetwork", "pika-network.net", Set.of("freecam", "auto_clicker", "crystal_optimizer")),
+			new Rule("PikaNetwork", "pika.host", Set.of("freecam", "auto_clicker", "crystal_optimizer")));
 
 	private ServerRules() {}
 
