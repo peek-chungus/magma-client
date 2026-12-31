@@ -303,6 +303,7 @@ public final class MixinTest implements FabricClientGameTest {
 	private void capeForOthers(ClientGameTestContext context) {
 		PlayerSkin own = context.computeOnClient(mc -> mc.player.getSkin());
 		Modules.CAPES.enabled.set(true);
+		Modules.CAPES.animated.set(false); // VisualTest looks at the moving ones
 		for (Capes.Design design : Capes.Design.values()) {
 			Modules.CAPES.design.set(design);
 			PlayerSkin worn = context.computeOnClient(mc -> mc.player.getSkin());
@@ -310,6 +311,7 @@ public final class MixinTest implements FabricClientGameTest {
 			check(cape.equals("pneumono:cape/" + design.name().toLowerCase()) && worn.body().equals(own.body()) && worn.model() == own.model(), "the cape " + design + " is " + cape + " for other mods");
 			check(context.computeOnClient(mc -> mc.player.getSkin() == worn && Modules.CAPES.dress(worn, true) == worn), "each question for the cape makes a new skin");
 		}
+		Modules.CAPES.animated.reset();
 		Modules.CAPES.enabled.set(false);
 		check(context.computeOnClient(mc -> mc.player.getSkin()).equals(own), "other mods still see a cape after Capes was switched off");
 	}

@@ -15,13 +15,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.resources.Identifier;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /** Checks fog, motion blur and capes on real screenshots. */
 public final class VisualTest implements FabricClientGameTest {
@@ -185,7 +188,7 @@ public final class VisualTest implements FabricClientGameTest {
 				double[] at = context.computeOnClient(mc -> {
 					Button back = Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals("< Back")).map(Button.class::cast).findFirst().orElseThrow();
 					double unit = (double) mc.getWindow().getGuiScale() * Game.uiScale(), all = Math.min(Game.screen().width - 16, 396) - 20;
-					return new double[] {(back.getX() + all * (design.ordinal() + 0.5) / Capes.Design.values().length) * unit, (back.getY() + 23 + 2 * 17 + 40) * unit};
+					return new double[] {(back.getX() + all * (design.ordinal() + 0.5) / Capes.Design.values().length) * unit, (back.getY() + 23 + 3 * 17 + 40) * unit};
 				});
 				context.getInput().setCursorPos(at[0], at[1]);
 				context.waitTick();
@@ -217,12 +220,32 @@ public final class VisualTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			BufferedImage worn = shot(context, "cape-" + design.name().toLowerCase(Locale.ROOT));
 			check(middle(plain, worn) > 5, "no " + design + " cape on the player");
+			moves(context, design);
 		}
 		world.getServer().runCommand("item replace entity @a armor.chest with elytra");
 		context.waitTicks(20);
 		context.takeScreenshot("cape-elytra");
 		Modules.CAPES.enabled.set(false);
 		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
+	/** Every picture of the cape is there, and they come one after the other. */
+	private static void moves(ClientGameTestContext context, Capes.Design design) {
+		context.runOnClient(mc -> {
+			for (int i = 0; i < Capes.FRAMES; i++) {
+				Identifier picture = Identifier.fromNamespaceAndPath("pneumono", "textures/cape/" + design.name().toLowerCase(Locale.ROOT) + "/" + i + ".png");
+				check(mc.getResourceManager().getResource(picture).isPresent(), picture + " is missing");
+			}
+		});
+		Set<Identifier> seen = new HashSet<>();
+		for (int i = 0; i < 20; i++) {
+			seen.add(context.computeOnClient(mc -> mc.player.getSkin().cape().id()));
+			context.waitTick();
+		}
+		check(seen.size() > 2, "the " + design + " cape does not move: " + seen);
+		Modules.CAPES.animated.set(false);
+		check(context.computeOnClient(mc -> mc.player.getSkin().cape().id().getPath()).equals("cape/" + design.name().toLowerCase(Locale.ROOT)), "the " + design + " cape still moves with Animated off");
+		Modules.CAPES.animated.reset();
 	}
 
 	private static BufferedImage shot(ClientGameTestContext context, String name) {
