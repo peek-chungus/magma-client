@@ -141,7 +141,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		for (Module m : Modules.TILES) {
 			if (m.settings().isEmpty()) continue;
 			settingsOf(context, m);
-			List<String> wanted = context.computeOnClient(mc -> m.shownSettings().stream().map(s -> s.name + ": " + s.display()).toList());
+			List<String> wanted = context.computeOnClient(mc -> m.shownSettings().stream().map(s -> s instanceof Setting.Text ? s.name : s.name + ": " + s.display()).toList());
 			Set<String> found = walk(context, InputConstants.KEY_TAB, wanted.size() + 6);
 			check(found.containsAll(wanted), "Tab does not get to every setting of " + m.name + ". It has " + wanted + ", and Tab gets to " + found);
 			check(found.contains(m.name + (m.on() ? ": On" : ": Off")), "Tab does not get to the switch of " + m.name + ", only to " + found);

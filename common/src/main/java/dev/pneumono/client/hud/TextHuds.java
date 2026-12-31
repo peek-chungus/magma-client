@@ -51,7 +51,7 @@ public final class TextHuds {
 	public static List<HudItem> create() {
 		return List.of(
 				new FpsHud(),
-				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.START, Anchor.START, 4, 38, List.of("0 | 0 CPS"), mc -> {
+				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.END, Anchor.END, -4, -97, List.of("0 | 0 CPS"), mc -> {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
