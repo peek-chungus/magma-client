@@ -79,7 +79,7 @@ public final class AntiDropScreen extends ClientScreen {
 		addRenderableWidget(search);
 		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(right() - 60, height - 28, 60, 18).build());
 		String key = PneumonoClient.ANTI_DROP_KEY.getTranslatedKeyMessage().getString();
-		help = !Modules.ANTI_DROP.on() ? "Anti-drop is off. Switch it on in the PvP tab of the menu" : "Click items to lock them. Hold " + key + " to drop one anyway";
+		help = !Modules.ANTI_DROP.on() ? "Anti-drop is off. Switch it on in the Mods tab of the menu" : "Click items to lock them. Hold " + key + " to drop one anyway";
 		find();
 	}
 

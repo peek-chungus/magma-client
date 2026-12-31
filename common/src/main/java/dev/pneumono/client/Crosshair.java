@@ -15,15 +15,15 @@ public final class Crosshair extends Module {
 	private static final int PREVIEW = 26;
 
 	public final Setting.Choice<CrosshairShape> shape = add(new Setting.Choice<>("shape", "Shape", CrosshairShape.CROSS));
-	public final Setting.Num size = add(new Setting.Num("size", "Size", 8, 1, 24, 1));
-	public final Setting.Num thickness = add(new Setting.Num("thickness", "Thickness", 3, 1, 8, 1));
-	public final Setting.Num gap = add(new Setting.Num("gap", "Gap in the middle", 3, 0, 16, 1));
+	public final Setting.Num size = add(new Setting.Num("size", "Size", 4, 1, 24, 1));
+	public final Setting.Num thickness = add(new Setting.Num("thickness", "Thickness", 2, 1, 8, 1));
+	public final Setting.Num gap = add(new Setting.Num("gap", "Gap in the middle", 1, 0, 16, 1));
 	public final Setting.Bool dot = add(new Setting.Bool("dot", "Dot in the middle", false));
-	public final Setting.Num outline = add(new Setting.Num("outline_size", "Black outline (0 is none)", 1, 0, 4, 1));
+	public final Setting.Num outline = add(new Setting.Num("outline_size", "Black outline (0 is none)", 0, 0, 4, 1));
 	public final Setting.Bool dynamic = add(new Setting.Bool("dynamic", "Dynamic color, like Minecraft's", false));
-	public final Setting.Num red = add(new Setting.Num("red", "Red", 255, 0, 255, 5));
+	public final Setting.Num red = add(new Setting.Num("red", "Red", 0, 0, 255, 5));
 	public final Setting.Num green = add(new Setting.Num("green", "Green", 255, 0, 255, 5));
-	public final Setting.Num blue = add(new Setting.Num("blue", "Blue", 255, 0, 255, 5));
+	public final Setting.Num blue = add(new Setting.Num("blue", "Blue", 0, 0, 255, 5));
 	public final Setting.Num opacity = add(new Setting.Num("opacity", "Opacity (%)", 100, 10, 100, 5));
 
 	private List<CrosshairShape.Part> parts = List.of();

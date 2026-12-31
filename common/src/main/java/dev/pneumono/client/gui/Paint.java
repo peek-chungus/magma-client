@@ -31,6 +31,8 @@ public final class Paint {
 	private static final int GAP = 1;
 	/** Soft shapes need few dots. Each of theirs is this many on the monitor. */
 	private static final int SOFT = 4;
+	/** In dots. Larger ones get stretched, or a few of them would fill the big picture. */
+	private static final int LARGEST_ICON = 200;
 	private static final int SOLID = 0, CORNER = 1, RING = 2, GLOW = 3, ICON = 4, QUIET = 5, REGULAR = 6, BOLD = 7;
 
 	/** Where a shape is in the big picture. For letters, also where it goes. */
@@ -243,11 +245,17 @@ public final class Paint {
 
 	/** One of the pictures in icons.txt. Some of their lines have the second color. */
 	public void icon(String name, float x, float y, float size, int color, int quiet) {
+		icon(name, x, y, size, color, color, quiet, quiet);
+	}
+
+	/** Both colors change from the top to the bottom. */
+	public void icon(String name, float x, float y, float size, int color, int low, int quiet, int quietLow) {
 		Integer number = iconNumbers.get(name);
 		if (number == null) return;
 		int side = Math.max(1, dot(size)), left = dot(x), top = dot(y);
-		piece(spot(QUIET, number, side, side, side), left, top, side, side, quiet, quiet);
-		piece(spot(ICON, number, side, side, side), left, top, side, side, color, color);
+		int made = Math.min(side, LARGEST_ICON);
+		piece(spot(QUIET, number, made, made, made), left, top, side, side, quiet, quietLow);
+		piece(spot(ICON, number, made, made, made), left, top, side, side, color, low);
 	}
 
 	// Letters

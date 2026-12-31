@@ -10,15 +10,15 @@ claims here until they have been measured against normal Minecraft.
 
 - First start: Auto-tune says what suits your PC and changes nothing unless you say yes. After that comes one page with the settings
   nearly everyone changes, Minecraft's own on one side and the client's on the other. It stays the first tab, Favorites, of the menu
-- One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab of its own for PvP, search by typing, and a drag-and-drop HUD editor
+- One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab with the mods that come along, search by typing, and a drag-and-drop HUD editor
 - Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
   client's settings from there too. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, potion timer, clock, item counter
-- Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Our menu switches it on and off
-- Armor next to the hotbar, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Our menu switches it on and off
-  and opens its settings
+- Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
+- Armor next to the hotbar, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
+  which also opens its settings
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
@@ -27,7 +27,7 @@ claims here until they have been measured against normal Minecraft.
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
-- Anti-drop, off until you switch it on in the PvP tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
+- Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
 - A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
 - Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
