@@ -120,7 +120,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
 			ShotPictures.tick();
 			while (SCREENSHOTS_KEY.consumeClick()) {
-				if (Game.screen() == null && OwnKeys.takenBy(SCREENSHOTS_KEY) == null) Game.setScreen(new ScreenshotScreen(null));
+				if (Modules.SCREENSHOTS.on() && Game.screen() == null && OwnKeys.takenBy(SCREENSHOTS_KEY) == null) Game.setScreen(new ScreenshotScreen(null));
 			}
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null && OwnKeys.takenBy(MENU_KEY) == null) Game.setScreen(new MenuScreen(null));

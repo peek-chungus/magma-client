@@ -157,8 +157,9 @@ public final class ScreenshotScreen extends ClientScreen {
 
 	private void reveal(int i) {
 		if (row <= 0) return;
-		float y = i / columns * row;
-		scroll = Math.clamp(Math.clamp(scroll, y + row - GAP - view(), y), 0, most());
+		// In a low and wide window one picture can be higher than the list, and then its top shows.
+		float y = i / columns * row, least = Math.min(y, y + row - GAP - view());
+		scroll = Math.clamp(Math.clamp(scroll, least, y), 0, most());
 	}
 
 	private float x(int i) {

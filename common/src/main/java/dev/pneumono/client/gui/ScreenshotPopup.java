@@ -17,9 +17,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.world.effect.MobEffectInstance;
 
 /**
- * The last screenshot, in the bottom right corner for a few seconds. While a menu is open, the mouse can go there: small buttons come up,
+ * The last screenshot, in the top right corner for a few seconds, below what the game shows there. While a menu is open, the mouse can go there: small buttons come up,
  * and a click on the picture opens it. Render thread only.
  */
 public final class ScreenshotPopup {
@@ -31,6 +32,7 @@ public final class ScreenshotPopup {
 	private static Shot shot;
 	private static float age;
 	private static long last;
+	private static float top = EDGE;
 	private static boolean away;
 	private static boolean drawnWithout;
 	/** What to say in place of "Screenshot saved", and until when. */
@@ -87,13 +89,34 @@ public final class ScreenshotPopup {
 		return Game.uiScale();
 	}
 
-	public static void draw(Draw whole) {
+	/** Where its upper edge is, in its own units. */
+	public static float top() {
+		return top;
+	}
+
+	/** How much of the corner the icons of the player's effects take: one row for good ones, and one below for bad ones. */
+	private static int effects() {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player == null || minecraft.player.getActiveEffects().isEmpty()) return 0;
+		Screen screen = Game.screen();
+		if (screen != null && screen.showsActiveEffects()) return 0;
+		int high = 0;
+		for (MobEffectInstance effect : minecraft.player.getActiveEffects()) if (effect.showIcon()) high = Math.max(high, effect.getEffect().value().isBeneficial() ? 25 : 51);
+		return high;
+	}
+
+	/** @param notices how much of the corner the game's own notices take, in its units */
+	public static void draw(Draw whole, int notices) {
 		long now = System.nanoTime();
 		float step = Math.min(LONGEST_FRAME, (now - last) / 1e9F), stays = COMES + Modules.SCREENSHOTS.seconds.get().floatValue();
 		last = now;
 		ShotPictures.frame();
 		Draw draw = whole.scaled(scale());
-		float x = draw.screenWidth() - WIDTH - EDGE, y = draw.screenHeight() - HEIGHT - EDGE;
+		float x = draw.screenWidth() - WIDTH - EDGE, free = Math.max(notices, effects()) / scale() + EDGE;
+		free = Math.max(EDGE, Math.min(free, draw.screenHeight() - HEIGHT - EDGE));
+		// It makes way when something comes up there, but not by a jump.
+		top = age == 0 || !Modules.LOOK.animated.get() || Math.abs(free - top) < 0.1F ? free : top + (free - top) * Math.min(1, step * 14);
+		float y = top;
 		boolean mouse = Game.screen() != null;
 		double mouseX = mouse ? mouseX() : -1, mouseY = mouse ? mouseY() : -1;
 		boolean over = mouse && over(mouseX, mouseY, x, y);
@@ -203,7 +226,7 @@ public final class ScreenshotPopup {
 	public static boolean clicked(MouseButtonEvent event) {
 		if (shot == null || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		Window window = Minecraft.getInstance().getWindow();
-		float x = (int) (window.getGuiScaledWidth() / scale()) - WIDTH - EDGE, y = (int) (window.getGuiScaledHeight() / scale()) - HEIGHT - EDGE;
+		float x = (int) (window.getGuiScaledWidth() / scale()) - WIDTH - EDGE, y = top;
 		double mouseX = event.x() / scale(), mouseY = event.y() / scale();
 		if (!over(mouseX, mouseY, x, y)) return false;
 		ShotArt.click();

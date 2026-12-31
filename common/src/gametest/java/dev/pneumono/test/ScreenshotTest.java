@@ -3,6 +3,7 @@ package dev.pneumono.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.gui.ScreenshotPopup;
 import dev.pneumono.client.gui.ScreenshotScreen;
 import dev.pneumono.client.gui.ScreenshotViewScreen;
@@ -16,12 +17,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.network.chat.Component;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -33,6 +37,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.IntStream;
 
 /** Takes screenshots with the key as a player does, uses the popup and its buttons, and goes through the menu with all of them. */
@@ -63,11 +68,13 @@ public final class ScreenshotTest implements FabricClientGameTest {
 			popup();
 			notInTheNextOne();
 			withoutHud();
+			belowTheGamesOwn(world);
 			buttons();
 			opensFromInventory();
 			off();
 			views(world);
 			menu();
+			clientSettings();
 			context.setScreen(() -> new PauseScreen(true));
 			context.waitTicks(5);
 			context.takeScreenshot("screenshots-pause-menu");
@@ -136,6 +143,32 @@ public final class ScreenshotTest implements FabricClientGameTest {
 		context.waitFor(mc -> ScreenshotPopup.shown() == null, 200);
 	}
 
+	/** Icons of effects and the game's notices are in the same corner. */
+	private void belowTheGamesOwn(TestSingleplayerContext world) {
+		context.runOnClient(mc -> Listening.notices(mc).clear());
+		world.getServer().runCommand("effect give @a minecraft:speed 100");
+		world.getServer().runCommand("effect give @a minecraft:slowness 100");
+		context.waitTicks(10);
+		take();
+		context.waitTicks(15);
+		context.takeScreenshot("screenshots-popup-effects");
+		check(top() >= 51, "the popup covers the icons of effects");
+		world.getServer().runCommand("effect clear @a");
+		context.runOnClient(mc -> SystemToast.add(Listening.notices(mc), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal("A notice"), Component.literal("of the game")));
+		context.waitTicks(20);
+		context.takeScreenshot("screenshots-popup-notice");
+		check(top() >= 32, "the popup covers a notice, it is at " + top());
+		context.runOnClient(mc -> Listening.notices(mc).clear());
+		context.waitTicks(20);
+		check(top() < 20, "the popup does not go back to the corner, it is at " + top());
+		context.waitFor(mc -> ScreenshotPopup.shown() == null, 300);
+	}
+
+	/** In the units of the game. */
+	private float top() {
+		return context.computeOnClient(mc -> ScreenshotPopup.top() * Game.uiScale());
+	}
+
 	private void buttons() {
 		Shot shot = take();
 		context.setScreen(() -> new ChatScreen("", false));
@@ -187,6 +220,9 @@ public final class ScreenshotTest implements FabricClientGameTest {
 		context.getInput().pressKey(options -> options.keyScreenshot);
 		context.waitFor(mc -> chatLines(mc) > lines, 200);
 		check(context.computeOnClient(mc -> ScreenshotPopup.shown() == null) && !sounds.contains("pneumono:screenshot"), "it does something while it is off");
+		context.getInput().pressKey(PneumonoClient.SCREENSHOTS_KEY);
+		context.waitTicks(3);
+		check(context.computeOnClient(mc -> Game.screen() == null), "the key opens the menu while it is off");
 		context.runOnClient(mc -> {
 			Modules.SCREENSHOTS.enabled.set(true);
 			Game.chat().clearMessages(true);
@@ -233,6 +269,13 @@ public final class ScreenshotTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("screenshots-menu-" + size[0] + "x" + size[1]);
 		}
+		// So low that a picture is higher than the list.
+		context.getInput().resizeWindow(1920, 170);
+		context.waitTicks(3);
+		context.getInput().pressKey(InputConstants.KEY_DOWN);
+		context.getInput().pressKey(InputConstants.KEY_UP);
+		context.getInput().resizeWindow(1920, 1080);
+		context.waitTicks(3);
 		int count = context.computeOnClient(mc -> Shots.all().size());
 		for (int i = 0; i < 100; i++) context.getInput().scroll(-1);
 		context.waitTicks(40);
@@ -272,6 +315,44 @@ public final class ScreenshotTest implements FabricClientGameTest {
 		context.waitForScreen(null);
 	}
 
+	/** The button at the bottom of every tab, where it covers no other one, and back again. */
+	private void clientSettings() {
+		for (int[] size : new int[][] {{640, 360}, {1920, 1080}}) {
+			context.getInput().resizeWindow(size[0], size[1]);
+			context.setScreen(() -> new MenuScreen(null));
+			context.waitTicks(2);
+			for (String tab : List.of("Favorites", "HUD", "Game", "Boost", "Mods")) {
+				context.clickScreenButton(tab);
+				MenuTest.settle(context);
+				if (tab.equals("Game")) {
+					// "Undo" comes up beside them, which is the most that can be there.
+					context.clickScreenButton("All off");
+					MenuTest.settle(context);
+				}
+				context.waitTicks(8);
+				String covered = context.computeOnClient(mc -> {
+					List<Button> buttons = new ArrayList<>(Game.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList());
+					// Tiles have their settings button on top of them.
+					int bottom = buttons.stream().filter(b -> b.getMessage().getString().equals("Screenshots")).mapToInt(Button::getY).max().orElseThrow();
+					buttons.removeIf(b -> b.getY() != bottom);
+					for (Button a : buttons) for (Button b : buttons) if (a != b && a.getX() < b.getRight() && b.getX() < a.getRight()) return a.getMessage().getString() + " and " + b.getMessage().getString();
+					return "";
+				});
+				check(covered.isEmpty(), tab + ": these cover each other: " + covered);
+				context.takeScreenshot("screenshots-settings-" + tab.toLowerCase(Locale.ROOT) + "-" + size[0]);
+				if (tab.equals("Game")) {
+					context.clickScreenButton("Undo");
+					MenuTest.settle(context);
+				}
+			}
+		}
+		context.clickScreenButton("Screenshots");
+		context.waitForScreen(ScreenshotScreen.class);
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitForScreen(MenuScreen.class);
+		context.setScreen(() -> null);
+	}
+
 	private int chatLines() {
 		return context.computeOnClient(ScreenshotTest::chatLines);
 	}
@@ -289,7 +370,7 @@ public final class ScreenshotTest implements FabricClientGameTest {
 	/** One of the buttons, or -1 for the picture next to them. */
 	private void toPopup(int button) {
 		double[] at = context.computeOnClient(mc -> {
-			double scale = mc.getWindow().getGuiScale() * (double) Game.uiScale(), left = mc.getWindow().getWidth() / scale - WIDTH - EDGE, top = mc.getWindow().getHeight() / scale - HEIGHT - EDGE;
+			double scale = mc.getWindow().getGuiScale() * (double) Game.uiScale(), left = mc.getWindow().getWidth() / scale - WIDTH - EDGE, top = ScreenshotPopup.top();
 			double x = button < 0 ? 15 : (WIDTH - 3 * SIDE - 2 * GAP) / 2.0 + button * (SIDE + GAP) + SIDE / 2.0;
 			return new double[] {(left + x) * scale, (top + 39) * scale};
 		});
@@ -317,10 +398,10 @@ public final class ScreenshotTest implements FabricClientGameTest {
 	/** How different the corner with the popup is, from 0 to 255. */
 	private double difference(BufferedImage a, BufferedImage b) {
 		check(a.getWidth() == b.getWidth() && a.getHeight() == b.getHeight(), "a screenshot has the wrong size");
-		float dots = context.computeOnClient(mc -> mc.getWindow().getGuiScale() * Game.uiScale());
+		float dots = context.computeOnClient(mc -> mc.getWindow().getGuiScale() * Game.uiScale()), bottom = context.computeOnClient(mc -> ScreenshotPopup.top()) + HEIGHT;
 		long sum = 0, count = 0;
 		// Only the strip with the text, because the picture in the popup can look like what is behind it.
-		for (int y = a.getHeight() - Math.round((EDGE + 15) * dots); y < a.getHeight() - Math.round((EDGE + 2) * dots); y++) {
+		for (int y = Math.round((bottom - 15) * dots); y < Math.round((bottom - 2) * dots); y++) {
 			for (int x = a.getWidth() - Math.round((EDGE + WIDTH - 5) * dots); x < a.getWidth() - Math.round((EDGE + 5) * dots); x++) {
 				for (int shift = 0; shift < 24; shift += 8) sum += Math.abs((a.getRGB(x, y) >> shift & 255) - (b.getRGB(x, y) >> shift & 255));
 				count += 3;

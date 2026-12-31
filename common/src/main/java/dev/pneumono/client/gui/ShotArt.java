@@ -1,6 +1,7 @@
 package dev.pneumono.client.gui;
 
 import dev.pneumono.client.platform.Draw;
+import dev.pneumono.client.platform.Quads;
 import dev.pneumono.client.shots.Shot;
 import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.shots.Shots;
@@ -62,7 +63,12 @@ final class ShotArt {
 		int left = Math.round(x * dots), top = Math.round(y * dots), w = Math.round((x + width) * dots) - left, h = Math.round((y + height) * dots) - top;
 		if (!picture.ready() || w < 1 || h < 1) return;
 		float shape = picture.width() / (float) picture.height(), across = Math.min(1, w / (float) h / shape), down = Math.min(1, shape / (w / (float) h));
-		int r = Math.min(Math.round(corner * dots), Math.min(w, h) / 2);
+		int r = Math.min(Math.round(corner * dots), Math.min(w, h) / 2), color = Theme.alpha(0xFFFFFF, Math.round(255 * Math.clamp(visible, 0, 1)));
+		Quads kept = picture.kept(left, top, w, h, r, color);
+		if (kept != null) {
+			draw.quads(kept, 1 / dots);
+			return;
+		}
 		float[] places = new float[(2 * r + 1) * 8];
 		int at = 0;
 		for (int i = 0; i <= 2 * r; i++) {
@@ -79,7 +85,7 @@ final class ShotArt {
 			places[at++] = (1 + across) / 2 - across * inset / w;
 			places[at++] = (1 - down) / 2 + down * (row + rows) / h;
 		}
-		draw.quads(picture.quads(places, Theme.alpha(0xFFFFFF, Math.round(255 * Math.clamp(visible, 0, 1)))), 1 / dots);
+		draw.quads(picture.keep(places), 1 / dots);
 	}
 
 	/** A square button that lights up, on top of a picture. */

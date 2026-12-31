@@ -124,9 +124,10 @@ public final class ClientTitleScreen extends TitleBase {
 		ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.LOGO, null, null));
 		Game.addWidget(screen, button);
 		if (!Modules.SCREENSHOTS.on()) return;
-		// Behind that one, or under it where there is no room.
-		boolean beside = button.getRight() + 4 + side <= screen.width;
-		Button screenshots = screenshotsButton(screen).bounds(beside ? button.getRight() + 4 : button.getX(), beside ? button.getY() : button.getBottom() + 4, side, side)
+		// Below that one, or above it where another mod has something.
+		int below = button.getBottom() + 4, above = button.getY() - 4 - side;
+		boolean taken = screen.children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getX() < button.getRight() && w.getRight() > button.getX() && w.getY() < below + side && w.getBottom() > below);
+		Button screenshots = screenshotsButton(screen).bounds(button.getX(), (taken || below + side > screen.height) && above >= 0 ? above : below, side, side)
 				.tooltip(Tooltip.create(Component.literal(SCREENSHOTS))).build();
 		ButtonLook.set(screenshots, new ButtonLook(ButtonLook.Kind.LOGO, "screenshots", null));
 		Game.addWidget(screen, screenshots);

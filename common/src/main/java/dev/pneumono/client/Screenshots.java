@@ -23,7 +23,7 @@ public final class Screenshots extends Module {
 	private static final int MOST_FRAMES = 30;
 
 	public final Setting.Bool sound = add(new Setting.Bool("sound", "Camera sound", true));
-	public final Setting.Num volume = add(new Setting.Num("volume", "Loudness (%)", 60, 10, 100, 10));
+	public final Setting.Num volume = add(new Setting.Num("volume", "Loudness (%)", 80, 10, 100, 10));
 	public final Setting.Num seconds = add(new Setting.Num("seconds", "Popup stays (s)", 4, 2, 10, 1));
 
 	private final List<Runnable> waiting = new ArrayList<>();

@@ -14,10 +14,11 @@ import java.io.InputStream;
 import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -38,8 +39,6 @@ public final class ShotPictures {
 	/** Reading more than this in one picture would need gigabytes. */
 	private static final long LARGEST = 150_000_000;
 
-	private record Key(Shot shot, int width, int height) {}
-
 	private record Made(Picture picture, int width, int height, int[] dots) {}
 
 	public static final class Picture {
@@ -52,14 +51,13 @@ public final class ShotPictures {
 		private PaintPage page;
 		private int width;
 		private int height;
-		private float[] places = {};
-		private int color;
+		private int left, top, wide, high, corner, color;
 		private Quads quads;
 
-		private Picture(Key key) {
-			shot = key.shot;
-			mostWidth = key.width;
-			mostHeight = key.height;
+		private Picture(Shot shot, int mostWidth, int mostHeight) {
+			this.shot = shot;
+			this.mostWidth = mostWidth;
+			this.mostHeight = mostHeight;
 		}
 
 		public boolean ready() {
@@ -79,20 +77,33 @@ public final class ShotPictures {
 			return height;
 		}
 
-		/** Rectangles with parts of the picture, as {@link Quads} wants them, all in one color. Kept as long as they are the same. */
-		public Quads quads(float[] places, int color) {
-			if (quads == null || this.color != color || !Arrays.equals(this.places, places)) {
-				int[] colors = new int[places.length / 4];
-				Arrays.fill(colors, color);
-				this.places = places;
-				this.color = color;
-				quads = new Quads(page, places, colors);
-			}
-			return quads;
+		private long dots() {
+			return (long) width * height;
+		}
+
+		/** What was drawn last, if it was at this very place and in this color. So a picture that rests needs no new memory. */
+		public Quads kept(int left, int top, int width, int height, int corner, int color) {
+			if (quads != null && this.left == left && this.top == top && wide == width && high == height && this.corner == corner && this.color == color) return quads;
+			this.left = left;
+			this.top = top;
+			wide = width;
+			high = height;
+			this.corner = corner;
+			this.color = color;
+			quads = null;
+			return null;
+		}
+
+		/** Rectangles with parts of the picture, as {@link Quads} wants them, for the place that {@link #kept} was just asked for. */
+		public Quads keep(float[] places) {
+			int[] colors = new int[places.length / 4];
+			Arrays.fill(colors, color);
+			return quads = new Quads(page, places, colors);
 		}
 	}
 
-	private static final Map<Key, Picture> PICTURES = new HashMap<>();
+	/** Each in the few sizes that were asked for. */
+	private static final Map<Shot, List<Picture>> PICTURES = new HashMap<>();
 	private static final ConcurrentLinkedQueue<Made> MADE = new ConcurrentLinkedQueue<>();
 	private static final ThreadPoolExecutor READERS = new ThreadPoolExecutor(2, 2, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
 		Thread thread = new Thread(task, "Screenshot reader");
@@ -109,12 +120,22 @@ public final class ShotPictures {
 
 	/** The picture in about this size, in dots of the monitor. It is not {@link Picture#ready} at first. Ask for it in every frame. */
 	public static Picture get(Shot shot, int mostWidth, int mostHeight) {
-		Picture picture = PICTURES.computeIfAbsent(new Key(shot, mostWidth, mostHeight), Picture::new);
+		Picture picture = find(PICTURES.computeIfAbsent(shot, s -> new ArrayList<>(2)), shot, mostWidth, mostHeight);
 		picture.asked = System.nanoTime();
 		if (picture.page == null && !picture.broken && !picture.waits) {
 			picture.waits = true;
 			READERS.execute(() -> make(picture));
 		}
+		return picture;
+	}
+
+	private static Picture find(List<Picture> sizes, Shot shot, int mostWidth, int mostHeight) {
+		for (int i = 0; i < sizes.size(); i++) {
+			Picture picture = sizes.get(i);
+			if (picture.mostWidth == mostWidth && picture.mostHeight == mostHeight) return picture;
+		}
+		Picture picture = new Picture(shot, mostWidth, mostHeight);
+		sizes.add(picture);
 		return picture;
 	}
 
@@ -181,23 +202,19 @@ public final class ShotPictures {
 		// A menu that is closed while they are read shows no more frames.
 		frame();
 		long now = System.nanoTime(), dots = 0;
-		for (Iterator<Picture> all = PICTURES.values().iterator(); all.hasNext(); ) {
-			Picture picture = all.next();
-			if (now - picture.asked > KEPT && !picture.waits) {
-				close(picture);
-				all.remove();
-			} else {
-				dots += (long) picture.width * picture.height;
-			}
-		}
-		if (dots <= MOST_DOTS) return;
-		for (Map.Entry<Key, Picture> old : PICTURES.entrySet().stream().sorted(Comparator.comparingLong(e -> e.getValue().asked)).toList()) {
-			Picture picture = old.getValue();
-			if (dots <= MOST_DOTS || now - picture.asked < LEAST_KEPT) break;
-			if (picture.waits) continue;
-			dots -= (long) picture.width * picture.height;
+		List<Picture> left = new ArrayList<>();
+		for (List<Picture> sizes : PICTURES.values()) left.addAll(sizes);
+		left.sort(Comparator.comparingLong(p -> p.asked));
+		for (Picture picture : left) dots += picture.dots();
+		// The one that nobody has seen for the longest time goes first.
+		for (Picture picture : left) {
+			long unseen = now - picture.asked;
+			if (picture.waits || unseen <= KEPT && (dots <= MOST_DOTS || unseen < LEAST_KEPT)) continue;
+			dots -= picture.dots();
 			close(picture);
-			PICTURES.remove(old.getKey());
+			List<Picture> sizes = PICTURES.get(picture.shot);
+			sizes.remove(picture);
+			if (sizes.isEmpty()) PICTURES.remove(picture.shot);
 		}
 	}
 
@@ -209,6 +226,6 @@ public final class ShotPictures {
 
 	/** How many are on the graphics card. Only the test reads it. */
 	public static long ready() {
-		return PICTURES.values().stream().filter(Picture::ready).count();
+		return PICTURES.values().stream().flatMap(List::stream).filter(Picture::ready).count();
 	}
 }
