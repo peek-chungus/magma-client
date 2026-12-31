@@ -89,7 +89,10 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
 		Game.wrapSidebar(Modules.SIDEBAR_AND_CHAT::drawSidebar);
 		Game.wrapChat(Modules.SIDEBAR_AND_CHAT::drawChat);
-		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> TextHuds.PING.connect());
+		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> {
+			TextHuds.PING.connect();
+			TextHuds.TPS.restart();
+		});
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.PING.join(System.nanoTime()));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ScreenMouseEvents.allowMouseClick(screen).register((on, event) -> !ScreenshotPopup.clicked(event)));
@@ -111,6 +114,7 @@ public final class PneumonoClient implements ClientModInitializer {
 			Modules.SPRINT_TOGGLE.tick(minecraft);
 			Modules.AUTO_CLICKER.tick(minecraft);
 			Modules.ANTI_DROP.tick(minecraft);
+			Modules.NAME_CHANGER.tick(minecraft);
 			PackMods.tick(minecraft);
 			AutoTune.tick();
 			Modules.SHADERS.tick();

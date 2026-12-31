@@ -1,6 +1,7 @@
 package dev.pneumono.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
@@ -10,6 +11,7 @@ import dev.pneumono.client.shots.ShotCopy;
 import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.shots.Shots;
 import dev.pneumono.core.Theme;
+import dev.pneumono.core.Wheel;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -31,6 +33,7 @@ public final class ScreenshotViewScreen extends ClientScreen {
 	private String said = "";
 	private long saidUntil;
 	private final Motion ready = new Motion();
+	private final Wheel wheel = new Wheel();
 
 	ScreenshotViewScreen(ScreenshotScreen list, Shot shot) {
 		super(Component.literal("Screenshot"), list);
@@ -95,8 +98,8 @@ public final class ScreenshotViewScreen extends ClientScreen {
 
 	private void go(int by) {
 		List<Shot> shots = list.shots();
-		int i = ShotArt.find(shots, shot) + by;
-		if (i < 0 || i >= shots.size()) return;
+		int now = ShotArt.find(shots, shot), i = Math.clamp(now + by, 0, Math.max(0, shots.size() - 1));
+		if (by == 0 || i == now || shots.isEmpty()) return;
 		shot = shots.get(i);
 		sure = false;
 		said = "";
@@ -202,13 +205,13 @@ public final class ScreenshotViewScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		if (scrollY != 0) go(scrollY > 0 ? -1 : 1);
+		go(-wheel.turn(scrollY / minecraft.options.mouseWheelSensitivity().get()));
 		return true;
 	}
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (PneumonoClient.SCREENSHOTS_KEY.matches(event)) {
+		if (Modules.SCREENSHOTS.on() && PneumonoClient.SCREENSHOTS_KEY.matches(event)) {
 			onClose();
 			return true;
 		}

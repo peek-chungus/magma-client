@@ -256,7 +256,7 @@ public final class TruthTest implements FabricClientGameTest {
 
 	/** What a box of text says, after giving it time to change. */
 	@SuppressWarnings("unchecked")
-	private static List<String> lines(ClientGameTestContext context, String id) {
+	static List<String> lines(ClientGameTestContext context, String id) {
 		context.waitTicks(4);
 		return context.computeOnClient(mc -> List.copyOf((List<String>) field(TextHud.class, hud(id), "lines")));
 	}

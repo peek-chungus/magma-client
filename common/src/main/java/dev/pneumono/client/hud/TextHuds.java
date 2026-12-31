@@ -3,6 +3,7 @@ package dev.pneumono.client.hud;
 import dev.pneumono.client.Clicks;
 import dev.pneumono.core.HudPosition.Anchor;
 import dev.pneumono.core.PingEstimate;
+import dev.pneumono.core.TpsEstimate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.world.entity.Entity;
@@ -17,6 +18,7 @@ public final class TextHuds {
 	private static final String[] DIRECTIONS = {"Facing south", "Facing west", "Facing north", "Facing east"};
 
 	public static final PingEstimate PING = new PingEstimate();
+	public static final TpsEstimate TPS = new TpsEstimate();
 
 	private TextHuds() {}
 
@@ -32,10 +34,24 @@ public final class TextHuds {
 		return server == null ? 0 : server.ping;
 	}
 
+	/** In your own world the server is in this game and knows it exactly. */
+	private static String tps(Minecraft mc) {
+		double full = mc.level.tickRateManager().tickrate(), tps;
+		if (mc.hasSingleplayerServer()) {
+			long tick = mc.getSingleplayerServer().getAverageTickTimeNanos();
+			tps = tick * full > 1e9 ? 1e9 / tick : full;
+		} else {
+			tps = TPS.get(full, System.nanoTime());
+		}
+		if (tps < 0) return "? TPS";
+		long tenths = Math.round(tps * 10);
+		return tenths / 10 + "." + tenths % 10 + " TPS";
+	}
+
 	public static List<HudItem> create() {
 		return List.of(
 				new FpsHud(),
-				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.START, Anchor.START, 4, 38, List.of("0 | 0 CPS"), mc -> {
+				new TextHud("cps", "CPS", "Clicks per second: attack, then use", false, Anchor.END, Anchor.END, -4, -97, List.of("0 | 0 CPS"), mc -> {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
@@ -64,6 +80,8 @@ public final class TextHuds {
 						return !Minecraft.getInstance().hasSingleplayerServer();
 					}
 				},
+				new TextHud("tps", "TPS", "Ticks per second of the server. 20 is full speed, and less means that the server lags", true, Anchor.START, Anchor.START, 4, 38, List.of("20.0 TPS"),
+						mc -> mc.level == null ? List.of() : List.of(tps(mc))),
 				new TextHud("clock", "Clock", "The time outside the game", false, Anchor.END, Anchor.END, -4, -4, List.of("12:00"),
 						mc -> List.of(LocalTime.now().format(CLOCK))));
 	}

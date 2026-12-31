@@ -74,8 +74,7 @@ public final class HudPresetScreen extends ClientScreen {
 		Map<String, HudPreset> presets = new LinkedHashMap<>();
 		presets.put("Starter", HudPreset.defaults(Modules.HUD));
 		presets.put("Clean", HudPreset.defaults(Modules.HUD, "fps", "sprint_status").with("fps", Anchor.START, Anchor.START, 4, 4, 100, false));
-		presets.put("PvP", HudPreset.defaults(Modules.HUD, "fps", "cps", "ping", "keystrokes", "sprint_status")
-				.with("keystrokes", Anchor.START, Anchor.START, 4, 57, 100, false));
+		presets.put("PvP", HudPreset.defaults(Modules.HUD, "fps", "cps", "ping", "keystrokes", "sprint_status"));
 		presets.put("Explorer", HudPreset.defaults(Modules.HUD, "coordinates", "clock", "sprint_status")
 				.with("coordinates", Anchor.START, Anchor.START, 4, 4, 100, true)
 				.with("clock", Anchor.START, Anchor.START, 4, 31, 100, true));

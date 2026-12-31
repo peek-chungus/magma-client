@@ -14,7 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
  */
 public final class Shulkers extends OtherMod {
 	Shulkers() {
-		super("shulker_tooltip", "Shulker preview", "Hold Shift over a shulker box to see what is inside. Made by the mod Shulker Box Tooltip", Category.GAMEPLAY, "shulkerboxtooltip");
+		super("shulker_tooltip", "Shulker preview", "Hold Alt over a shulker box to see all that is inside. Made by the mod Shulker Box Tooltip", Category.GAMEPLAY, "shulkerboxtooltip");
 	}
 
 	@Override

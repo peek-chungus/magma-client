@@ -7,6 +7,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.core.Theme;
+import dev.pneumono.core.Wheel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -41,6 +42,7 @@ public final class AntiDropScreen extends ClientScreen {
 	private int columns;
 	private int rows;
 	private int firstRow;
+	private final Wheel wheel = new Wheel();
 	private String help = "";
 
 	public AntiDropScreen(Screen parent) {
@@ -152,6 +154,7 @@ public final class AntiDropScreen extends ClientScreen {
 
 	@Override
 	protected boolean clicked(MouseButtonEvent event, boolean doubleClick) {
+		wheel.stop();
 		Entry entry = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? at(event.x(), event.y()) : null;
 		if (entry == null) return super.clicked(event, doubleClick);
 		if (!Modules.ANTI_DROP.toggle(entry.id)) help = "Could not save this. It will be gone after you quit";
@@ -160,7 +163,7 @@ public final class AntiDropScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		firstRow = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, lastRow());
+		firstRow = Math.clamp(firstRow - wheel.turn(scrollY / minecraft.options.mouseWheelSensitivity().get()), 0, lastRow());
 		return true;
 	}
 }

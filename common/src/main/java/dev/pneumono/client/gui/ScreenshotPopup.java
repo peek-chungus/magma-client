@@ -50,6 +50,7 @@ public final class ScreenshotPopup {
 		last = System.nanoTime();
 		away = false;
 		said = "";
+		keyName = ""; // Another feature with the same key may have been switched since the last one.
 		sure = false;
 		READY.restart();
 		OVER.restart();

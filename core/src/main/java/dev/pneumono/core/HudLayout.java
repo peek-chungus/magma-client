@@ -223,7 +223,7 @@ public final class HudLayout {
 			case START -> find(b, MARGIN, lowest, true, chat, Anchor.START);
 			case CENTER -> b.position.dx() > 0 ? find(b, hotbarRight + MARGIN, lowest, true, lowest - CLIMB, Anchor.START)
 					: find(b, hotbarLeft - MARGIN - b.across.full, lowest, true, chat, Anchor.END);
-			case END -> corner(b, lowest - CLIMB);
+			case END -> corner(b, screenHeight / 2);
 		};
 		if (home) b.across.anchor = b.position.h();
 		return home || column(b) || corner(b, 0);

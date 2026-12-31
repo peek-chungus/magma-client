@@ -1,6 +1,7 @@
 package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
@@ -9,6 +10,7 @@ import dev.pneumono.client.gui.ScreenshotScreen;
 import dev.pneumono.client.gui.ScreenshotViewScreen;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Game;
+import dev.pneumono.client.shots.PictureReader;
 import dev.pneumono.client.shots.Shot;
 import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.shots.Shots;
@@ -16,7 +18,9 @@ import dev.pneumono.core.Setting;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -36,8 +40,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 
 /** Takes screenshots with the key as a player does, uses the popup and its buttons, and goes through the menu with all of them. */
@@ -65,6 +71,7 @@ public final class ScreenshotTest implements FabricClientGameTest {
 			Chunks.waitFor(world);
 			world.getServer().runCommand("time set 1000");
 			context.waitTicks(40);
+			noFreeze();
 			popup();
 			notInTheNextOne();
 			withoutHud();
@@ -105,6 +112,30 @@ public final class ScreenshotTest implements FabricClientGameTest {
 		Shot shot = context.computeOnClient(mc -> ScreenshotPopup.shown());
 		ours.add(shot.file());
 		return shot;
+	}
+
+	/** The picture is read on another thread, and is the same as the one the game reads itself. */
+	private void noFreeze() {
+		// This one takes its screenshots from another picture, so the game does it as always
+		if (FabricLoader.getInstance().isModLoaded("beryl")) return;
+		CompletableFuture<int[]> expected = new CompletableFuture<>(), read = new CompletableFuture<>();
+		boolean ours = context.computeOnClient(mc -> {
+			Screenshot.takeScreenshot(Frames.target(mc), picture -> expected.complete(pixels(picture)));
+			Thread render = Thread.currentThread();
+			return PictureReader.read(Frames.target(mc), picture -> read.complete(Thread.currentThread() == render ? null : pixels(picture)));
+		});
+		check(ours, "the game reads the picture of a screenshot itself");
+		context.waitFor(mc -> expected.isDone() && read.isDone(), 200);
+		check(read.join() != null, "the picture is read on the render thread");
+		check(Arrays.equals(expected.join(), read.join()), "the picture is not the one the game reads itself");
+	}
+
+	/** Also closes it. */
+	private static int[] pixels(NativeImage picture) {
+		try (picture) {
+			int[] size = {picture.getWidth(), picture.getHeight()};
+			return IntStream.concat(Arrays.stream(size), Arrays.stream(picture.getPixels())).toArray();
+		}
 	}
 
 	private void popup() {
@@ -307,6 +338,9 @@ public final class ScreenshotTest implements FabricClientGameTest {
 		Shot second = context.computeOnClient(mc -> Shots.all().get(1));
 		context.getInput().pressKey(InputConstants.KEY_LEFT);
 		context.getInput().pressKey(InputConstants.KEY_RIGHT);
+		// A touchpad sends small steps. Together these are one, so the key goes back to the same picture.
+		for (int i = 0; i < 4; i++) context.getInput().scroll(-0.25);
+		context.getInput().pressKey(InputConstants.KEY_LEFT);
 		context.clickScreenButton("Delete");
 		context.waitTicks(5);
 		context.takeScreenshot("screenshots-view-delete");
