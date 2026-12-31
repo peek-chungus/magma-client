@@ -26,12 +26,16 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -97,6 +101,16 @@ public final class Game {
 		minecraft.getNarrator().saySystemQueued(Component.literal(title + ". " + text));
 	}
 
+	/** Plays one of the client's own sounds, to this player only. */
+	public static void playSound(Identifier sound, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1, volume));
+	}
+
+	/** Shows a folder in the file manager. */
+	public static void openFolder(Path folder) {
+		Util.getPlatform().openPath(folder);
+	}
+
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */
 	public static void showStatus(String text) {
 		Minecraft.getInstance().gui.setOverlayMessage(Component.literal(text), false);
@@ -108,6 +122,11 @@ public final class Game {
 	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. Hitboxes and chunk borders alone do not. */
 	public static boolean debugScreen() {
 		return Minecraft.getInstance().debugEntries.isOverlayVisible();
+	}
+
+	/** Whether the player has the boxes on that {@link #showHitboxes} switches. */
+	public static boolean hitboxes() {
+		return Minecraft.getInstance().debugEntries.getStatus(DebugScreenEntries.ENTITY_HITBOXES) == DebugScreenEntryStatus.ALWAYS_ON;
 	}
 
 	/** The boxes around everything that moves, the same as F3 and B. The game saves this. */

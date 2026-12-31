@@ -9,6 +9,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.gui.ClientTitleScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.gui.Scenery;
+import dev.pneumono.client.gui.ScreenshotPopup;
+import dev.pneumono.client.gui.ScreenshotScreen;
+import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.hud.TextHuds;
 import dev.pneumono.client.start.FullSpeed;
@@ -23,6 +26,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
@@ -54,6 +58,9 @@ public final class PneumonoClient implements ClientModInitializer {
 	/** While it is held, anti-drop lets items go. Z is close to Q, and Minecraft does not use it. */
 	public static final KeyMapping ANTI_DROP_KEY = new KeyMapping("key.pneumono.anti_drop", InputConstants.KEY_Z, CATEGORY);
 
+	/** Opens the menu with all screenshots. Minecraft does not use F9. */
+	public static final KeyMapping SCREENSHOTS_KEY = new KeyMapping("key.pneumono.screenshots", InputConstants.KEY_F9, CATEGORY);
+
 	private static final int SAVE_TICKS = 20;
 	private static int ticks;
 	private static boolean cannotSave;
@@ -76,6 +83,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		Game.registerKey(FREECAM_KEY);
 		Game.registerKey(AUTO_CLICK_KEY);
 		Game.registerKey(ANTI_DROP_KEY);
+		Game.registerKey(SCREENSHOTS_KEY);
 		Game.registerHud(Identifier.fromNamespaceAndPath("pneumono", "hud"), HudRenderer::draw);
 		EarlyWorld.cleanUp();
 		ClientLifecycleEvents.CLIENT_STOPPING.register(minecraft -> EarlyWorld.gameStops());
@@ -84,6 +92,7 @@ public final class PneumonoClient implements ClientModInitializer {
 		ClientLoginConnectionEvents.INIT.register((connection, minecraft) -> TextHuds.PING.connect());
 		ClientPlayConnectionEvents.JOIN.register((connection, sender, minecraft) -> TextHuds.PING.join(System.nanoTime()));
 		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ClientTitleScreen.addSettingsButton(screen));
+		if (!BASELINE) ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> ScreenMouseEvents.allowMouseClick(screen).register((on, event) -> !ScreenshotPopup.clicked(event)));
 		ScreenEvents.BEFORE_INIT.register((minecraft, screen, width, height) -> {
 			if (screen instanceof CreativeModeInventoryScreen) Modules.FEWER_FREEZES.creativeInventoryOpens(minecraft.player);
 		});
@@ -109,6 +118,10 @@ public final class PneumonoClient implements ClientModInitializer {
 			SecondCopy.tick();
 			saveOpenMenu();
 			if (minecraft.level != null && Game.screen() == null) Scenery.SHARED.release();
+			ShotPictures.tick();
+			while (SCREENSHOTS_KEY.consumeClick()) {
+				if (Modules.SCREENSHOTS.on() && Game.screen() == null && OwnKeys.takenBy(SCREENSHOTS_KEY) == null) Game.setScreen(new ScreenshotScreen(null));
+			}
 			while (MENU_KEY.consumeClick()) {
 				if (Game.screen() == null && OwnKeys.takenBy(MENU_KEY) == null) Game.setScreen(new MenuScreen(null));
 			}

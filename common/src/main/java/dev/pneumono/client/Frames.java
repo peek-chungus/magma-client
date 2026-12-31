@@ -22,6 +22,7 @@ public final class Frames {
 		if (last != 0) length = now - last;
 		CALM.frame(now);
 		TickCache.frame(now);
+		Modules.SCREENSHOTS.frame();
 		boolean before = playing;
 		playing = playing();
 		if (!playing) LOW.clear();

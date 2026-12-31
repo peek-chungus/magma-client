@@ -269,6 +269,7 @@ public final class MenuScreen extends ClientScreen {
 		Action theme = new Action("Theme", "color colour dark light mode", () -> openSettings(Modules.LOOK));
 		Action tune = new Action("Auto-tune", "more fps boost low-end mode graphics", () -> Game.setScreen(new TuneScreen(this)));
 		Action benchmark = new Action("Benchmark", "more fps test framerate", this::startBenchmark);
+		Action shots = new Action("Screenshots", "pictures gallery viewer camera see all", () -> Game.setScreen(new ScreenshotScreen(this)));
 		Action allOff = new Action("All off", "disable everything", () -> changeAll(m -> {
 			// A part without a tile could not be switched on again.
 			if (m.hasTile()) m.enabled.set(false);
@@ -287,17 +288,24 @@ public final class MenuScreen extends ClientScreen {
 			changePage();
 		});
 		List<Action> everything = UNDOS.isEmpty() ? List.of(allOff, resetAll) : List.of(undo, allOff, resetAll);
+		List<Action> right = new ArrayList<>(List.of(shots));
 		if (!search.getValue().isBlank()) {
-			footer(found(List.of(move, presets, theme, tune, benchmark)), found(everything));
+			footer(found(List.of(move, presets, theme, tune, benchmark, shots)), found(everything));
 			return;
 		}
-		// Moving things around is what players come back for, so it has the same place everywhere.
+		// Moving things around is what players come back for, so it has the same place everywhere. The screenshots are at the other end.
 		switch (tab) {
-			case FAVORITES -> footer(List.of(move, tune), List.of(new Action("Done", "", this::onClose)));
-			case HUD -> footer(List.of(move, presets), List.of());
-			case GAME -> footer(List.of(move, theme), everything);
-			case SPEED -> footer(List.of(move, tune, benchmark), List.of());
-			case MODS -> footer(List.of(move), List.of());
+			case FAVORITES -> {
+				right.add(new Action("Done", "", this::onClose));
+				footer(List.of(move, tune), right);
+			}
+			case HUD -> footer(List.of(move, presets), right);
+			case GAME -> {
+				right.addAll(everything);
+				footer(List.of(move, theme), right);
+			}
+			case SPEED -> footer(List.of(move, tune, benchmark), right);
+			case MODS -> footer(List.of(move), right);
 		}
 	}
 
@@ -343,6 +351,7 @@ public final class MenuScreen extends ClientScreen {
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", "", () -> Game.setScreen(new HudEditorScreen(this))));
 		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", "", () -> Game.setScreen(new AntiDropScreen(this))));
+		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", "", () -> Game.setScreen(new ScreenshotScreen(this))));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
 			waitingFor = key;
@@ -358,7 +367,7 @@ public final class MenuScreen extends ClientScreen {
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
 	private static KeyMapping keyOf(Module m) {
 		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : m == Modules.FREELOOK ? PneumonoClient.FREELOOK_KEY : m == Modules.FREECAM ? PneumonoClient.FREECAM_KEY
-				: m == Modules.ANTI_DROP ? PneumonoClient.ANTI_DROP_KEY : null;
+				: m == Modules.ANTI_DROP ? PneumonoClient.ANTI_DROP_KEY : m == Modules.SCREENSHOTS ? PneumonoClient.SCREENSHOTS_KEY : null;
 	}
 
 	private void bindOpen(InputConstants.Key key) {
@@ -633,6 +642,9 @@ public final class MenuScreen extends ClientScreen {
 				}
 				case "Move things around" -> {
 					return "Drag the boxes on your screen to where you want them.";
+				}
+				case "Screenshots" -> {
+					return "Shows all your screenshots.";
 				}
 				default -> {}
 			}

@@ -128,7 +128,7 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		context.takeScreenshot("auto-clicker-1-key-taken");
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("Game");
-		context.clickScreenButton("Auto clicker settings");
+		MenuTest.pressTile(context, "Auto clicker settings");
 		context.takeScreenshot("auto-clicker-1-key-taken-menu");
 		context.setScreen(() -> null);
 		bind(other, other.getDefaultKey());
@@ -454,7 +454,7 @@ public final class AutoClickerTest implements FabricClientGameTest {
 			context.clickScreenButton("Game");
 			MenuTest.settle(context);
 			context.takeScreenshot("auto-clicker-4-tiles-" + size[0]);
-			context.clickScreenButton("Auto clicker settings");
+			MenuTest.pressTile(context, "Auto clicker settings");
 			MenuTest.settle(context);
 			context.takeScreenshot("auto-clicker-4-settings-" + size[0]);
 			if (size[0] == 854) context.setScreen(() -> null);
@@ -493,7 +493,7 @@ public final class AutoClickerTest implements FabricClientGameTest {
 		context.setScreen(() -> null);
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("Game");
-		context.clickScreenButton("Auto clicker settings");
+		MenuTest.pressTile(context, "Auto clicker settings");
 		MenuTest.settle(context);
 		context.clickScreenButton("Key: K");
 		context.waitTick();

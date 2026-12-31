@@ -78,9 +78,10 @@ public final class MenuTest implements FabricClientGameTest {
 			context.takeScreenshot("menu-tab-" + tab.toLowerCase());
 			Set<String> tiles = new HashSet<>();
 			context.getInput().setCursorPos(1280, 720);
+			// The button below the tiles that shows all screenshots has the name of a tile.
 			// More rows than this do not exist, and scrolling past the end does nothing.
 			for (int row = 0; row < 5; row++) {
-				for (Module m : Modules.TILES) if (exists(context, m.name)) tiles.add(m.name);
+				for (Module m : Modules.TILES) if (count(context, m.name) > (m == Modules.SCREENSHOTS ? 1 : 0)) tiles.add(m.name);
 				context.getInput().scroll(-1);
 				context.waitTick();
 			}
@@ -88,6 +89,21 @@ public final class MenuTest implements FabricClientGameTest {
 			found += tiles.size();
 		}
 		check(found == Modules.TILES.size(), found + " tiles for " + Modules.TILES.size() + " features");
+	}
+
+	/** Presses a button of a tile in the open tab. In a small window not every tile has room, so this scrolls to it. */
+	static void pressTile(ClientGameTestContext context, String button) {
+		double[] middle = context.computeOnClient(mc -> new double[] {mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0});
+		context.getInput().setCursorPos(middle[0], middle[1]);
+		for (int i = 0; i < 8 && !exists(context, button); i++) {
+			context.getInput().scroll(-1);
+			context.waitTick();
+		}
+		context.clickScreenButton(button);
+	}
+
+	private static long count(ClientGameTestContext context, String button) {
+		return context.computeOnClient(mc -> Game.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(button)).count());
 	}
 
 	private static void switching(ClientGameTestContext context) {

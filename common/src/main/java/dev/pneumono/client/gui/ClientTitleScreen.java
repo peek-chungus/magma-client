@@ -47,7 +47,7 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final String FRIENDS = "gui.friends.open";
 	private static final List<String> PLAY = List.of("menu.singleplayer", "menu.multiplayer", "menu.playdemo");
 	private static final List<String> SMALL = List.of(REALMS, FRIENDS, LANGUAGE, ACCESSIBILITY);
-	private static final String SETTINGS = "Client settings";
+	private static final String SETTINGS = "Client settings", SCREENSHOTS = "Screenshots";
 	private static final String QUIT = "menu.quit", OPTIONS = "menu.options";
 	private static final int COLUMN = 98;
 	private static final int UNITS_HIGH = 360;
@@ -123,6 +123,18 @@ public final class ClientTitleScreen extends TitleBase {
 		Button button = settings.build();
 		ButtonLook.set(button, new ButtonLook(ButtonLook.Kind.LOGO, null, null));
 		Game.addWidget(screen, button);
+		if (!Modules.SCREENSHOTS.on()) return;
+		// Below that one, or above it where another mod has something.
+		int below = button.getBottom() + 4, above = button.getY() - 4 - side;
+		boolean taken = screen.children().stream().anyMatch(c -> c instanceof AbstractWidget w && w.getX() < button.getRight() && w.getRight() > button.getX() && w.getY() < below + side && w.getBottom() > below);
+		Button screenshots = screenshotsButton(screen).bounds(button.getX(), (taken || below + side > screen.height) && above >= 0 ? above : below, side, side)
+				.tooltip(Tooltip.create(Component.literal(SCREENSHOTS))).build();
+		ButtonLook.set(screenshots, new ButtonLook(ButtonLook.Kind.LOGO, "screenshots", null));
+		Game.addWidget(screen, screenshots);
+	}
+
+	private static Button.Builder screenshotsButton(Screen parent) {
+		return Button.builder(Component.literal(SCREENSHOTS), b -> Game.setScreen(new ScreenshotScreen(parent)));
 	}
 
 	private static Button.Builder settingsButton(Screen parent) {
@@ -135,6 +147,8 @@ public final class ClientTitleScreen extends TitleBase {
 		// FancyMenu has the game's logo, splash text and version drawn by widgets, right over the name and version of this screen.
 		for (GuiEventListener child : List.copyOf(children())) if (child.getClass().getName().startsWith("de.keksuccino.fancymenu.")) removeWidget(child);
 		addRenderableWidget(settingsButton(this).build());
+		// Square, so that it goes to the small ones at the bottom.
+		if (Modules.SCREENSHOTS.on()) addRenderableWidget(screenshotsButton(this).size(20, 20).tooltip(Tooltip.create(Component.literal(SCREENSHOTS))).build());
 		layOut();
 	}
 
@@ -269,7 +283,7 @@ public final class ClientTitleScreen extends TitleBase {
 			case LANGUAGE -> new ButtonLook(ButtonLook.Kind.SMALL, "language", "");
 			case ACCESSIBILITY -> new ButtonLook(ButtonLook.Kind.SMALL, "accessibility", "");
 			case QUIT -> new ButtonLook(ButtonLook.Kind.SMALL, "quit", button.getMessage().getString().replace("Quit Game", "Quit"));
-			default -> null;
+			default -> button.getMessage().getString().equals(SCREENSHOTS) ? new ButtonLook(ButtonLook.Kind.SMALL, "screenshots", "") : null;
 		};
 	}
 

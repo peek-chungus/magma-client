@@ -25,6 +25,8 @@ public final class ButtonLook {
 		BIG(0.24F, 0.44F, 0.315F, true),
 		/** A picture and a name, on the left. */
 		ROW(0.26F, 0.42F, 0.32F, false),
+		/** The same, for something that is on. */
+		CHOSEN(0.26F, 0.42F, 0.32F, false),
 		/** Quiet, with or without a name. */
 		SMALL(0.27F, 0.48F, 0.34F, false),
 		/** Only a name, in the middle. */
@@ -33,7 +35,7 @@ public final class ButtonLook {
 		MAIN(0.28F, 0, 0.43F, true),
 		/** Only a small text, without a box around it. */
 		LINE(0, 0, 0.6F, false),
-		/** The client's logo on one of the game's own buttons, for menus that keep their look. */
+		/** The client's logo, or a picture, on one of the game's own buttons, for menus that keep their look. */
 		LOGO(0, 0.86F, 0, false),
 		/** The screen draws it itself. */
 		HIDDEN(0, 0, 0, false);
@@ -146,7 +148,10 @@ public final class ButtonLook {
 			draw.sprite(button.isHovered() || button.isFocused() ? GAME_BUTTON_LIT : GAME_BUTTON, button.getX(), button.getY(), button.getWidth(), button.getHeight());
 			Paint paint = Paint.on(draw);
 			float size = button.getHeight() * kind.icon;
-			Logo.draw(paint, button.getX() + (button.getWidth() - size) / 2, button.getY() + (button.getHeight() - size) / 2, size, false);
+			if (icon != null) size *= 0.72F;
+			float left = button.getX() + (button.getWidth() - size) / 2, top = button.getY() + (button.getHeight() - size) / 2;
+			if (icon == null) Logo.draw(paint, left, top, size, false);
+			else paint.icon(icon, left, top, size, 0xFFFFFFFF, Theme.current().light() ? 0xFFFFFFFF : Theme.current().accent);
 			paint.done();
 			return;
 		}
@@ -161,7 +166,7 @@ public final class ButtonLook {
 			paint.done();
 			return;
 		}
-		boolean fills = kind == Kind.BIG, main = kind == Kind.MAIN;
+		boolean fills = kind == Kind.BIG, main = kind == Kind.MAIN || kind == Kind.CHOSEN;
 		Paint paint = Paint.on(draw);
 		if (fills) paint.glow(x, y + h * 0.08F, w, h, corner, h * 0.4F, Theme.alpha(0, 70));
 		int base = kind == Kind.PLAIN ? Theme.alpha(theme.hover, 190) : Theme.alpha(theme.panel, button.active ? 200 : 140);
@@ -176,10 +181,10 @@ public final class ButtonLook {
 		int edge = Theme.alpha(theme.text, button.active ? 30 : 14);
 		paint.ring(x, y, w, h, corner, Paint.mix(edge, fills || main ? Theme.alpha(0xFFFFFF, 90) : Theme.alpha(theme.accent, 200), light));
 		int ink = !button.active ? theme.dim : fills ? Theme.mix(theme.text, theme.onAccent, light) : main ? theme.onAccent : kind == Kind.SMALL ? Theme.mix(theme.dim, theme.text, 0.55 + 0.45 * light) : theme.text;
-		int second = !button.active || kind == Kind.SMALL ? ink : fills ? Theme.mix(theme.accent, theme.onAccent, light) : theme.accent;
+		int second = !button.active || kind == Kind.SMALL ? ink : fills ? Theme.mix(theme.accent, theme.onAccent, light) : main ? theme.onAccent : theme.accent;
 		String label = text(button);
 		float size = h * kind.text, middle = y + h / 2;
-		if (kind == Kind.PLAIN || main) {
+		if (kind == Kind.PLAIN || kind == Kind.MAIN) {
 			paint.centered(fit(paint, label, size, w - h * 0.5F), x + w / 2, middle, size, false, ink);
 		} else {
 			float icon = h * kind.icon, side = label.isEmpty() ? (w - icon) / 2 : h * 0.36F;
