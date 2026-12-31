@@ -10,7 +10,7 @@ import java.util.List;
 /** The small changes that many players get from a resource pack, to see more in a fight. The rest of the game looks as always. */
 public final class ClearView extends Module {
 	public final Setting.Bool lowFire = add(new Setting.Bool("low_fire", "Low fire", true));
-	public final Setting.Num drop = add(new Setting.Num("drop", "How low the fire is", 0.25, 0.05, 0.5, 0.05));
+	public final Setting.Num drop = add(new Setting.Num("drop", "How low the fire is", 0.3, 0.05, 0.5, 0.05));
 	public final Setting.Bool noExplosions = add(new Setting.Bool("no_explosions", "No explosion particles", true));
 	public final Setting.Num totem = add(new Setting.Num("totem", "Totem animation (%)", 50, 10, 100, 5));
 	public final Setting.Num totemParticles = add(new Setting.Num("totem_particles", "Totem particles (%)", 50, 10, 100, 5));
