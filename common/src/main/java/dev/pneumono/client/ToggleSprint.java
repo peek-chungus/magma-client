@@ -8,6 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The game's own "Toggle" options for the sprint and sneak keys, within reach of the menu. Ours are the text on the screen and
  * {@link #always}, which does what holding the sprint key all the time does: the game still decides when the player may sprint.
@@ -43,9 +46,24 @@ public final class ToggleSprint extends Module {
 	private Boolean wasAlways;
 	/** The same for {@link #status}. */
 	private Boolean wasStatus;
+	private List<Setting<?>> withBackground;
 
 	ToggleSprint() {
 		super("sprint_toggle", "Toggle sprint", "Press the sprint key once to keep sprinting. This is the same switch as in Minecraft's own Controls", Category.GAMEPLAY, false);
+	}
+
+	/** The text has no tile of its own, so the switch for its background is here, while there is a text. */
+	@Override
+	public List<Setting<?>> shownSettings() {
+		return status.get() ? withBackground() : settings();
+	}
+
+	private List<Setting<?>> withBackground() {
+		if (withBackground == null) {
+			withBackground = new ArrayList<>(settings());
+			withBackground.add(Modules.SPRINT_STATUS.background);
+		}
+		return withBackground;
 	}
 
 	void tick(Minecraft minecraft) {

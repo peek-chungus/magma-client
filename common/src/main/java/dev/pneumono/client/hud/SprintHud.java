@@ -10,7 +10,7 @@ import java.util.List;
 
 /** Says whether the game's "Toggle" options keep a key down, also while the player stands still. It belongs to that feature, which also has the switch for it. */
 public final class SprintHud extends TextHud {
-	private static final List<String> OFF = List.of("Sprint: off"), ON = List.of("Sprint: on"), HUNGRY = List.of("Too hungry"), SNEAK = List.of("Sneak: on");
+	private static final List<String> OFF = List.of("Walking"), ON = List.of("Sprinting"), HUNGRY = List.of("Too hungry"), SNEAK = List.of("Sneaking");
 	private static final int GREEN = 0xFF55FF55, GOLD = 0xFFFFAA00;
 
 	public SprintHud() {

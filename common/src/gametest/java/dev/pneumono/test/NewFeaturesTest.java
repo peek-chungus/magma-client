@@ -481,22 +481,27 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		Modules.SPRINT_TOGGLE.status.set(true);
 		context.waitTicks(5);
 		check(Modules.SPRINT_TOGGLE.on(), "the sprint box does nothing, because the feature is off");
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: off")), "before the key is pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Walking")), "before the key is pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.takeScreenshot("features-4-indicator-off");
 		context.getInput().pressKey(o -> o.keySprint);
 		context.waitTicks(5);
 		check(context.computeOnClient(mc -> !mc.player.isSprinting()), "the player sprints without walking");
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: on")), "after the key was pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "after the key was pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.takeScreenshot("features-4-indicator-on");
+		check(Modules.SPRINT_TOGGLE.shownSettings().contains(Modules.SPRINT_STATUS.background), "the settings of Toggle sprint have no switch for the background of its text");
+		Modules.SPRINT_STATUS.background.set(false);
+		context.waitTicks(2);
+		context.takeScreenshot("features-4-indicator-no-background");
+		Modules.SPRINT_STATUS.background.reset();
 		context.getInput().pressKey(InputConstants.KEY_T);
 		context.waitTicks(5);
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: on")), "in the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "in the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: on")), "after the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "after the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.getInput().pressKey(o -> o.keySprint);
 		context.waitTicks(5);
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: off")), "after the key was pressed again, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Walking")), "after the key was pressed again, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		Modules.HUD.stream().filter(m -> m.id.equals("coordinates")).forEach(m -> m.enabled.set(false));
 		Modules.SPRINT_TOGGLE.enabled.set(false);
 		context.waitTicks(3);
@@ -510,7 +515,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		for (int food : new int[] {20, 5}) {
 			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));
 			context.waitTicks(10);
-			check(Modules.SPRINT_STATUS.lines().equals(List.of(food == 5 ? "Too hungry" : "Sprint: on")), "the sprint box says " + Modules.SPRINT_STATUS.lines() + " with food " + food);
+			check(Modules.SPRINT_STATUS.lines().equals(List.of(food == 5 ? "Too hungry" : "Sprinting")), "the sprint box says " + Modules.SPRINT_STATUS.lines() + " with food " + food);
 		}
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(20));
 		context.getInput().pressKey(o -> o.keySprint);

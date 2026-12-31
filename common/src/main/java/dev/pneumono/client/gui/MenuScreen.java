@@ -346,7 +346,11 @@ public final class MenuScreen extends ClientScreen {
 			waitingFor = key;
 			message = PICK;
 		}));
-		footer(PneumonoClient.BASELINE ? List.of() : actions, m.settings().isEmpty() ? List.of() : List.of(new Action("Reset", "", () -> Snapshot.reset(m))));
+		footer(PneumonoClient.BASELINE ? List.of() : actions, m.settings().isEmpty() ? List.of() : List.of(new Action("Reset", "", () -> {
+			// Also what it shows of another feature.
+			m.shownSettings().forEach(Setting::reset);
+			Snapshot.reset(m);
+		})));
 	}
 
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
