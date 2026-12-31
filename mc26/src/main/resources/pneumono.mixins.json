@@ -115,6 +115,7 @@
 		"ParticleCollisionMixin",
 		"ParticleEngineMixin",
 		"ParticleLightMixin",
+		"PauseIconsMixin",
 		"PipelineCacheAccessor",
 		"PipelineCacheMixin",
 		"PlantingMixin",

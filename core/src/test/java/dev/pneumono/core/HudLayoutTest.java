@@ -181,17 +181,23 @@ class HudLayoutTest {
 		assertEquals(4, box("fps").y());
 	}
 
-	/** Armor beside the hotbar, where uku's Armor HUD draws it at first, is right where the item counter would be. */
-	@Test void theItemCounterGoesAroundTheArmor() {
+	/**
+	 * Uku's Armor HUD on the left of the hotbar is right where the item counter would be. On the right, where our packs put it, it can
+	 * reach the potion timer.
+	 */
+	@Test void theOthersGoAroundTheArmor() {
 		for (int[] size : WINDOWS) {
 			for (int gui = 0; gui <= 4; gui++) {
-				window(size, gui);
-				int[] armor = {gameWidth / 2 - 209, gameHeight - 22, gameWidth / 2 - 127, gameHeight};
-				layout.keepFree(HudLayout.ARMOR, unit, armor[0], armor[1], armor[2], armor[3]);
-				int on = bits("fps", "items", "sprint", "clock");
-				place(on, true);
-				assertEquals(List.of(), problems(), size[0] + "x" + size[1] + " with GUI scale " + gui);
-				assertEquals(List.of(), over(armor), "over the armor at " + size[0] + "x" + size[1] + " with GUI scale " + gui);
+				for (boolean right : new boolean[] {false, true}) {
+					window(size, gui);
+					int middle = gameWidth / 2;
+					int[] armor = right ? new int[] {middle + 98, gameHeight - 31, middle + 180, gameHeight} : new int[] {middle - 209, gameHeight - 22, middle - 98, gameHeight};
+					layout.keepFree(HudLayout.ARMOR, unit, armor[0], armor[1], armor[2], armor[3]);
+					place(right ? bits("fps", "items", "effects", "sprint", "clock") : bits("fps", "items", "sprint", "clock"), true);
+					String where = size[0] + "x" + size[1] + " with GUI scale " + gui + (right ? ", right" : ", left");
+					assertEquals(List.of(), problems(), where);
+					assertEquals(List.of(), over(armor), "over the armor at " + where);
+				}
 			}
 		}
 	}

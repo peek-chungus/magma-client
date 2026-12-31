@@ -14,8 +14,9 @@ position when you turn around. Turning it off costs some speed near big mob farm
 AppleSkin shows the saturation. Our Saturation tile switches it through the part of AppleSkin that is made for other mods
 (`AppleSkinSwitch`), so the player's own settings in `config/appleskin.json5` stay as they are.
 
-uku's Armor HUD shows the armor. Our Armor tile switches it (`UkuArmorMixin`), and the dots on the tile open its own settings. Its library ukulib
-starts with `buttonInOptions` off. That button would be in Minecraft's menus, and on 1.21.11 it asks Mojang for the skin of the mod's author.
+uku's Armor HUD shows the armor. Our Armor tile switches it (`UkuArmorMixin`), and the dots on the tile open its own settings. It
+starts on the right of the hotbar, with a number above each piece that says how much durability is left. Its library ukulib starts with
+`buttonInOptions` off. That button would be in Minecraft's menus, and on 1.21.11 it asks Mojang for the skin of the mod's author.
 
 ## Mods that players add
 

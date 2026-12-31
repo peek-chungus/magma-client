@@ -16,10 +16,6 @@ import net.minecraft.world.entity.HumanoidArm;
 
 /** Draws the HUD boxes, each at the place that {@link HudLayout} finds for it. */
 public final class HudRenderer {
-	/** Behind a box whose background is on. Light, and with round corners, so that it does not cut into the picture. */
-	private static final int BACKGROUND = 0x66000000;
-	private static final float CORNER = 4;
-
 	/** The player's own HUD, in the game and in the editor. */
 	public static final HudRenderer OWN = new HudRenderer();
 
@@ -79,9 +75,7 @@ public final class HudRenderer {
 			if (!box.shown()) continue;
 			HudItem item = Modules.HUD.get(i);
 			item.placed((int) (box.room() / box.scale()), box.growsUp());
-			if (!backgrounds[i]) continue;
-			float scale = (float) box.scale(), width = item.width() * scale, height = item.height() * scale;
-			paint.round(box.x(), box.y(), width, height, Math.min(CORNER * scale, Math.min(width, height) / 2), BACKGROUND);
+			item.paint(paint, box.x(), box.y(), (float) box.scale(), backgrounds[i]);
 		}
 		paint.done();
 		for (int i = 0; i < backgrounds.length; i++) {
