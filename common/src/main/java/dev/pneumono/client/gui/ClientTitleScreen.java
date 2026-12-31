@@ -10,6 +10,7 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.TitleBase;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.components.Tooltip;
@@ -105,6 +106,8 @@ public final class ClientTitleScreen extends TitleBase {
 		// Behind the last one in that row, also if that belongs to another mod.
 		if (options != null) for (GuiEventListener child : screen.children()) {
 			if (child instanceof Button button && button.getY() < options.getBottom() && button.getBottom() > options.getY()) x = Math.max(x, button.getRight() + 8);
+			// The Tab key would get to those below before the new one.
+			if (child instanceof AbstractWidget widget && widget.getY() >= options.getBottom()) widget.setTabOrderGroup(1);
 		}
 		int width = Math.min(COLUMN, screen.width - x - 4);
 		boolean fits = options != null && width >= 40;
