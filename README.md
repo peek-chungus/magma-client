@@ -142,3 +142,5 @@ Each version's jar ends up in its own `build/libs/`.
 | `updater/` | A small program in those files that starts the updater only when there is something to update |
 
 The smooth letters are the font [Rubik](https://github.com/googlefonts/rubik), under the SIL Open Font License, which comes along in the jar.
+
+The camera sound is [camera shutter click](https://pixabay.com/sound-effects/technology-camera-13695/) by irinairinafomicheva from Pixabay, made louder, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). It is here as a part of the client and must not be passed on by itself.
