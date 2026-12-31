@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Camera;
@@ -72,5 +73,9 @@ public final class Frames {
 
 	static void removePicture(Minecraft minecraft, Identifier name) {
 		minecraft.getTextureManager().release(name);
+	}
+
+	static RenderTarget target(Minecraft minecraft) {
+		return minecraft.getMainRenderTarget();
 	}
 }

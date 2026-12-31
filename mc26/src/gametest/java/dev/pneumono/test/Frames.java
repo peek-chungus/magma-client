@@ -1,5 +1,6 @@
 package dev.pneumono.test;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -78,5 +79,9 @@ final class Frames {
 		minecraft.getTextureManager().release(name);
 		picture.close();
 		picture = null;
+	}
+
+	static RenderTarget target(Minecraft minecraft) {
+		return minecraft.gameRenderer.mainRenderTarget();
 	}
 }

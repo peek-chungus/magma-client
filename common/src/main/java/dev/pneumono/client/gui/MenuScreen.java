@@ -18,6 +18,7 @@ import dev.pneumono.core.Search;
 import dev.pneumono.core.Setting;
 import dev.pneumono.core.Snapshot;
 import dev.pneumono.core.Theme;
+import dev.pneumono.core.Wheel;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -131,6 +132,7 @@ public final class MenuScreen extends ClientScreen {
 	private Module open;
 	/** The first row of tiles or settings on screen. */
 	private int firstRow;
+	private final Wheel wheel = new Wheel();
 	/** Where the tiles were scrolled to before the settings opened. */
 	private int tilesRow;
 	private Setting.Num dragging;
@@ -381,8 +383,7 @@ public final class MenuScreen extends ClientScreen {
 
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
 	private static KeyMapping keyOf(Module m) {
-		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : m == Modules.FREELOOK ? PneumonoClient.FREELOOK_KEY : m == Modules.FREECAM ? PneumonoClient.FREECAM_KEY
-				: m == Modules.ANTI_DROP ? PneumonoClient.ANTI_DROP_KEY : m == Modules.SCREENSHOTS ? PneumonoClient.SCREENSHOTS_KEY : null;
+		return m == Modules.ZOOM ? null : OwnKeys.of(m); // That one is picked on the Favorites tab.
 	}
 
 	private void bindOpen(InputConstants.Key key) {
@@ -885,6 +886,7 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected boolean clicked(MouseButtonEvent event, boolean doubleClick) {
 		message = "";
+		wheel.stop();
 		// The menu key can be a mouse button. The left and right ones are needed in here.
 		if (PneumonoClient.MENU_KEY.matchesMouse(event) && event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT) {
 			open = null;
@@ -982,7 +984,8 @@ public final class MenuScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		int next = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, lastRow());
+		// The game has multiplied it with its own setting for lists that move smoothly.
+		int next = Math.clamp(firstRow - wheel.turn(scrollY / minecraft.options.mouseWheelSensitivity().get()), 0, lastRow());
 		if (next == firstRow) return true;
 		firstRow = next;
 		if (favorites()) placeFavorites();

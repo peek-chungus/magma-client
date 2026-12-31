@@ -2,7 +2,9 @@ package dev.pneumono.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.OwnKeys;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.camera.OwnCamera;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
@@ -13,6 +15,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
@@ -30,6 +33,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public final class OwnCameraTest implements FabricClientGameTest {
 	private static final List<Packet<?>> SENT = new CopyOnWriteArrayList<>();
 	private static volatile boolean recording;
+	/** Features with a key of their own, next to Freelook. */
+	private static final List<Module> SHARING = List.of(Modules.FREECAM, Modules.AUTO_CLICKER, Modules.ANTI_DROP, Modules.SCREENSHOTS, Modules.ZOOM);
 
 	private ClientGameTestContext context;
 
@@ -54,6 +59,7 @@ public final class OwnCameraTest implements FabricClientGameTest {
 				offByDefault();
 				menu();
 				freelook();
+				sharedKey();
 				freecam(world);
 				inBlocks(world);
 				comesBack(world);
@@ -66,6 +72,7 @@ public final class OwnCameraTest implements FabricClientGameTest {
 			recording = false;
 			SENT.clear();
 			for (var key : List.of(PneumonoClient.FREELOOK_KEY)) context.getInput().releaseKey(key);
+			ownKeys(null);
 			reset();
 			for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
 			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
@@ -170,6 +177,42 @@ public final class OwnCameraTest implements FabricClientGameTest {
 		}
 		reset();
 		context.waitTicks(3);
+	}
+
+	/** The key of a feature that is off is in nobody's way, but it stays in the settings. */
+	private void sharedKey() {
+		InputConstants.Key alt = PneumonoClient.FREELOOK_KEY.getDefaultKey();
+		ownKeys(alt);
+		for (Module m : SHARING) m.enabled.set(false);
+		Modules.FREELOOK.enabled.set(true);
+		looks(true, "while features that are off have the same key");
+		for (Module m : SHARING) check(Game.boundKey(OwnKeys.of(m)).equals(alt), "the key of " + m.name + " is gone, because it is off");
+		Modules.ANTI_DROP.enabled.set(true);
+		looks(false, "while anti-drop is on and the player gave it the key");
+		Modules.ANTI_DROP.enabled.set(false);
+		looks(true, "after switching anti-drop off again");
+		Modules.FREELOOK.enabled.set(false);
+		looks(false, "while it is off");
+		ownKeys(null);
+		reset();
+	}
+
+	private void looks(boolean expected, String when) {
+		context.getInput().holdKey(PneumonoClient.FREELOOK_KEY);
+		context.waitTicks(3);
+		check((view().type == CameraType.THIRD_PERSON_BACK) == expected, "Freelook " + (expected ? "does not work " : "works ") + when);
+		check(context.computeOnClient(mc -> Game.screen() == null) && !OwnCamera.flying() && !Modules.AUTO_CLICKER.running(), "another feature used its key " + when);
+		context.getInput().releaseKey(PneumonoClient.FREELOOK_KEY);
+		context.waitTicks(3);
+		isNormal("after Freelook " + when);
+	}
+
+	/** Puts these features on this key, or each on the one it starts out on. */
+	private void ownKeys(InputConstants.Key key) {
+		context.runOnClient(mc -> {
+			for (Module m : SHARING) OwnKeys.of(m).setKey(key == null ? OwnKeys.of(m).getDefaultKey() : key);
+			KeyMapping.resetMapping();
+		});
 	}
 
 	private void freelook() {

@@ -149,6 +149,7 @@
 		"SDLEventHandlerAccessor",
 		"SavedDataStorageMixin",
 		"ScreenEffectRendererMixin",
+		"ScreenshotCloseMixin",
 		"ScreenshotMixin",
 		"ScreenshotPopupMixin",
 		"SelectWorldScreenMixin",

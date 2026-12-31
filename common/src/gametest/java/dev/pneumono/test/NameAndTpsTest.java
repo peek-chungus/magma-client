@@ -30,6 +30,9 @@ public final class NameAndTpsTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
+		// Another test may have switched everything on, and the next ones want that back.
+		List<Boolean> before = Modules.ALL.stream().map(m -> m.enabled.get()).toList();
+		context.runOnClient(mc -> reset());
 		String real = context.computeOnClient(mc -> mc.getUser().getName());
 		boolean tps = Modules.HUD.stream().filter(m -> m.id.equals("tps")).findFirst().orElseThrow().on();
 		check(tps, "the TPS are not shown to new players");
@@ -57,11 +60,16 @@ public final class NameAndTpsTest implements FabricClientGameTest {
 		} finally {
 			context.getInput().resizeWindow(854, 480);
 			context.runOnClient(mc -> {
-				for (Module m : Modules.ALL) {
-					m.enabled.reset();
-					m.settings().forEach(Setting::reset);
-				}
+				reset();
+				for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
 			});
+		}
+	}
+
+	private static void reset() {
+		for (Module m : Modules.ALL) {
+			m.enabled.reset();
+			m.settings().forEach(Setting::reset);
 		}
 	}
 

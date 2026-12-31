@@ -49,6 +49,7 @@ public final class MenuTest implements FabricClientGameTest {
 			context.waitForScreen(MenuScreen.class);
 			tabs(context);
 			switching(context);
+			smallTurns(context);
 			keyboard(context);
 			settings(context);
 			searching(context);
@@ -117,6 +118,32 @@ public final class MenuTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_SPACE);
 		context.waitTick();
 		check(Modules.CLEAR_VIEW.on() == before, "Space switched the tile that was clicked last");
+	}
+
+	/** A finger that clicks can turn the wheel a little, and touchpads send many small steps. The tiles must stay where they are then. */
+	private static void smallTurns(ClientGameTestContext context) {
+		context.clickScreenButton("Game");
+		double[] middle = context.computeOnClient(mc -> new double[] {mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0});
+		context.getInput().setCursorPos(middle[0], middle[1]);
+		List<String> top = labels(context);
+		context.getInput().scroll(-1);
+		context.waitTick();
+		List<String> down = labels(context);
+		check(!top.equals(down), "the tab Game does not scroll in this window, so this proves nothing");
+		for (int click = 0; click < 2; click++) {
+			for (int i = 0; i < 4; i++) context.getInput().scroll(0.1);
+			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			for (int i = 0; i < 4; i++) context.getInput().scroll(0.1);
+			context.waitTick();
+			check(down.equals(labels(context)), "a small turn of the wheel with a click moved the tiles");
+		}
+		for (int i = 0; i < 10; i++) context.getInput().scroll(0.1);
+		context.waitTick();
+		check(top.equals(labels(context)), "ten small turns do not move the tiles like a whole one");
+	}
+
+	private static List<String> labels(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Game.screen().children().stream().filter(Button.class::isInstance).map(c -> ((Button) c).getMessage().getString()).toList());
 	}
 
 	/** Tab goes from a tile to its dots, and typing searches from anywhere. */

@@ -1,5 +1,7 @@
 package dev.pneumono.test;
 
+import com.misterpemodder.shulkerboxtooltip.api.PreviewType;
+import com.misterpemodder.shulkerboxtooltip.api.ShulkerBoxTooltipApi;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
@@ -179,10 +181,11 @@ public final class PackModsTest implements FabricClientGameTest {
 		PackMods.SHULKERS.enabled.set(true);
 		context.waitTicks(3);
 		check(!described(context).equals(off), "nothing changes in the description of a shulker box after switching the preview on");
-		context.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		context.getInput().holdKey(InputConstants.KEY_LALT);
 		context.waitTicks(3);
-		check(preview(context), "there is no preview with Shift");
-		context.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		check(preview(context), "there is no preview with Alt");
+		check(context.computeOnClient(mc -> ShulkerBoxTooltipApi.getCurrentPreviewType(true)) == PreviewType.FULL, "Alt alone does not show everything in a shulker box");
+		context.getInput().releaseKey(InputConstants.KEY_LALT);
 		PackMods.SHULKERS.enabled.set(false);
 		context.waitTicks(3);
 		check(described(context).equals(off), "switched off again, a shulker box says " + described(context) + " and not " + off);
