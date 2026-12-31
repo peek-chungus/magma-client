@@ -23,7 +23,7 @@ public final class OwnKeys {
 
 	/** Whether this key belongs to a feature that is off. It stays in the settings, but does nothing and is in nobody's way. */
 	private static boolean sleeps(KeyMapping key) {
-		if (key.getName().equals("totemcounter.reset")) return !PackMods.TOTEMS.on();
+		if (key.getName().equals("totemcounter.reset")) return PackMods.TOTEMS.off();
 		for (Map.Entry<Module, KeyMapping> own : KEYS.entrySet()) if (own.getValue() == key) return !own.getKey().on();
 		return false;
 	}
