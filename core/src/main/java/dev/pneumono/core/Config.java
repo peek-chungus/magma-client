@@ -22,6 +22,8 @@ public final class Config {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final String VERSION = "version";
 	private static final int CURRENT = 2;
+	/** The id of the feature that low fire became a part of. */
+	public static final String CLEAR_VIEW = "clear_view";
 	private final Path file;
 	/** What the file held when it was read, so that entries only another version of the client knows are written back. */
 	private JsonObject read = new JsonObject();
@@ -57,6 +59,7 @@ public final class Config {
 		boolean savesOnlyChanges = root.has(VERSION);
 		if (!savesOnlyChanges) dropOldDefaults(root);
 		replaceAutoSprint(root);
+		replaceLowFire(root);
 		read = root;
 		for (Module m : modules) {
 			if (!(root.get(m.id) instanceof JsonObject saved)) continue;
@@ -84,6 +87,16 @@ public final class Config {
 	/** Auto sprint held the sprint key all the time. The sprint toggle took its place, so who had the one on gets the other, once. */
 	private static void replaceAutoSprint(JsonObject root) {
 		if (root.remove("auto_sprint") instanceof JsonObject old && new JsonPrimitive(true).equals(old.get("enabled")) && !root.has("sprint_toggle")) root.add("sprint_toggle", old);
+	}
+
+	/** Low fire was a feature of its own. Who had it on keeps just that, as high as it was, and nothing else changes until they ask for it. */
+	private static void replaceLowFire(JsonObject root) {
+		if (!(root.remove("low_fire") instanceof JsonObject old) || root.has(CLEAR_VIEW)) return;
+		if (new JsonPrimitive(true).equals(old.get("enabled"))) {
+			old.addProperty("no_explosions", false);
+			for (String size : List.of("totem", "totem_particles", "shield")) old.addProperty(size, 100);
+		}
+		root.add(CLEAR_VIEW, old);
 	}
 
 	private static void read(List<String> problems, Module m, Setting<?> s, JsonElement json) {

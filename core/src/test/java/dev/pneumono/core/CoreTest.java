@@ -252,6 +252,43 @@ class CoreTest {
 		assertFalse(sprintToggle(f).on(), "the player turned it off again");
 	}
 
+	/** Who had low fire on keeps it, as high as it was, and gets nothing else with it. */
+	@Test void lowFireMovesIntoClearView(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("c.json");
+		Files.writeString(f, "{\"version\":2,\"low_fire\":{\"enabled\":true,\"drop\":0.4}}");
+		Config config = new Config(f);
+		ClearViewSettings view = new ClearViewSettings();
+		assertEquals(List.of(), config.load(List.of(view)));
+		assertTrue(view.on());
+		assertEquals(0.4, view.drop.get());
+		assertFalse(view.noExplosions.get());
+		assertEquals(100, view.totem.get());
+		view.enabled.set(false);
+		config.save(List.of(view));
+		assertFalse(Files.readString(f).contains("low_fire"));
+		view = new ClearViewSettings();
+		new Config(f).load(List.of(view));
+		assertFalse(view.on(), "the player turned it off again");
+		assertEquals(0.4, view.drop.get());
+
+		Files.writeString(f, "{\"version\":2,\"low_fire\":{\"drop\":0.4}}");
+		view = new ClearViewSettings();
+		new Config(f).load(List.of(view));
+		assertFalse(view.on(), "low fire was off");
+		assertTrue(view.noExplosions.get(), "who had it off gets all of it when they switch it on");
+		assertEquals(0.4, view.drop.get());
+	}
+
+	private static final class ClearViewSettings extends Module {
+		private final Setting.Num drop = add(new Setting.Num("drop", "d", 0.25, 0.05, 0.5, 0.05));
+		private final Setting.Bool noExplosions = add(new Setting.Bool("no_explosions", "n", true));
+		private final Setting.Num totem = add(new Setting.Num("totem", "t", 50, 10, 100, 5));
+
+		private ClearViewSettings() {
+			super(Config.CLEAR_VIEW, "c", "c", Module.Category.VISUAL, false);
+		}
+	}
+
 	private static Module sprintToggle(Path file) {
 		Module toggle = new Module("sprint_toggle", "t", "t", Module.Category.GAMEPLAY, false);
 		assertEquals(List.of(), new Config(file).load(List.of(toggle)));

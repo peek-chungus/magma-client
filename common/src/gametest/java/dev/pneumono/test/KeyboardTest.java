@@ -80,7 +80,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 				context.waitTick();
 				back.add(focused(context));
 			}
-			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Toggle sprint", "Low fire").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
+			check(tab ? back.containsAll(found) : List.of("Zoom", "Fullbright", "Crosshair", "Toggle sprint", "Clear view").stream().anyMatch(back::contains), tab ? "Shift and Tab get to " + back + ", and Tab alone to " + found : "the up key does not get to the first row, only to " + back);
 		}
 	}
 
