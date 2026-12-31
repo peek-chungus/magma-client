@@ -26,6 +26,9 @@ public final class ClearViewTest implements FabricClientGameTest {
 		context.runOnClient(mc -> Modules.ALL.forEach(m -> m.enabled.set(false)));
 		context.getInput().resizeWindow(1280, 720);
 		try {
+			// Also in a game that had no world yet, where items don't work.
+			menu(context);
+			context.getInput().resizeWindow(1280, 720);
 			try (TestSingleplayerContext world = context.worldBuilder().create()) {
 				Chunks.waitFor(world);
 				run(world, "time set noon", "gamemode creative @a", "fill -9 199 -9 9 199 9 stone", "fill -9 200 9 9 209 9 stone", "tp @a 0.5 200 0.5 0 0");
@@ -36,7 +39,6 @@ public final class ClearViewTest implements FabricClientGameTest {
 				explosions(context, world);
 				fire(context, world);
 			}
-			menu(context);
 		} finally {
 			context.getInput().resizeWindow(854, 480);
 			context.runOnClient(mc -> Modules.ALL.forEach(m -> {

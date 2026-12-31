@@ -3,8 +3,6 @@ package dev.pneumono.client.gui;
 import dev.pneumono.client.ClearView;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.core.FireView;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** A small screen of a burning player with a totem at its biggest, which shows what the settings of {@link ClearView} do. */
 final class ViewPreview {
@@ -12,15 +10,7 @@ final class ViewPreview {
 	/** The flames are drawn in upright strips, because the game shows them turned a little. */
 	private static final int STRIPS = 48;
 
-	/** Made when it is first needed, because the game has to be ready for it. */
-	private static ItemStack totem;
-
 	private ViewPreview() {}
-
-	private static ItemStack totem() {
-		if (totem == null) totem = new ItemStack(Items.TOTEM_OF_UNDYING);
-		return totem;
-	}
 
 	/** Shows what is picked, also while the feature is off. */
 	static void draw(Draw draw, int x, int y, int width, int height, ClearView view) {
@@ -43,7 +33,7 @@ final class ViewPreview {
 		draw.pop();
 		float totem = (float) (height * FireView.TOTEM * view.totem.get() / 100);
 		draw.push(x + (width - totem) / 2, y + (height - totem) / 2, totem / 16);
-		draw.item(totem(), 0, 0);
+		draw.totem(0, 0, 16);
 		draw.pop();
 		draw.unclip();
 	}
