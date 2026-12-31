@@ -1,6 +1,7 @@
 package dev.pneumono.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
@@ -210,7 +211,7 @@ public final class ScreenshotViewScreen extends ClientScreen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (PneumonoClient.SCREENSHOTS_KEY.matches(event)) {
+		if (Modules.SCREENSHOTS.on() && PneumonoClient.SCREENSHOTS_KEY.matches(event)) {
 			onClose();
 			return true;
 		}
