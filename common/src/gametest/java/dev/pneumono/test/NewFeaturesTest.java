@@ -243,7 +243,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
 
 		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a");
-		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
+		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 		timers.enabled.set(true);
 		timers.scale.set(1.8);
 		// Wide enough for this box beside the hotbar, and as low as before.
@@ -254,13 +254,13 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.waitFor(mc -> sidebarShown(), 200);
 		int[] next = timers(context), sidebar = sidebar(context);
 		context.takeScreenshot("features-3-timers-and-sidebar");
-		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the potion timers at " + Arrays.toString(alone) + ", so this tests nothing");
-		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the potion timers at " + Arrays.toString(next) + " are over the sidebar at " + Arrays.toString(sidebar));
+		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
+		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the clock at " + Arrays.toString(next) + " are over the sidebar at " + Arrays.toString(sidebar));
 		run(world, "scoreboard objectives setdisplay sidebar");
 		context.waitTicks(5);
-		check(Arrays.equals(timers(context), next), "the potion timers jump while the server changes its sidebar");
+		check(Arrays.equals(timers(context), next), "the clock jump while the server changes its sidebar");
 		context.waitFor(mc -> !sidebarShown(), 2400);
-		check(Arrays.equals(timers(context), alone), "the potion timers do not go back after the sidebar is gone");
+		check(Arrays.equals(timers(context), alone), "the clock do not go back after the sidebar is gone");
 		timers.enabled.reset();
 		timers.scale.reset();
 		context.getInput().resizeWindow(854, 480);
@@ -299,11 +299,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		return Modules.SIDEBAR_AND_CHAT.covered()[2] > 0;
 	}
 
-	/** Left, top, right and bottom of the potion timers, in units of the game's GUI. */
+	/** Left, top, right and bottom of the clock, in units of the game's GUI. */
 	private static int[] timers(ClientGameTestContext context) {
 		context.waitTicks(3);
 		return context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow());
+			HudLayout.Box box = HudRenderer.OWN.box(Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow());
 			float unit = Game.uiScale();
 			return new int[] {Math.round(box.left() * unit), Math.round(box.top() * unit), Math.round((box.left() + box.fullWidth()) * unit), Math.round((box.top() + box.fullHeight()) * unit)};
 		});
@@ -481,22 +481,27 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		Modules.SPRINT_TOGGLE.status.set(true);
 		context.waitTicks(5);
 		check(Modules.SPRINT_TOGGLE.on(), "the sprint box does nothing, because the feature is off");
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: off")), "before the key is pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Walking")), "before the key is pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.takeScreenshot("features-4-indicator-off");
 		context.getInput().pressKey(o -> o.keySprint);
 		context.waitTicks(5);
 		check(context.computeOnClient(mc -> !mc.player.isSprinting()), "the player sprints without walking");
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: on")), "after the key was pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "after the key was pressed, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.takeScreenshot("features-4-indicator-on");
+		check(Modules.SPRINT_TOGGLE.shownSettings().contains(Modules.SPRINT_STATUS.background), "the settings of Toggle sprint have no switch for the background of its text");
+		Modules.SPRINT_STATUS.background.set(false);
+		context.waitTicks(2);
+		context.takeScreenshot("features-4-indicator-no-background");
+		Modules.SPRINT_STATUS.background.reset();
 		context.getInput().pressKey(InputConstants.KEY_T);
 		context.waitTicks(5);
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: on")), "in the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "in the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: on")), "after the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprinting")), "after the chat, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		context.getInput().pressKey(o -> o.keySprint);
 		context.waitTicks(5);
-		check(Modules.SPRINT_STATUS.lines().equals(List.of("Sprint: off")), "after the key was pressed again, the sprint box says " + Modules.SPRINT_STATUS.lines());
+		check(Modules.SPRINT_STATUS.lines().equals(List.of("Walking")), "after the key was pressed again, the sprint box says " + Modules.SPRINT_STATUS.lines());
 		Modules.HUD.stream().filter(m -> m.id.equals("coordinates")).forEach(m -> m.enabled.set(false));
 		Modules.SPRINT_TOGGLE.enabled.set(false);
 		context.waitTicks(3);
@@ -510,7 +515,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		for (int food : new int[] {20, 5}) {
 			server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(food));
 			context.waitTicks(10);
-			check(Modules.SPRINT_STATUS.lines().equals(List.of(food == 5 ? "Too hungry" : "Sprint: on")), "the sprint box says " + Modules.SPRINT_STATUS.lines() + " with food " + food);
+			check(Modules.SPRINT_STATUS.lines().equals(List.of(food == 5 ? "Too hungry" : "Sprinting")), "the sprint box says " + Modules.SPRINT_STATUS.lines() + " with food " + food);
 		}
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getFoodData().setFoodLevel(20));
 		context.getInput().pressKey(o -> o.keySprint);

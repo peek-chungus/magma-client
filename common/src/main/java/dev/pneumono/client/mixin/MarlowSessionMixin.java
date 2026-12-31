@@ -1,7 +1,7 @@
 package dev.pneumono.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.pneumono.client.mods.OtherMods;
+import dev.pneumono.client.mods.PackMods;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,11 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class MarlowSessionMixin {
 	@ModifyReturnValue(method = "isOptedOut", at = @At("RETURN"))
 	private boolean pneumono$offEverywhere(boolean optedOut) {
-		return optedOut || OtherMods.CRYSTALS.off();
+		return optedOut || PackMods.CRYSTALS.off();
 	}
 
 	@Inject(method = "joined", at = @At("HEAD"), cancellable = true)
 	private void pneumono$noHello(CallbackInfo ci) {
-		if (OtherMods.CRYSTALS.off()) ci.cancel();
+		if (PackMods.CRYSTALS.off()) ci.cancel();
 	}
 }

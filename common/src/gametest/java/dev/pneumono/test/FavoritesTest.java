@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
@@ -42,7 +43,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 	/** Every row, in the order of the page. */
 	private static final List<String> ROWS = Stream.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
 			"GUI scale", "Particles", "Key binds", "Resource packs", "FPS", "Ping", "No fog", "Fullbright", "Zoom key", "Coords", "Armor", "Potion timer", "Saturation",
-			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline").filter(name -> !name.equals("Saturation") || Modules.SATURATION.hasTile()).filter(name -> !name.equals("Armor") || Modules.ARMOR.hasTile()).toList();
+			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline").filter(name -> !name.equals("Saturation") || Modules.SATURATION.hasTile()).filter(name -> !name.equals("Armor") || Modules.ARMOR.hasTile()).filter(name -> !name.equals("Potion timer") || PackMods.EFFECTS.hasTile()).toList();
 	private static final List<String> TITLES = List.of("Minecraft", "Client mods");
 
 	@Override

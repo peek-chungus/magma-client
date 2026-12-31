@@ -19,10 +19,10 @@ public final class ServerRules {
 			// Nothing may change the player's perspective either. Auto clicking and macros are named as well (read 2026-12-30).
 			// Seeing and playing on while a resource pack loads fits none of the allowed kinds.
 			// Neither does stopping an item from being dropped, which nothing on the page names.
-			// The same goes for the mods for fights (read 2026-12-31), but not for 3D skins and the look of your own shield, which only look different.
+			// The same goes for the mods for fights (read 2026-12-31), but not for 3D skins, the time on your own potions and what is in your shulker boxes.
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
 			new Rule("Hypixel", "hypixel.net", Set.of("saturation", "fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop",
-					"crystal_optimizer", "anchor_optimizer", "consumable_optimizer", "shield_fixes", "hitboxes")),
+					"crystal_optimizer", "anchor_optimizer", "consumable_optimizer", "shield_fixes", "shield_status", "hitboxes", "totem_counter")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
 			// "Auto-movement mods" are not. Freecam and moving the camera while the player does not turn are named as disallowed, and so
 			// are "auto/burst clicking buttons or macros" (read 2026-12-30).
@@ -31,7 +31,7 @@ public final class ServerRules {
 			// And for the mods for fights (read 2026-12-31).
 			// https://mcchampionship.com/help/mods
 			new Rule("MCC Island", "mccisland.net", Set.of("fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop",
-					"crystal_optimizer", "anchor_optimizer", "consumable_optimizer", "shield_fixes", "hitboxes")),
+					"crystal_optimizer", "anchor_optimizer", "consumable_optimizer", "shield_fixes", "shield_status", "hitboxes", "totem_counter")),
 			// Read 2026-12-30: "No Freecam", and nothing about looking around. No auto clickers for hitting mobs, breaking or placing blocks,
 			// fishing, spawners or any other farming.
 			// Mods that "change how inventory actions work" are not allowed either, which can be read as including anti-drop.

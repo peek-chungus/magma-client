@@ -4,6 +4,7 @@ import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.core.Module;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 /** The switch for a mod that others made and that comes with our install packs. Off until the player wants it, and then as if it were not there. */
 public class OtherMod extends Module {
@@ -25,6 +26,11 @@ public class OtherMod extends Module {
 	/** What the mixins into the mod ask. */
 	public boolean off() {
 		return !PneumonoClient.BASELINE && !on();
+	}
+
+	/** The mod's own settings, for the dots on the tile. Null if there are none that we can open. Only with the mod. */
+	public Screen screen(Screen parent) {
+		return null;
 	}
 
 	public void tick(Minecraft mc) {

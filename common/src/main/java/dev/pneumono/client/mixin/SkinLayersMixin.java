@@ -1,6 +1,6 @@
 package dev.pneumono.client.mixin;
 
-import dev.pneumono.client.mods.OtherMods;
+import dev.pneumono.client.mods.PackMods;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class SkinLayersMixin {
 	@Inject(method = "setup3dLayers*", at = @At("HEAD"), cancellable = true)
 	private static void pneumono$onlyIfSwitchedOn(CallbackInfoReturnable<Boolean> cir) {
-		if (OtherMods.SKINS.off()) cir.setReturnValue(false);
+		if (PackMods.SKINS.off()) cir.setReturnValue(false);
 	}
 }

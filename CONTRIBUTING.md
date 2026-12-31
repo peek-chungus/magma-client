@@ -45,8 +45,8 @@ the tick. Do not add anything that plays for the user or shows what the game hid
 - The packs have the mod AppleSkin, which announces `appleskin:saturation`, `appleskin:exhaustion` and `appleskin:natural_regeneration`
   to every server, also while the player has it switched off. The owner decided that (2026-12-31). They were told that Hypixel sees it
   too, and that it shows saturation there although the rules do not clearly allow it. The mod only receives on these channels. The packet
-  test allows these three names and no others, and a mod that brings more needs its own decision. That Saturation is on by default is
-  the choice of the Claude session that built it, and the owner was told: whoever has AppleSkin expects to see it.
+  test allows these three names and no others, and a mod that brings more needs its own decision. Saturation and Armor are off
+  until the player switches them on in the Mods tab. AppleSkin still announces its three channels while it is off.
 
 The client does not switch features off on servers whose rules do not allow them. The owner decided that (2026-12-30) and had the
 "Server lock" that did so removed. It only tells the player, once per join (`ServerNotice`, with the rules in `ServerRules`).

@@ -7,7 +7,7 @@ import dev.pneumono.client.hud.ItemsHud;
 import dev.pneumono.client.hud.KeystrokesHud;
 import dev.pneumono.client.hud.SprintHud;
 import dev.pneumono.client.hud.TextHuds;
-import dev.pneumono.client.mods.OtherMods;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.shaders.Shaders;
 import dev.pneumono.client.visual.Capes;
 import dev.pneumono.client.visual.Fog;
@@ -158,7 +158,7 @@ public final class Modules {
 
 	public static final List<Module> ALL = Stream.of(
 			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, KEEP_PLAYING, AUTO_CLICKER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
-			OtherMods.ALL.stream(),
+			PackMods.ALL.stream(),
 			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 
 	/** The features with a tile in the menu. */

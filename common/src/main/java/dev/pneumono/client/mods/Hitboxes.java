@@ -3,11 +3,11 @@ package dev.pneumono.client.mods;
 import dev.pneumono.client.platform.Game;
 import net.minecraft.client.Minecraft;
 
-/** Shows the game's own hitboxes, the ones of F3 and B, the way the mod Combat Hitboxes draws them. */
+/** Shows the game's own hitboxes, the ones of F3 and B, the way the mod Combat Hitboxes+ draws them. */
 public final class Hitboxes extends OwnSwitchMod {
 	Hitboxes() {
-		super("hitboxes", "Hitboxes", "Shows a box around players and mobs, red while you aim at it. F3 and B hide it too. Made by the mod Combat Hitboxes", Category.VISUAL,
-				"combat-hitboxes", "me.sootysplash.box.Config", "enabled", type -> type.getMethod("getInstance").invoke(null));
+		super("hitboxes", "Hitboxes", "Shows a box around players and mobs, red when a hit would count and orange behind a shield. F3 and B hide it too. Made by the mod Combat Hitboxes+",
+				Category.VISUAL, "combat-hitboxes", "me.truewulf.box.Config", "enabled", type -> type.getMethod("getInstance").invoke(null));
 	}
 
 	@Override

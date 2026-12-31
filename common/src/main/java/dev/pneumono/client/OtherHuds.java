@@ -18,6 +18,10 @@ public final class OtherHuds {
 			"squeek.appleskin.",
 			// Draws slots like those of the hotbar. The little jumps of its warning come once per tick then.
 			"ru.berdinskiybear.armorhud.",
+			// Totems above the hotbar, and times on the icons of potions. Both change once per tick.
+			"net.uku3lig.totemcounter.", "se.icus.mag.statuseffecttimer.",
+			// Colors a shield in the hotbar, which also changes once per tick.
+			"walksy.shieldstatus.",
 			// Has a place for HUD parts of Walksy's mods. The ones in our packs have none.
 			"main.walksy.lib."};
 	private static Boolean found;

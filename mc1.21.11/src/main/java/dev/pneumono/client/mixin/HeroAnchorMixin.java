@@ -1,6 +1,6 @@
 package dev.pneumono.client.mixin;
 
-import dev.pneumono.client.mods.OtherMods;
+import dev.pneumono.client.mods.PackMods;
 import net.minecraft.world.InteractionResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class HeroAnchorMixin {
 	@Inject(method = "lambda$onInitializeClient$0", at = @At("HEAD"), cancellable = true)
 	private static void pneumono$onlyIfSwitchedOn(CallbackInfoReturnable<InteractionResult> cir) {
-		if (OtherMods.ANCHORS.off()) cir.setReturnValue(InteractionResult.PASS);
+		if (PackMods.ANCHORS.off()) cir.setReturnValue(InteractionResult.PASS);
 	}
 }

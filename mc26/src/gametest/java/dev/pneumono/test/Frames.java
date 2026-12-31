@@ -31,6 +31,13 @@ final class Frames {
 		RenderSystem.getDevice().createCommandEncoder().submit();
 	}
 
+	/** Draws a frame with the game's debug shapes in it, such as hitboxes, which are only collected in real frames. */
+	static void drawWithShapes(Minecraft minecraft) {
+		try (var shapes = minecraft.levelExtractor.collectPerFrameMainThreadGizmos()) {
+			draw(minecraft);
+		}
+	}
+
 	static Camera eyes(Minecraft minecraft) {
 		return minecraft.gameRenderer.mainCamera();
 	}

@@ -49,7 +49,9 @@ final class Icons {
 			Map.entry("anchor_optimizer", "Anchors"),
 			Map.entry("consumable_optimizer", "Fast eating"),
 			Map.entry("shield_fixes", "Shield fixes"),
-			Map.entry("shield_optimizer", "Shield timing"),
+			Map.entry("shield_status", "Shield status"),
+			Map.entry("totem_counter", "Totem counter"),
+			Map.entry("shulker_tooltip", "Shulkers"),
 			Map.entry("hitboxes", "Hitboxes"),
 			Map.entry("skin_layers", "3D skins"));
 
@@ -88,14 +90,16 @@ final class Icons {
 			Map.entry("coordinates", "coords xyz position direction"),
 			Map.entry("ping", "ms delay latency"),
 			Map.entry("clock", "real time"),
-			Map.entry("effects", "potions potion effects status"),
+			Map.entry("effects", "potions potion effects status effect timer"),
 			Map.entry("keystrokes", "wasd keyboard mouse"),
 			Map.entry("armor", "armour durability gear uku"),
 			Map.entry("crystal_optimizer", "marlow marlows crystal optimizer end cpvp pvp"),
 			Map.entry("anchor_optimizer", "hero heros anchor optimizer respawn glowstone cpvp pvp"),
 			Map.entry("consumable_optimizer", "walksy consumable optimizer food eat golden apple gapple ping pvp"),
 			Map.entry("shield_fixes", "walksy block sound pvp"),
-			Map.entry("shield_optimizer", "imwhy shield optimizer block delay pvp"),
+			Map.entry("shield_status", "walksy shield statuses color broken disabled axe pvp"),
+			Map.entry("totem_counter", "uku totems undying pops pvp"),
+			Map.entry("shulker_tooltip", "shulker box tooltip preview inside chest"),
 			Map.entry("hitboxes", "hit box combat f3 b aim red pvp"),
 			Map.entry("skin_layers", "3d skin layers hat jacket"));
 

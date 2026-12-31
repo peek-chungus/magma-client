@@ -14,7 +14,7 @@ public final class SkinLayers extends OtherMod {
 		super("skin_layers", "3D skins", "The outer layer of skins, like hats and jackets, stands out from the body. Made by the mod 3D Skin Layers", Category.VISUAL, "skinlayers3d");
 	}
 
-	/** The mod's own settings. Only with the mod. */
+	@Override
 	public Screen screen(Screen parent) {
 		return Heads.settings(parent);
 	}
