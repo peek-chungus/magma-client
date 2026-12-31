@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.HudLayout;
@@ -20,8 +21,9 @@ import java.util.List;
 
 /** The Armor tile switches uku's Armor HUD while the game runs, and leaves its settings alone. Only runs next to that mod. */
 public final class ArmorTest implements FabricClientGameTest {
-	/** Where the four slots are, in units of the game's GUI from the middle of the screen. */
-	private static final int LEFT = 98 + 29 + 82, WIDE = 82, HIGH = 22;
+	/** Where the four slots are with the settings of our packs, in units of the game's GUI from the middle of the screen. With the numbers above them. */
+	private static final int LEFT = 98, WIDE = 82, HIGH = 22 + 9;
+	private static final HudItem EFFECTS = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -47,7 +49,7 @@ public final class ArmorTest implements FabricClientGameTest {
 				world.getServer().runCommand("item replace entity @a armor." + command);
 			context.waitTicks(20);
 			check(Pictures.differences(without, slots(context, "armor-2-on")) > 0, "the armor does not show next to the hotbar");
-			besideTheItemCounter(context);
+			besideThePotionTimer(context, world);
 			click(context, InputConstants.MOUSE_BUTTON_LEFT);
 			context.setScreen(() -> null);
 			context.waitTicks(3);
@@ -76,7 +78,7 @@ public final class ArmorTest implements FabricClientGameTest {
 		} finally {
 			context.setScreen(() -> null);
 			Modules.ARMOR.enabled.reset();
-			Modules.ITEMS.enabled.reset();
+			EFFECTS.enabled.reset();
 			context.runOnClient(mc -> mc.options.vignette().set(edge));
 		}
 	}
@@ -92,19 +94,23 @@ public final class ArmorTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Both start out on the left of the hotbar. */
-	private static void besideTheItemCounter(ClientGameTestContext context) {
-		Modules.ITEMS.enabled.set(true);
-		context.waitTicks(5);
-		context.takeScreenshot("armor-3-item-counter");
+	/** In a window this small, both would be at the same place. */
+	private static void besideThePotionTimer(ClientGameTestContext context, TestSingleplayerContext world) {
+		// It changes nothing that can be seen.
+		world.getServer().runCommand("effect give @a luck 1000 0 true");
+		EFFECTS.enabled.set(true);
+		context.waitTicks(10);
+		context.takeScreenshot("armor-3-potion-timer");
 		boolean apart = context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(Modules.ITEMS);
+			HudLayout.Box box = HudRenderer.OWN.box(EFFECTS);
+			check(box.shown(), "the potion timer does not show");
 			float unit = Game.uiScale();
-			int left = mc.getWindow().getGuiScaledWidth() / 2 - LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
+			int left = mc.getWindow().getGuiScaledWidth() / 2 + LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
 			return (box.left() + box.fullWidth()) * unit <= left || box.left() * unit >= left + WIDE || (box.top() + box.fullHeight()) * unit <= top;
 		});
-		check(apart, "the item counter is over the armor");
-		Modules.ITEMS.enabled.set(false);
+		check(apart, "the potion timer is over the armor");
+		EFFECTS.enabled.set(false);
+		world.getServer().runCommand("effect clear @a");
 	}
 
 	/** Uses the real tile. */
@@ -119,7 +125,7 @@ public final class ArmorTest implements FabricClientGameTest {
 		BufferedImage image = Pictures.take(context, name);
 		int scale = context.computeOnClient(mc -> (int) mc.getWindow().getGuiScale());
 		// With the warning that is above a slot.
-		int left = Math.max(0, image.getWidth() / 2 - LEFT * scale), high = (HIGH + 12) * scale;
+		int left = image.getWidth() / 2 + LEFT * scale, high = (HIGH + 12) * scale;
 		return image.getSubimage(left, image.getHeight() - high, WIDE * scale, high);
 	}
 

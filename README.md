@@ -17,7 +17,7 @@ claims here until they have been measured against normal Minecraft.
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, potion timer, clock, item counter
 - Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
-- Armor next to the hotbar, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
+- Armor next to the hotbar with its durability, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
   which also opens its settings
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
