@@ -24,11 +24,16 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.core.Holder;
+import com.mojang.blaze3d.Blaze3D;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.nio.FloatBuffer;
 import java.util.List;
@@ -86,6 +91,16 @@ public final class Game {
 		Minecraft minecraft = Minecraft.getInstance();
 		SystemToast.add(minecraft.gui.toastManager(), NOTE, Component.literal(title), Component.literal(text));
 		minecraft.getNarrator().saySystemQueued(Component.literal(title + ". " + text));
+	}
+
+	/** Plays one of the client's own sounds, to this player only. */
+	public static void playSound(Identifier sound, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvent.createVariableRangeEvent(sound)), 1, volume));
+	}
+
+	/** Shows a folder in the file manager. */
+	public static void openFolder(Path folder) {
+		Blaze3D.openPath(folder);
 	}
 
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */

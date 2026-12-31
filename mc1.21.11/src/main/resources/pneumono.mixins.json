@@ -150,6 +150,8 @@
 		"RenderSystemMixin",
 		"RenderTypeAccessor",
 		"ScreenEffectRendererMixin",
+		"ScreenshotMixin",
+		"ScreenshotPopupMixin",
 		"SearchInBlocksMixin",
 		"SelectWorldScreenMixin",
 		"SerializableChunkDataMixin",

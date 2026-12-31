@@ -125,6 +125,11 @@ public final class Paint {
 		screen = visible;
 	}
 
+	/** How much of the screen shows by now, for what is not drawn by this. */
+	static float screenFade() {
+		return screen;
+	}
+
 	/** Shows what was painted, below everything that is drawn later. */
 	public void done() {
 		if (count > 0) {

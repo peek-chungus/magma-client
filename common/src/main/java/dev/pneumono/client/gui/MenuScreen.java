@@ -341,6 +341,7 @@ public final class MenuScreen extends ClientScreen {
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
 		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", "", () -> Game.setScreen(new HudEditorScreen(this))));
 		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", "", () -> Game.setScreen(new AntiDropScreen(this))));
+		if (m == Modules.SCREENSHOTS) actions.add(new Action("See all", "", () -> Game.setScreen(new ScreenshotScreen(this))));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
 			waitingFor = key;
@@ -356,7 +357,7 @@ public final class MenuScreen extends ClientScreen {
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
 	private static KeyMapping keyOf(Module m) {
 		return m == Modules.AUTO_CLICKER ? PneumonoClient.AUTO_CLICK_KEY : m == Modules.FREELOOK ? PneumonoClient.FREELOOK_KEY : m == Modules.FREECAM ? PneumonoClient.FREECAM_KEY
-				: m == Modules.ANTI_DROP ? PneumonoClient.ANTI_DROP_KEY : null;
+				: m == Modules.ANTI_DROP ? PneumonoClient.ANTI_DROP_KEY : m == Modules.SCREENSHOTS ? PneumonoClient.SCREENSHOTS_KEY : null;
 	}
 
 	private void bindOpen(InputConstants.Key key) {

@@ -24,12 +24,16 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -93,6 +97,16 @@ public final class Game {
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.getToastManager().addToast(SystemToast.multiline(minecraft, NOTE, Component.literal(title), Component.literal(text)));
 		minecraft.getNarrator().saySystemQueued(Component.literal(title + ". " + text));
+	}
+
+	/** Plays one of the client's own sounds, to this player only. */
+	public static void playSound(Identifier sound, float volume) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1, volume));
+	}
+
+	/** Shows a folder in the file manager. */
+	public static void openFolder(Path folder) {
+		Util.getPlatform().openPath(folder);
 	}
 
 	/** Shows a line above the hotbar for a moment. An empty one takes it away. */
