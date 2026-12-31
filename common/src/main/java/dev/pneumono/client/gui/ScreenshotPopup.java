@@ -180,9 +180,9 @@ public final class ScreenshotPopup {
 		String name = key.saveString();
 		if (!name.equals(keyName)) {
 			keyName = name;
-			keyText = OwnKeys.takenBy(key) != null ? "" : key.getTranslatedKeyMessage().getString() + " to view";
+			keyText = key.getTranslatedKeyMessage().getString() + " to view";
 		}
-		return keyText;
+		return OwnKeys.takenBy(key) != null ? "" : keyText;
 	}
 
 	private static double mouseX() {
