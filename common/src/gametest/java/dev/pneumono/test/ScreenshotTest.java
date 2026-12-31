@@ -145,7 +145,11 @@ public final class ScreenshotTest implements FabricClientGameTest {
 
 	/** Icons of effects and the game's notices are in the same corner. */
 	private void belowTheGamesOwn(TestSingleplayerContext world) {
-		context.runOnClient(mc -> Listening.notices(mc).clear());
+		context.runOnClient(mc -> {
+			Listening.notices(mc).clear();
+			// At less than 10 frames per second, which shaders need on a test machine, it would be gone before the end of this.
+			Modules.SCREENSHOTS.seconds.set(10.0);
+		});
 		world.getServer().runCommand("effect give @a minecraft:speed 100");
 		world.getServer().runCommand("effect give @a minecraft:slowness 100");
 		context.waitTicks(10);
@@ -160,7 +164,9 @@ public final class ScreenshotTest implements FabricClientGameTest {
 		check(top() >= 32, "the popup covers a notice, it is at " + top());
 		context.runOnClient(mc -> Listening.notices(mc).clear());
 		context.waitTicks(20);
+		check(context.computeOnClient(mc -> ScreenshotPopup.shown() != null), "the popup was gone before this was through");
 		check(top() < 20, "the popup does not go back to the corner, it is at " + top());
+		context.runOnClient(mc -> Modules.SCREENSHOTS.seconds.reset());
 		context.waitFor(mc -> ScreenshotPopup.shown() == null, 300);
 	}
 
