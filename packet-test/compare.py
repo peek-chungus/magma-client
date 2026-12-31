@@ -13,6 +13,10 @@ MOVES = {"move_player_pos", "move_player_pos_rot", "move_player_rot", "move_play
 RIDES = {"move_vehicle", "paddle_boat"}
 # Replies to the server or housekeeping: their moment depends on the network, not on the player.
 LOOSE = {"keep_alive", "pong", "chunk_batch_received", "ping_request", "client_tick_end"}
+# The one exception to "no payload channels", see CONTRIBUTING.md: our packs have AppleSkin, which announces these.
+# Any other name, or one of these in any other payload, is still reported.
+ALLOWED_CHANNELS = {b"appleskin:saturation", b"appleskin:exhaustion", b"appleskin:natural_regeneration"}
+REGISTER = b"\x12minecraft:register"   # its length, then the name of the payload
 
 
 def load(path):
@@ -39,6 +43,15 @@ def contents(e):
     if e["name"] != "intention": return e["data"]
     raw = bytes.fromhex(e["data"])
     return (raw[:-3].replace(str(int.from_bytes(raw[-3:-1], "big")).encode(), b"PORT") + raw[-1:]).hex()
+
+
+def without_allowed(payload):
+    """The same payload without the channels our packs may announce. The rest stays as it was, also its order."""
+    state, data = payload
+    raw = bytes.fromhex(data)
+    if state != "play" or not raw.startswith(REGISTER): return payload
+    names = raw[len(REGISTER):].split(b"\0")
+    return state, (REGISTER + b"\0".join(n for n in names if n not in ALLOWED_CHANNELS)).hex()
 
 
 def lateness(path, events):
@@ -169,7 +182,7 @@ def main(ours, *normal):
                 p.append(f"{step}, packet {i}: normal {show(a)}, ours {show(b)}")
     check("joining: packets and contents", p)
     known = set().union(*(v["payloads"] for v in vs))
-    check("custom payloads", [f"{s}: {text(d)}" for s, d in sorted(o["payloads"] - known)])
+    check("custom payloads", [f"{s}: {text(d)}" for s, d in sorted(o["payloads"]) if without_allowed((s, d)) not in known])
 
     p = []
     for step in steps:

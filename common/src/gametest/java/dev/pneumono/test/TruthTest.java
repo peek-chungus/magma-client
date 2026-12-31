@@ -30,8 +30,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.util.Util;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.TooltipFlag;
 
 import javax.imageio.ImageIO;
 import java.awt.Rectangle;
@@ -61,7 +59,6 @@ public final class TruthTest implements FabricClientGameTest {
 				context.waitTicks(40);
 				Chunks.waitFor(world);
 				mouseButtons(context);
-				uneatable(context, world);
 				spectating(context, world);
 				interrupted(context);
 			}
@@ -147,38 +144,6 @@ public final class TruthTest implements FabricClientGameTest {
 			mc.options.keyUse.setKey(InputConstants.getKey(use));
 			KeyMapping.resetMapping();
 		});
-	}
-
-	/** The food part of an item only says how much eating gives. Another part makes it something you can eat. */
-	private void uneatable(ClientGameTestContext context, TestSingleplayerContext world) {
-		Modules.FOOD.enabled.set(true);
-		world.getServer().runCommand("gamemode survival @a");
-		world.getServer().runCommand("effect give @a hunger 3 255 true");
-		context.waitTicks(70);
-		int hungry = context.computeOnClient(mc -> mc.player.getFoodData().getFoodLevel());
-		int after = eat(context, world, "stone[food={nutrition:8,saturation:12.8}]");
-		String said = lines(context, "food") + " and " + tooltip(context);
-		check(hungry < 13 && after == hungry, "a stone was food: " + hungry + " to " + after);
-		check(!said.contains("+8 food"), "a stone with a food value can't be eaten, but the client says " + said);
-		int fed = eat(context, world, "cooked_beef");
-		said = lines(context, "food") + " and " + tooltip(context);
-		check(fed == after + 8 && said.contains("+8 food, +12.8 sat.") && said.contains("+8 food, +12.8 saturation"), "steak filled " + after + " to " + fed + ", and the client says " + said);
-		world.getServer().runCommand("clear @a");
-		Modules.FOOD.enabled.set(false);
-	}
-
-	/** Holds the use button for as long as eating takes, and returns the hunger bar after that. */
-	private static int eat(ClientGameTestContext context, TestSingleplayerContext world, String item) {
-		world.getServer().runCommand("item replace entity @a weapon.mainhand with " + item + " 5");
-		context.waitTicks(5);
-		context.getInput().holdKeyFor(o -> o.keyUse, 40);
-		context.waitTicks(5);
-		return context.computeOnClient(mc -> mc.player.getFoodData().getFoodLevel());
-	}
-
-	private static String tooltip(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> mc.player.getMainHandItem()
-				.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, TooltipFlag.NORMAL).stream().map(l -> l.getString()).toList()).toString();
 	}
 
 	private static ServerPlayer player(MinecraftServer server) {

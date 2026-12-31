@@ -40,11 +40,14 @@ public final class JarsAheadTest implements FabricClientGameTest {
 	}
 
 	private static void ownJars(Path folder) throws IOException {
-		Path one = folder.resolve("one.jar"), two = folder.resolve("two.jar"), names = folder.resolve("names others.jar"), last = folder.resolve("last.jar"), classes = folder.resolve("classes");
+		Path one = folder.resolve("one.jar"), two = folder.resolve("two.jar"), names = folder.resolve("names others.jar"), last = folder.resolve("last.jar"), missing = folder.resolve("missing.jar"), wrapped = folder.resolve("wrapped.jar"), classes = folder.resolve("classes");
 		jar(one, Map.of("a/A.class", "first A", "a/B.class", "B", "picture.png", "no class"));
 		jar(two, Map.of("a/A.class", "second A", "a/C.class", "C", MANIFEST, "Manifest-Version: 1.0\nMulti-Release: true\n\n", "META-INF/versions/9/a/C.class", "C for new Javas", "META-INF/versions/99/a/C.class", "C for the future"));
 		jar(names, Map.of("a/D.class", "D", MANIFEST, "Manifest-Version: 1.0\nclass-path: last.jar\n\nName: a/D.class\nClass-Path: no.jar\n\n"));
 		jar(last, Map.of("a/E.class", "E"));
+		jar(missing, Map.of("a/G.class", "G", MANIFEST, "Manifest-Version: 1.0\nClass-Path: gone.jar sub/gone%20too.jar\n\n"));
+		// A long line goes on in the next one.
+		jar(wrapped, Map.of("a/H.class", "H", MANIFEST, "Manifest-Version: 1.0\nClass-Path: gone.jar la\n st.jar\nCreated-By: us\n\n"));
 		Files.createDirectories(classes.resolve("a"));
 		Files.writeString(classes.resolve("a/F.class"), "F");
 		Files.writeString(classes.resolve("a/A.class"), "third A");
@@ -57,6 +60,8 @@ public final class JarsAheadTest implements FabricClientGameTest {
 		check("C for new Javas".equals(text(list, "a/C.class")), "the wrong one for this Java: " + text(list, "a/C.class"));
 		check(list.read("picture.png") == null && list.read("a/D.class") == null, "the list has more than classes");
 		check(!list.add(url(names)) && "D".equals(text(list, "a/D.class")), "Java looks in the jars that this one names before it goes on, and the list doesn't know that");
+		check(list.add(url(missing)) && "G".equals(text(list, "a/G.class")), "Java skips jars that aren't there, so the list can go on");
+		check(!list.add(url(wrapped)), "the end of a long line is missing");
 		check(!list.add(java.net.URI.create("jar:" + url(one) + "!/").toURL()), "only files can be in the list");
 
 		// The same, with something wrong in the middle of a class that isn't compressed, so that only the checksum tells.

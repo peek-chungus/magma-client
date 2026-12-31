@@ -214,8 +214,10 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "more fps", "Particle reducer");
 		finds(context, "scoreboard", "Sidebar and chat");
 		finds(context, "auto sprint", "Toggle sprint");
-		finds(context, "food", "Saturation");
-		finds(context, "saturation", "Saturation");
+		if (Modules.SATURATION.hasTile()) {
+			finds(context, "food", "Saturation");
+			finds(context, "saturation", "Saturation");
+		}
 		finds(context, "auto tune", "Auto-tune");
 		finds(context, "low end", "Auto-tune");
 		finds(context, "potion effects", "Potion timer");

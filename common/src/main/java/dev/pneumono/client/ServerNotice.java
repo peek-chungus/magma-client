@@ -29,7 +29,7 @@ final class ServerNotice {
 		if (rule == null) return;
 		Connection connection = mc.player.connection.getConnection();
 		if (told.refersTo(connection)) return;
-		List<String> on = new ArrayList<>(Modules.ALL.stream().filter(m -> m.on() && rule.modules().contains(m.id)).map(m -> m.name).toList());
+		List<String> on = new ArrayList<>(Modules.TILES.stream().filter(m -> m.on() && rule.modules().contains(m.id)).map(m -> m.name).toList());
 		if (Modules.SPRINT_TOGGLE.on() && Modules.SPRINT_TOGGLE.always.get() && rule.modules().contains("always_sprint")) on.add("Always sprint");
 		if (on.isEmpty()) return;
 		told = new WeakReference<>(connection);

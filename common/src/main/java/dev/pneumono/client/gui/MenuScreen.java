@@ -474,13 +474,17 @@ public final class MenuScreen extends ClientScreen {
 		message = m == Modules.SHADERS ? Modules.SHADERS.sync() : "";
 	}
 
-	private static boolean hasSettings(Module m) {
-		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || m == Modules.SHADERS && Modules.SHADERS.loaded();
+	static boolean hasSettings(Module m) {
+		return !m.settings().isEmpty() || m == Modules.ANTI_DROP || m == Modules.ARMOR && m.hasTile() || m == Modules.SHADERS && Modules.SHADERS.loaded();
 	}
 
 	void openSettings(Module m) {
 		if (m == Modules.SHADERS) {
 			Game.setScreen(Modules.SHADERS.screen(this));
+			return;
+		}
+		if (m == Modules.ARMOR) {
+			Game.setScreen(Modules.ARMOR.screen(this));
 			return;
 		}
 		if (open == null) tilesRow = firstRow;

@@ -40,9 +40,9 @@ import java.util.stream.Stream;
 /** The first start of a new install, and the page with what nearly everyone changes. */
 public final class FavoritesTest implements FabricClientGameTest {
 	/** Every row, in the order of the page. */
-	private static final List<String> ROWS = List.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
+	private static final List<String> ROWS = Stream.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
 			"GUI scale", "Particles", "Key binds", "Resource packs", "Fullbright", "FPS", "Ping", "No fog", "Zoom key", "Coords", "Armor", "Potion timer", "Saturation",
-			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline");
+			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline").filter(name -> !name.equals("Saturation") || Modules.SATURATION.hasTile()).filter(name -> !name.equals("Armor") || Modules.ARMOR.hasTile()).toList();
 	private static final List<String> TITLES = List.of("Minecraft", "Client mods");
 
 	@Override
@@ -229,6 +229,12 @@ public final class FavoritesTest implements FabricClientGameTest {
 		check(cps.on(), "a click on a switch did not switch the feature on");
 		click(context, "CPS", 15);
 		check(!cps.on(), "a second click on a switch did not switch the feature off");
+		if (Modules.SATURATION.hasTile()) {
+			boolean before = Modules.SATURATION.on();
+			click(context, "Saturation", 36);
+			check(Modules.SATURATION.on() != before && texts(context).contains("Zoom key"), "a click where other rows have dots does not switch a feature without settings");
+			click(context, "Saturation", 15);
+		}
 		click(context, "Toggle sprint", 36);
 		check(texts(context).contains("Always sprint, without pressing the key"), "the dots do not open the settings of Toggle sprint");
 		context.takeScreenshot("favorites-toggle-sprint");

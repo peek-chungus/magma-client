@@ -20,7 +20,7 @@ public final class ServerRules {
 			// Seeing and playing on while a resource pack loads fits none of the allowed kinds.
 			// Neither does stopping an item from being dropped, which nothing on the page names.
 			// https://support.hypixel.net/hc/en-us/articles/6472550754962
-			new Rule("Hypixel", "hypixel.net", Set.of("food", "fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop")),
+			new Rule("Hypixel", "hypixel.net", Set.of("saturation", "fog", "no_fog", "always_sprint", "keep_playing", "freelook", "freecam", "auto_clicker", "anti_drop")),
 			// Read 2026-12-29: seeing your own saturation is allowed, seeing further than normal is not listed as allowed.
 			// "Auto-movement mods" are not. Freecam and moving the camera while the player does not turn are named as disallowed, and so
 			// are "auto/burst clicking buttons or macros" (read 2026-12-30).
