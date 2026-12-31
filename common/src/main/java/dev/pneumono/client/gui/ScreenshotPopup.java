@@ -50,6 +50,7 @@ public final class ScreenshotPopup {
 		last = System.nanoTime();
 		away = false;
 		said = "";
+		keyName = ""; // Another feature with the same key may have been switched since the last one.
 		sure = false;
 		READY.restart();
 		OVER.restart();
@@ -180,9 +181,9 @@ public final class ScreenshotPopup {
 		String name = key.saveString();
 		if (!name.equals(keyName)) {
 			keyName = name;
-			keyText = key.getTranslatedKeyMessage().getString() + " to view";
+			keyText = OwnKeys.takenBy(key) != null ? "" : key.getTranslatedKeyMessage().getString() + " to view";
 		}
-		return OwnKeys.takenBy(key) != null ? "" : keyText;
+		return keyText;
 	}
 
 	private static double mouseX() {
