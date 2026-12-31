@@ -42,12 +42,14 @@ public final class TuneGameTest implements FabricClientGameTest {
 		if (WorldLoadTest.requested()) return;
 		context.waitForScreen(TitleScreen.class);
 		context.runOnClient(mc -> AutoTune.askOnce());
-		context.waitForScreen(MenuScreen.class);
-		context.clickScreenButton("Auto-tune");
 		context.waitForScreen(TuneScreen.class);
+		context.waitTicks(5);
+		context.takeScreenshot("tune-first-start");
+		List<Object> untouched = settings(context);
 		// This one is about the real PC. When there is nothing to turn down, the button says "Done".
 		context.clickScreenButton(hasButton(context, "Not now") ? "Not now" : "Done");
 		context.waitForScreen(MenuScreen.class);
+		same(untouched, settings(context), "saying no at the first start");
 		MenuTest.settle(context);
 		context.clickScreenButton("Done");
 		context.waitForScreen(TitleScreen.class);

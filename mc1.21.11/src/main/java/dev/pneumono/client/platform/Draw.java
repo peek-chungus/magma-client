@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3x2f;
 
 /** The 2D drawing the client needs, in one shape for every Minecraft version. */
 public final class Draw {
@@ -101,7 +102,18 @@ public final class Draw {
 		graphics.disableScissor();
 	}
 
-	public void push(int x, int y, float scale) {
+	/** How many dots of the monitor a unit has. */
+	public float dots() {
+		return graphics.pose().m00() * Minecraft.getInstance().getWindow().getGuiScale();
+	}
+
+	/** @param scale how many units a step in the places of these is */
+	public void quads(Quads quads, float scale) {
+		Matrix3x2f pose = new Matrix3x2f(graphics.pose()).scale(scale, scale);
+		((ClippedElements) graphics).pneumono$add(clip -> quads.at(pose, clip));
+	}
+
+	public void push(float x, float y, float scale) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(scale, scale);

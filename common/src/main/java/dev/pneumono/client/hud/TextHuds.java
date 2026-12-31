@@ -14,7 +14,7 @@ import java.util.UUID;
 
 public final class TextHuds {
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
-	private static final String[] DIRECTIONS = {"South +Z", "West -X", "North -Z", "East +X"};
+	private static final String[] DIRECTIONS = {"Facing south", "Facing west", "Facing north", "Facing east"};
 
 	public static final PingEstimate PING = new PingEstimate();
 
@@ -39,11 +39,11 @@ public final class TextHuds {
 					long now = System.nanoTime();
 					return List.of(Clicks.LEFT.perSecond(now) + " | " + Clicks.RIGHT.perSecond(now) + " CPS");
 				}),
-				new TextHud("coordinates", "Coordinates", "Where you are and which way you face", false, Anchor.START, Anchor.START, 4, 55, List.of("0 64 0", "North -Z"), mc -> {
+				new TextHud("coordinates", "Coordinates", "Where you are and which way you face", false, Anchor.START, Anchor.START, 4, 55, List.of("X 120  Y 64  Z -80", "Facing north"), mc -> {
 					if (mc.player == null || mc.showOnlyReducedInfo()) return List.of();
 					// Spectating someone moves the camera along with them, but not always the player's own body.
 					Entity eyes = mc.getCameraEntity() == null ? mc.player : mc.getCameraEntity();
-					return List.of(eyes.getBlockX() + " " + eyes.getBlockY() + " " + eyes.getBlockZ(),
+					return List.of("X " + eyes.getBlockX() + "  Y " + eyes.getBlockY() + "  Z " + eyes.getBlockZ(),
 							DIRECTIONS[Math.floorMod(Math.round(eyes.getViewYRot(1) / 90), 4)]);
 				}) {
 					/** Some servers forbid coordinates. */

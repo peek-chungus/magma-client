@@ -21,6 +21,7 @@ import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.sounds.SoundSource;
@@ -29,6 +30,7 @@ import net.minecraft.world.BossEvent;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
@@ -41,7 +43,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 	private static final List<String> ROWS = Stream.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
 			"GUI scale", "Particles", "Key binds", "Resource packs", "Fullbright", "FPS", "Ping", "No fog", "Zoom key", "Coords", "Armor", "Potion timer", "Saturation",
 			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline").filter(name -> !name.equals("Saturation") || Modules.SATURATION.hasTile()).toList();
-	private static final List<String> TITLES = List.of("Minecraft", "On or off", "More", "Client mods", "On your screen", "Looks");
+	private static final List<String> TITLES = List.of("Minecraft", "Client mods");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -124,7 +126,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 			context.waitTick();
 		}
 		check(seen.containsAll(ROWS), "not every row can be seen at " + at + ", only " + seen.stream().distinct().toList());
-		check(seen.containsAll(TITLES), "not every group has its title at " + at + ", only " + seen.stream().distinct().toList());
+		check(seen.containsAll(TITLES), "not every column has its title at " + at + ", only " + seen.stream().distinct().toList());
 		context.takeScreenshot("favorites-end-" + at);
 		context.getInput().scroll(40);
 		for (int i = 0; i < 40; i++) context.getInput().scroll(1);
@@ -186,6 +188,11 @@ public final class FavoritesTest implements FabricClientGameTest {
 	private static void links(ClientGameTestContext context) {
 		click(context, "Key binds", 40);
 		context.waitForScreen(KeyBindsScreen.class);
+		context.takeScreenshot("favorites-key-binds");
+		context.getInput().scroll(-1000);
+		context.waitTick();
+		context.takeScreenshot("favorites-key-binds-end");
+		keyGroups(context);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitForScreen(MenuScreen.class);
 		MenuTest.settle(context);
@@ -197,6 +204,23 @@ public final class FavoritesTest implements FabricClientGameTest {
 		context.waitFor(mc -> !Game.loading(), 1200);
 		MenuTest.settle(context);
 		check(texts(context).contains("Zoom key"), "the resource packs do not come back to the favorites");
+	}
+
+	/** The keys of a mod that never told the game about their group belong at the end, and not before Movement. */
+	private static void keyGroups(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			// Not in the game's list of keys, because every key there has to stay the same for the other tests.
+			KeyMapping[] keys = Arrays.copyOf(mc.options.keyMappings, mc.options.keyMappings.length + 1);
+			KeyMapping stray = keys[keys.length - 1] = stray();
+			Arrays.sort(keys);
+			check(keys[0].getCategory() == KeyMapping.Category.MOVEMENT, "the first keys are those of " + keys[0].getCategory().id());
+			check(Stream.of(keys).skip(Stream.of(keys).takeWhile(k -> k != stray).count()).noneMatch(k -> k.getCategory() == KeyMapping.Category.MISC || k.getCategory() == KeyMapping.Category.DEBUG || k == PneumonoClient.MENU_KEY),
+					"a group that the game does not know comes before one that it knows");
+		});
+	}
+
+	private static KeyMapping stray() {
+		return new KeyMapping("key.othermod.stray", InputConstants.UNKNOWN.getValue(), new KeyMapping.Category(Identifier.fromNamespaceAndPath("othermod", "stray")));
 	}
 
 	private static void mods(ClientGameTestContext context) {

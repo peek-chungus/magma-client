@@ -18,14 +18,14 @@ class HudLayoutTest {
 	private static final List<Kind> KINDS = List.of(
 			new Kind("fps", Anchor.START, Anchor.START, 4, 4, 48, 14, 92, 14),
 			new Kind("cps", Anchor.START, Anchor.START, 4, 21, 52, 14, 58, 14),
-			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 56, 24, 80, 24),
+			new Kind("coordinates", Anchor.START, Anchor.START, 4, 55, 100, 24, 136, 24),
 			new Kind("ping", Anchor.START, Anchor.START, 4, 38, 34, 14, 40, 14),
 			new Kind("clock", Anchor.END, Anchor.END, -4, -4, 32, 14, 32, 14),
 			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 116, 44),
 			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 64, 78, 64, 78),
 			new Kind("armor", Anchor.CENTER, Anchor.END, 168, -4, 50, 92, 50, 109),
 			new Kind("items", Anchor.CENTER, Anchor.END, -210, -4, 42, 20, 114, 20),
-			new Kind("sprint", Anchor.START, Anchor.END, 4, -4, 52, 14, 64, 14));
+			new Kind("sprint", Anchor.START, Anchor.END, 4, -4, 58, 14, 64, 14));
 	private static final int ALL = (1 << KINDS.size()) - 1;
 	private static final int[][] WINDOWS = {{854, 480}, {1024, 768}, {1280, 720}, {1280, 800}, {1280, 1024}, {1366, 768}, {1440, 900}, {1600, 900}, {1680, 1050},
 			{1920, 1017}, {1920, 1080}, {1920, 1200}, {2560, 1080}, {2560, 1377}, {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}, {960, 1080}, {720, 1280}};

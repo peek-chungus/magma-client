@@ -110,6 +110,11 @@ public final class TextTest implements FabricClientGameTest {
 			return true;
 		}
 
+		/** Else the first picture can show it still fading in. */
+		@Override protected boolean comesUp() {
+			return false;
+		}
+
 		@Override
 		protected void drawUnder(Draw draw, int mouseX, int mouseY) {
 			draw.fill(0, 0, width, height, 0xFF202830);

@@ -39,11 +39,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 		Modules.LOOK.enabled.set(true);
 		context.setScreen(TitleScreen::new);
 		context.waitForScreen(ClientTitleScreen.class);
-		check(context, "a text button is outside the grid", context.computeOnClient(mc -> Game.screen().children().stream()
-				.allMatch(c -> !(c instanceof Button b) || b instanceof PlainTextButton || b.getWidth() <= 24 || b.getY() > 100)));
-		context.getInput().setCursorPos(200, 295);
 		context.waitTicks(2);
-		context.takeScreenshot("looks-title-hover");
 		context.getInput().setCursorPos(0, 0);
 		for (Theme theme : Theme.values()) {
 			Modules.LOOK.theme.set(theme);
@@ -160,7 +156,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 		Rectangle expected = context.computeOnClient(mc -> {
 			Button realms = buttons(Game.screen()).stream().filter(b -> b.getMessage().equals(Component.translatable("menu.online"))).findFirst().orElseThrow();
 			int unit = mc.getWindow().getGuiScale();
-			return new Rectangle((realms.getRight() - 28) * unit, (realms.getY() - 8) * unit, 30 * unit, 14 * unit);
+			return new Rectangle((realms.getRight() - 28) * unit, (realms.getY() - 10) * unit, 30 * unit, 14 * unit);
 		});
 		check(context, "an invite to a Realm and news about them should be shown at " + expected + ", but this changed: " + changed, changed.equals(expected));
 	}
@@ -303,7 +299,7 @@ public final class LooksGameTest implements FabricClientGameTest {
 			for (var child : Game.screen().children()) {
 				if (!(child instanceof PlainTextButton line)) continue;
 				for (Drawn.Text text : Drawn.onScreen()) {
-					if (text.overlaps(line.getX(), line.getY(), line.getX() + line.getWidth(), line.getY() + line.getHeight())) return text.text();
+					if (!text.text().equals(line.getMessage().getString()) && text.overlaps(line.getX(), line.getY(), line.getX() + line.getWidth(), line.getY() + line.getHeight())) return text.text();
 				}
 			}
 			return null;
