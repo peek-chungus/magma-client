@@ -154,6 +154,7 @@
 		"RenderSystemMixin",
 		"RenderTypeAccessor",
 		"ScreenEffectRendererMixin",
+		"ScreenshotCloseMixin",
 		"ScreenshotMixin",
 		"ScreenshotPopupMixin",
 		"SearchInBlocksMixin",
