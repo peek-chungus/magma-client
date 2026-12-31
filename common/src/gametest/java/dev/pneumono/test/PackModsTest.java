@@ -57,8 +57,8 @@ public final class PackModsTest implements FabricClientGameTest {
 			if (PackMods.SHULKERS.hasTile()) shulkers(context);
 			run(world, "clear @a");
 			context.waitTicks(60);
-			// Only the corner with the picture, because the potion's bubbles fly around the player.
-			if (PackMods.EFFECTS.hasTile()) shows(context, world, PackMods.EFFECTS, "effect give @a speed 3000 1", i -> new Rectangle(i.getWidth() * 15 / 16, 0, i.getWidth() / 16, i.getHeight() / 12));
+			// Only the inside of the picture in the corner, because the potion's bubbles fly around the player.
+			if (PackMods.EFFECTS.hasTile()) shows(context, world, PackMods.EFFECTS, "effect give @a speed 3000 1", i -> new Rectangle(i.getWidth() - 46, 6, 40, 40));
 			run(world, "effect clear @a");
 			if (PackMods.TOTEMS.hasTile()) shows(context, world, PackMods.TOTEMS, "item replace entity @a hotbar.4 with totem_of_undying", i -> new Rectangle(i.getWidth() / 4, i.getHeight() * 3 / 4, i.getWidth() / 2, i.getHeight() / 4));
 			run(world, "clear @a");

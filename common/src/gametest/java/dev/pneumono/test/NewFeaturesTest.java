@@ -245,7 +245,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a");
 		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 		timers.enabled.set(true);
-		timers.scale.set(1.8);
+		timers.scale.set(3.0);
+		// The clock is in the corner below the sidebar, so the sidebar moves down to it.
+		Modules.SIDEBAR_AND_CHAT.settings().forEach(Setting::reset);
+		Modules.SIDEBAR_AND_CHAT.enabled.set(true);
+		Modules.SIDEBAR_AND_CHAT.down.set(40.0);
 		// Wide enough for this box beside the hotbar, and as low as before.
 		context.getInput().resizeWindow(1280, 480);
 		context.waitFor(mc -> !sidebarShown(), 2400);
@@ -255,14 +259,16 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		int[] next = timers(context), sidebar = sidebar(context);
 		context.takeScreenshot("features-3-timers-and-sidebar");
 		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the clock at " + Arrays.toString(alone) + ", so this tests nothing");
-		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the clock at " + Arrays.toString(next) + " are over the sidebar at " + Arrays.toString(sidebar));
+		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the clock at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
 		run(world, "scoreboard objectives setdisplay sidebar");
 		context.waitTicks(5);
-		check(Arrays.equals(timers(context), next), "the clock jump while the server changes its sidebar");
+		check(Arrays.equals(timers(context), next), "the clock jumps while the server changes its sidebar");
 		context.waitFor(mc -> !sidebarShown(), 2400);
-		check(Arrays.equals(timers(context), alone), "the clock do not go back after the sidebar is gone");
+		check(Arrays.equals(timers(context), alone), "the clock does not go back after the sidebar is gone");
 		timers.enabled.reset();
 		timers.scale.reset();
+		Modules.SIDEBAR_AND_CHAT.down.reset();
+		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
 		context.getInput().resizeWindow(854, 480);
 	}
 

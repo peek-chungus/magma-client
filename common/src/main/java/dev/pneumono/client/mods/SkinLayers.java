@@ -5,6 +5,7 @@ import dev.tr7zw.skinlayers.accessor.SkullSettings;
 import dev.tr7zw.skinlayers.config.ConfigScreenProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 
@@ -39,7 +40,7 @@ public final class SkinLayers extends OtherMod {
 			ChunkPos middle = mc.player.chunkPosition();
 			int far = mc.options.getEffectiveRenderDistance() + 1;
 			ChunkPos.rangeClosed(middle, far).forEach(pos -> {
-				LevelChunk chunk = mc.level.getChunkSource().getChunkNow(pos.x, pos.z);
+				LevelChunk chunk = mc.level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getMinBlockX()), SectionPos.blockToSectionCoord(pos.getMinBlockZ()));
 				if (chunk == null) return;
 				chunk.getBlockEntities().values().forEach(block -> {
 					if (block instanceof SkullSettings head) {
