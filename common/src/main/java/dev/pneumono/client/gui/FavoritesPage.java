@@ -3,6 +3,7 @@ package dev.pneumono.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.pneumono.client.Modules;
 import dev.pneumono.client.PneumonoClient;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Theme;
@@ -121,7 +122,7 @@ final class FavoritesPage {
 						new Link("Resource packs", "Opens Minecraft's own list of resource packs", this::packs)),
 				new Column("Client mods", Stream.of(
 						new Mod(hud("fps")), new Mod(hud("ping")), new Mod(Modules.NO_FOG), new Mod(Modules.FULLBRIGHT), new ZoomKey(),
-						new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(hud("effects")), new Mod(Modules.SATURATION), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR),
+						new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(PackMods.EFFECTS), new Mod(Modules.SATURATION), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR),
 						new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE)).filter(row -> !(row instanceof Mod mod) || mod.module.hasTile()).toArray(Row[]::new)));
 		rows = columns.stream().flatMap(column -> column.rows.stream()).toList();
 		for (Row row : rows) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);

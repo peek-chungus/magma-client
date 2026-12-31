@@ -44,7 +44,6 @@ import java.util.function.Supplier;
 /** Features next to what a player can change in the game's own menus. Nearly all other tests run with the game as it comes. */
 public final class OptionsTest implements FabricClientGameTest {
 	private static final HudItem COORDINATES = item("coordinates");
-	private static final HudItem POTIONS = item("effects");
 	private final List<String> problems = new ArrayList<>();
 	private final List<String> said = new CopyOnWriteArrayList<>();
 
@@ -390,14 +389,6 @@ public final class OptionsTest implements FabricClientGameTest {
 		language(context, "ar_sa");
 		context.waitTicks(10);
 		BitSet arabic = text(context, "options-arabic", COORDINATES);
-		POTIONS.enabled.set(true);
-		world.getServer().runCommand("effect give @a fire_resistance 600 0 true");
-		context.waitTicks(20);
-		Rectangle box = area(context, POTIONS);
-		BufferedImage potions = picture(context, "options-arabic-potions");
-		check(!white(potions, box).isEmpty(), "the potion timers are not on the screen, so this tests nothing");
-		check(white(potions, new Rectangle(box.x + box.width, box.y, potions.getWidth() - box.x - box.width, box.height)).isEmpty(), "in Arabic, the name of a potion sticks out of its box");
-		POTIONS.enabled.set(false);
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(5);
 		context.takeScreenshot("options-arabic-menu");

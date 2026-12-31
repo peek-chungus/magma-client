@@ -16,10 +16,16 @@ claims here until they have been measured against normal Minecraft.
   client's settings from there too. On 26.4.1 the pause menu has two more normal buttons instead of a row of icons: Friends, and More for
   the rest of them. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, potion timer, clock, item counter
+- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, clock, item counter
 - Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
 - Armor next to the hotbar with its durability, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Off until you switch it on in our menu,
   which also opens its settings
+- Popular PvP mods made by others come along, each with its own switch in the Mods tab. All of them are off until you switch them on:
+  - [Marlow's Crystal Optimizer](https://modrinth.com/mod/marlow-crystal-optimizer): a crystal that you hit is gone at once
+  - [Hero's Anchor Optimizer](https://modrinth.com/mod/anchor) and [Consumable Optimizer](https://modrinth.com/mod/consumableoptimizer): the same for respawn anchors, and for eating and drinking (only 1.21.11)
+  - [Shield Fixes](https://modrinth.com/mod/complete-shield-fixes) (only 1.21.11) and [Shield Statuses](https://modrinth.com/mod/shield-statuses), which colors shields by whether they are up or broken
+  - [Combat Hitboxes+](https://modrinth.com/mod/combat-hitboxes-plus), [Totem Counter](https://modrinth.com/mod/totemcounter), [Shulker Box Tooltip](https://modrinth.com/mod/shulkerboxtooltip),
+    [Status Effect Timer](https://modrinth.com/mod/statuseffecttimer) and [3D Skin Layers](https://modrinth.com/mod/3dskinlayers)
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
@@ -57,7 +63,8 @@ claims here until they have been measured against normal Minecraft.
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
 It has no combat or movement cheats, and it adds no network packets of its own. AppleSkin tells servers while joining that
-it is there, also while it is switched off. Some servers do not allow showing saturation,
+it is there, also while it is switched off. Marlow's Crystal Optimizer, Consumable Optimizer and Shield Statuses tell them too, but only
+while you have them on. Servers can switch these three off for you, and the client obeys. Some servers do not allow crystal or anchor optimizers, hitboxes, showing saturation,
 fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
 and saturation are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
 banned for these. The auto clicker sends what a click of your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
