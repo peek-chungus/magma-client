@@ -235,7 +235,7 @@ public final class MixinTest implements FabricClientGameTest {
 			}
 			if (ours == null || options == null || leave == null || small == null) return "is missing";
 			if (leave.getY() != Math.max(lowest, options.getBottom()) + 4) return "moved the one that leaves the world to " + leave.getY();
-			return ours.getY() == options.getY() && ours.getX() >= leave.getRight() && ours.getRight() <= Game.screen().width ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
+			return ours.getY() == options.getY() && ours.getX() >= leave.getRight() && ours.getRight() <= Game.screen().width && ours.getWidth() == ours.getHeight() ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
 		});
 		check(where.isEmpty(), "our button in the pause menu " + where);
 		OtherMod.smallButton = false;

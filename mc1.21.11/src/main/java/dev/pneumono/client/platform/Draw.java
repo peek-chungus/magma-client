@@ -95,6 +95,11 @@ public final class Draw {
 		graphics.renderItem(stack, x, y);
 	}
 
+	/** One of the game's pictures for menus, like that of its buttons. */
+	public void sprite(Identifier sprite, int x, int y, int width, int height) {
+		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height);
+	}
+
 	/** Draws a part of a picture this big. The part and the whole picture are given in the picture's own dots. */
 	public void picture(Identifier picture, int x, int y, int width, int height, int left, int top, int partWidth, int partHeight, float wholeWidth, float wholeHeight) {
 		graphics.blit(picture, x, y, x + width, y + height, left / wholeWidth, (left + partWidth) / wholeWidth, top / wholeHeight, (top + partHeight) / wholeHeight);
