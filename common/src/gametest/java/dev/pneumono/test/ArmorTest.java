@@ -23,7 +23,7 @@ import java.util.List;
 public final class ArmorTest implements FabricClientGameTest {
 	/** Where the four slots are with the settings of our packs, in units of the game's GUI from the middle of the screen. With the numbers above them. */
 	private static final int LEFT = 98, WIDE = 82, HIGH = 22 + 9;
-	private static final HudItem EFFECTS = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
+	private static final HudItem CLOCK = Modules.HUD.stream().filter(m -> m.id.equals("clock")).findFirst().orElseThrow();
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -49,7 +49,7 @@ public final class ArmorTest implements FabricClientGameTest {
 				world.getServer().runCommand("item replace entity @a armor." + command);
 			context.waitTicks(20);
 			check(Pictures.differences(without, slots(context, "armor-2-on")) > 0, "the armor does not show next to the hotbar");
-			besideThePotionTimer(context, world);
+			besideTheClock(context);
 			click(context, InputConstants.MOUSE_BUTTON_LEFT);
 			context.setScreen(() -> null);
 			context.waitTicks(3);
@@ -78,7 +78,8 @@ public final class ArmorTest implements FabricClientGameTest {
 		} finally {
 			context.setScreen(() -> null);
 			Modules.ARMOR.enabled.reset();
-			EFFECTS.enabled.reset();
+			CLOCK.enabled.reset();
+			CLOCK.scale.reset();
 			context.runOnClient(mc -> mc.options.vignette().set(edge));
 		}
 	}
@@ -94,23 +95,30 @@ public final class ArmorTest implements FabricClientGameTest {
 		}
 	}
 
-	/** In a window this small, both would be at the same place. */
-	private static void besideThePotionTimer(ClientGameTestContext context, TestSingleplayerContext world) {
-		// It changes nothing that can be seen.
-		world.getServer().runCommand("effect give @a luck 1000 0 true");
-		EFFECTS.enabled.set(true);
+	/** In a window this small, a big clock would be at the same place. */
+	private static void besideTheClock(ClientGameTestContext context) {
+		CLOCK.enabled.set(true);
+		CLOCK.scale.set(2.0);
 		context.waitTicks(10);
-		context.takeScreenshot("armor-3-potion-timer");
-		boolean apart = context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(EFFECTS);
-			check(box.shown(), "the potion timer does not show");
+		context.takeScreenshot("armor-3-clock");
+		check(!overTheArmor(context), "the clock is over the armor");
+		Modules.ARMOR.enabled.set(false);
+		context.waitTicks(10);
+		check(overTheArmor(context), "without the armor, the clock is somewhere else too, so this tests nothing");
+		Modules.ARMOR.enabled.set(true);
+		CLOCK.enabled.set(false);
+		context.waitTicks(5);
+	}
+
+	/** Whether the clock is where the armor is. */
+	private static boolean overTheArmor(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			HudLayout.Box box = HudRenderer.OWN.box(CLOCK);
+			check(box.shown(), "the clock does not show");
 			float unit = Game.uiScale();
 			int left = mc.getWindow().getGuiScaledWidth() / 2 + LEFT, top = mc.getWindow().getGuiScaledHeight() - HIGH;
-			return (box.left() + box.fullWidth()) * unit <= left || box.left() * unit >= left + WIDE || (box.top() + box.fullHeight()) * unit <= top;
+			return (box.left() + box.fullWidth()) * unit > left && box.left() * unit < left + WIDE && (box.top() + box.fullHeight()) * unit > top;
 		});
-		check(apart, "the potion timer is over the armor");
-		EFFECTS.enabled.set(false);
-		world.getServer().runCommand("effect clear @a");
 	}
 
 	/** Uses the real tile. */

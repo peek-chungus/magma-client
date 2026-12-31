@@ -232,22 +232,22 @@ public final class LooksGameTest implements FabricClientGameTest {
 		context.takeScreenshot("looks-pause-no-icons");
 		Map<String, String> after = context.computeOnClient(mc -> places(Game.screen()));
 		List<String> icons = List.of("Other Players", "Report Bugs", "Give Feedback");
-		check(context, "without our look, the pause menu has only " + before.keySet(), before.keySet().containsAll(icons) && before.containsKey("Friends") && !before.containsKey("More..."));
+		check(context, "without our look, the pause menu has only " + before.keySet(), before.keySet().containsAll(icons) && before.containsKey("Friends") && !before.containsKey("Useless..."));
 		int[] row = {Integer.parseInt(before.get("Friends").split(" ")[1]), Integer.parseInt(before.get("Statistics").split(" ")[0])};
 		before.keySet().removeAll(icons);
 		before.put("Friends", before.get("Advancements").split(" ")[0] + " " + row[0] + " 98");
-		before.put("More...", row[1] + " " + row[0] + " 98");
+		before.put("Useless...", row[1] + " " + row[0] + " 98");
 		check(context, "the pause menu should have " + before + " but has " + after, before.equals(after));
-		press(context, "More...");
+		press(context, "Useless...");
 		context.waitTicks(3);
 		context.takeScreenshot("looks-pause-more");
 		String more = context.computeOnClient(mc -> buttons(Game.screen()).stream().map(b -> b.getMessage().getString()).toList().toString());
-		check(context, "the page behind More has " + more, more.equals("[Other Players, Report Bugs, Give Feedback, Back]"));
+		check(context, "the page behind it has " + more, more.equals("[Other Players, Report Bugs, Give Feedback, Back]"));
 		check(context, "the world runs on behind the page", context.computeOnClient(mc -> mc.isPaused()));
 		press(context, "Back");
 		context.waitForScreen(PauseScreen.class);
 		for (String name : icons) {
-			press(context, "More...");
+			press(context, "Useless...");
 			// Nobody else can join this world, so the first one can't be pressed otherwise.
 			context.runOnClient(mc -> buttons(Game.screen()).forEach(b -> b.active = true));
 			press(context, name);

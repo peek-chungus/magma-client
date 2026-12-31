@@ -13,8 +13,8 @@ claims here until they have been measured against normal Minecraft.
 - One menu for everything (Right Shift): a tile for each feature that glows while it is on, a tab with the mods that come along, search by typing, and a drag-and-drop HUD editor
 - Its own title screen, with a landscape of blocks and a volcano that throws sparks. Five themes change its time of day and
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
-  client's settings from there too. On 26.4.1 the pause menu has two more normal buttons instead of a row of icons: Friends, and More for
-  the rest of them. All of it can be turned off, and so can the smooth font
+  client's settings from there too. On 26.4.1 the pause menu has two more normal buttons instead of a row of icons: Friends, and Useless...
+  for the rest of them. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
 - HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, clock, item counter
 - Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Off until you switch it on in our menu
