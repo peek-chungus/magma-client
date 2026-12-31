@@ -43,9 +43,10 @@ the tick. Do not add anything that plays for the user or shows what the game hid
 - Freecam (`OwnCamera`) is off by default. The owner asked for it "without restrictions" (2026-12-30), so it also works on servers and
   goes through blocks there. It must say once that many servers do not allow it, and never hide from a server or an anticheat.
 - The packs have the mod AppleSkin, which announces `appleskin:saturation`, `appleskin:exhaustion` and `appleskin:natural_regeneration`
-  to every server, also while the player has it switched off. The owner decided that (2026-12-31), knowing that Hypixel sees it too and
-  that its rules do not clearly allow showing saturation. The mod only receives on these channels. The packet test allows these three
-  names and no others, and a mod that brings more needs its own decision.
+  to every server, also while the player has it switched off. The owner decided that (2026-12-31). They were told that Hypixel sees it
+  too, and that it shows saturation there although the rules do not clearly allow it. The mod only receives on these channels. The packet
+  test allows these three names and no others, and a mod that brings more needs its own decision. That Saturation is on by default is
+  the choice of the Claude session that built it, and the owner was told: whoever has AppleSkin expects to see it.
 
 The client does not switch features off on servers whose rules do not allow them. The owner decided that (2026-12-30) and had the
 "Server lock" that did so removed. It only tells the player, once per join (`ServerNotice`, with the rules in `ServerRules`).
