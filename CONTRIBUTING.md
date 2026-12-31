@@ -31,7 +31,7 @@ like that has to bring installed copies along, also in Prism's `instance.cfg`, w
 **Multiplayer**
 
 Do not send packets, register payload channels, change the client brand, skip or merge client ticks, or handle input outside
-the tick. Do not add anything that plays for the user or shows what the game hides. There are five exceptions:
+the tick. Do not add anything that plays for the user or shows what the game hides. There are six exceptions:
 
 - "No fog" is on by default, which the owner of the client decided.
 - "Play while loading" (`KeepPlaying`) shows the world behind the loading screen of resource packs and lets the player go on. The owner
@@ -47,6 +47,10 @@ the tick. Do not add anything that plays for the user or shows what the game hid
   too, and that it shows saturation there although the rules do not clearly allow it. The mod only receives on these channels. The packet
   test allows these three names and no others, and a mod that brings more needs its own decision. Saturation and Armor are off
   until the player switches them on in the Mods tab. AppleSkin still announces its three channels while it is off.
+- Three PvP mods in the packs tell servers about themselves, only while the player has them switched on in the Mods tab: Marlow's Crystal
+  Optimizer sends its version and uses `marlowcrystal:*`, and Consumable Optimizer and Shield Statuses use `walksylib:control`. All are off at
+  first. The owner picked these mods and said yes to servers seeing them (2026-12-31). While they are off, a server must hear nothing of
+  them. A server that switches one off is obeyed, never worked around.
 
 The client does not switch features off on servers whose rules do not allow them. The owner decided that (2026-12-30) and had the
 "Server lock" that did so removed. It only tells the player, once per join (`ServerNotice`, with the rules in `ServerRules`).

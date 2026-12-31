@@ -22,6 +22,8 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -120,6 +122,11 @@ public final class Game {
 	/** Whether the F3 screen is open. It fills the corners, so the HUD makes way. Hitboxes and chunk borders alone do not. */
 	public static boolean debugScreen() {
 		return Minecraft.getInstance().debugEntries.isOverlayVisible();
+	}
+
+	/** The boxes around everything that moves, the same as F3 and B. The game saves this. */
+	public static void showHitboxes(boolean show) {
+		Minecraft.getInstance().debugEntries.setStatus(DebugScreenEntries.ENTITY_HITBOXES, show ? DebugScreenEntryStatus.ALWAYS_ON : DebugScreenEntryStatus.NEVER);
 	}
 
 	/** The size of the client's menus and HUD next to the game's own GUI. */

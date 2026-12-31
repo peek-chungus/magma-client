@@ -8,6 +8,7 @@ import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.HudPresetScreen;
 import dev.pneumono.client.gui.MenuScreen;
 import dev.pneumono.client.gui.TuneScreen;
+import dev.pneumono.client.mods.PackMods;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.Module;
 import dev.pneumono.core.Setting;
@@ -220,7 +221,7 @@ public final class MenuTest implements FabricClientGameTest {
 		}
 		finds(context, "auto tune", "Auto-tune");
 		finds(context, "low end", "Auto-tune");
-		finds(context, "potion effects", "Potion timer");
+		if (PackMods.EFFECTS.hasTile()) finds(context, "potion effects", "Potion timer");
 		finds(context, "fps counter", "FPS");
 		finds(context, "edit hud", "Move things around");
 		finds(context, "items", "Item counter");

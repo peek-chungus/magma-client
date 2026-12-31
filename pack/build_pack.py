@@ -88,12 +88,14 @@ def update():
         while todo:
             folder, _, wanted = todo.pop(0).rpartition("/")
             wanted, _, early = wanted.partition("@")
+            # "mod:26.4" takes what the mod's page lists for that Minecraft. Only for a file that was tried with ours.
+            wanted, _, listed = wanted.partition(":")
             project = modrinth(f"project/{wanted}")
             slug = project["slug"]
             if slug in mods:
                 continue
             shader_pack = project["project_type"] == "shader"
-            versions = modrinth(f"project/{slug}/version", game_versions=[minecraft], loaders=["iris" if shader_pack else "fabric"])
+            versions = modrinth(f"project/{slug}/version", game_versions=[listed or minecraft], loaders=["iris" if shader_pack else "fabric"])
             allowed = [v for v in versions if v["version_type"] in ("release", early)]
             if not allowed:
                 sys.exit(f"{slug} has no stable version for Minecraft {minecraft}")

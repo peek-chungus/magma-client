@@ -16,18 +16,23 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.InputType;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.social.SocialInteractionsScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 
 /** Title screen, themes and HUD presets. */
@@ -204,12 +209,63 @@ public final class LooksGameTest implements FabricClientGameTest {
 			tabGoesDown(context);
 		}
 		brighterWhilePaused(context);
+		pauseIcons(context);
 		context.setScreen(() -> new MenuScreen(null));
 		context.waitTicks(2);
 		check(context, "settings that were opened in the middle of the game paused it", !context.computeOnClient(mc -> mc.isPaused()));
 		context.setScreen(() -> new PauseScreen(false));
 		check(context, "F3 and Esc should pause without any button", context.computeOnClient(mc -> buttons(Game.screen()).isEmpty()));
 		context.setScreen(() -> null);
+	}
+
+	/** 26.4.1 has a row of four icons there. With us these are two buttons like the others, which lead to the same, and nothing else moves. */
+	private static void pauseIcons(ClientGameTestContext context) {
+		if (!Language.getInstance().has("gui.friends.open")) return;
+		Modules.LOOK.gameButtons.set(false);
+		context.setScreen(() -> new PauseScreen(true));
+		context.waitTicks(3);
+		context.takeScreenshot("looks-pause-icons");
+		Map<String, String> before = context.computeOnClient(mc -> places(Game.screen()));
+		Modules.LOOK.gameButtons.reset();
+		context.setScreen(() -> new PauseScreen(true));
+		context.waitTicks(3);
+		context.takeScreenshot("looks-pause-no-icons");
+		Map<String, String> after = context.computeOnClient(mc -> places(Game.screen()));
+		List<String> icons = List.of("Other Players", "Report Bugs", "Give Feedback");
+		check(context, "without our look, the pause menu has only " + before.keySet(), before.keySet().containsAll(icons) && before.containsKey("Friends") && !before.containsKey("Useless..."));
+		int[] row = {Integer.parseInt(before.get("Friends").split(" ")[1]), Integer.parseInt(before.get("Statistics").split(" ")[0])};
+		before.keySet().removeAll(icons);
+		before.put("Friends", before.get("Advancements").split(" ")[0] + " " + row[0] + " 98");
+		before.put("Useless...", row[1] + " " + row[0] + " 98");
+		check(context, "the pause menu should have " + before + " but has " + after, before.equals(after));
+		press(context, "Useless...");
+		context.waitTicks(3);
+		context.takeScreenshot("looks-pause-more");
+		String more = context.computeOnClient(mc -> buttons(Game.screen()).stream().map(b -> b.getMessage().getString()).toList().toString());
+		check(context, "the page behind it has " + more, more.equals("[Other Players, Report Bugs, Give Feedback, Back]"));
+		check(context, "the world runs on behind the page", context.computeOnClient(mc -> mc.isPaused()));
+		press(context, "Back");
+		context.waitForScreen(PauseScreen.class);
+		for (String name : icons) {
+			press(context, "Useless...");
+			// Nobody else can join this world, so the first one can't be pressed otherwise.
+			context.runOnClient(mc -> buttons(Game.screen()).forEach(b -> b.active = true));
+			press(context, name);
+			context.waitForScreen(name.equals(icons.getFirst()) ? SocialInteractionsScreen.class : ConfirmLinkScreen.class);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitForScreen(PauseScreen.class);
+		}
+		press(context, "Friends");
+		context.waitTicks(3);
+		context.takeScreenshot("looks-pause-friends");
+		check(context, "the button for friends opens nothing", context.computeOnClient(mc -> Game.screen() != null && !(Game.screen() instanceof PauseScreen)));
+	}
+
+	/** Where each button is, and how wide. */
+	private static Map<String, String> places(Screen screen) {
+		Map<String, String> places = new TreeMap<>();
+		for (Button b : buttons(screen)) places.put(b.getMessage().getString(), b.getX() + " " + b.getY() + " " + b.getWidth());
+		return places;
 	}
 
 	/** The Tab key goes from row to row until it has been to every wide button. Icons may come in between. */
