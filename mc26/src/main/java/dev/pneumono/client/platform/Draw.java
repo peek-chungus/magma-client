@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -103,6 +105,12 @@ public final class Draw {
 	/** Draws a part of a picture this big. The part and the whole picture are given in the picture's own dots. */
 	public void picture(Identifier picture, int x, int y, int width, int height, int left, int top, int partWidth, int partHeight, float wholeWidth, float wholeHeight) {
 		graphics.blit(picture, x, y, x + width, y + height, left / wholeWidth, (left + partWidth) / wholeWidth, top / wholeHeight, (top + partHeight) / wholeHeight);
+	}
+
+	/** A strip of the fire that the game shows to who burns, from {@code from} to {@code to} of its width. It burns as in the game, also with a resource pack. */
+	public void fire(int x1, int y1, int x2, int y2, float from, float to) {
+		TextureAtlasSprite fire = Minecraft.getInstance().getAtlasManager().get(ModelBakery.FIRE_1);
+		graphics.blit(fire.atlasLocation(), x1, y1, x2, y2, fire.getU(from), fire.getU(to), fire.getV0(), fire.getV1());
 	}
 
 	public void clip(int x1, int y1, int x2, int y2) {

@@ -30,6 +30,9 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Unit;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
@@ -63,6 +66,16 @@ public final class Game {
 
 	public static ChatComponent chat() {
 		return Minecraft.getInstance().gui.getChat();
+	}
+
+	/** What a text says, without its looks. */
+	public static String plain(FormattedText text) {
+		return text.getString();
+	}
+
+	/** Goes through the parts of a text with their looks. */
+	public static void visit(FormattedText text, FormattedText.StyledContentConsumer<Unit> parts) {
+		text.visit(parts, Style.EMPTY);
 	}
 
 	/** Has the game look again whether VSync should be on. A benchmark runs without it, whatever the player has set. */

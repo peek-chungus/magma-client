@@ -31,6 +31,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.Holder;
 import com.mojang.blaze3d.Blaze3D;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Unit;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Entity;
@@ -64,6 +67,16 @@ public final class Game {
 
 	public static ChatComponent chat() {
 		return Minecraft.getInstance().gui.hud.getChat();
+	}
+
+	/** What a text says, without its looks. */
+	public static String plain(FormattedText text) {
+		return text.getString(FormattedText.DEFAULT_MAX_ITERATION);
+	}
+
+	/** Goes through the parts of a text with their looks. */
+	public static void visit(FormattedText text, FormattedText.StyledContentConsumer<Unit> parts) {
+		text.visitUnbounded(parts, Style.EMPTY);
 	}
 
 	/** Has the game look again whether VSync should be on. */

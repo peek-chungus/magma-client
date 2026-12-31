@@ -102,6 +102,8 @@ public final class MenuScreen extends ClientScreen {
 	private KeyStop powerStop;
 	private final List<KeyStop> rowStops = new ArrayList<>();
 	private SmoothBox search;
+	/** For the text of the open feature, or null if it has none. */
+	private SmoothBox textBox;
 	/** Whether the tabs have room for pictures. */
 	private boolean pictures;
 	/** Each of these belongs to a feature, a setting, a tab or a cape: how far it is lit, and how far it is on. */
@@ -332,7 +334,7 @@ public final class MenuScreen extends ClientScreen {
 	private void initSettings(Module m) {
 		if (search != null) Game.typing(search, false);
 		// No taller than its settings need, but it stays where it was. The capes need the room for their pictures.
-		body = m == Modules.CAPES ? tilesBody : Math.min(tilesBody, Math.max(4, m.settings().size()) * SETTING_ROW + 4);
+		body = m == Modules.CAPES || m == Modules.LOW_FIRE ? tilesBody : Math.min(tilesBody, Math.max(4, m.settings().size()) * SETTING_ROW + 4);
 		Button back = Button.builder(Component.literal("< Back"), b -> onClose()).bounds(left() + PAD, top() + 8, BACK, TAB_HEIGHT).build();
 		ButtonLook.set(back, new ButtonLook(ButtonLook.Kind.PLAIN, null, "Back"));
 		addRenderableWidget(back);
@@ -348,6 +350,8 @@ public final class MenuScreen extends ClientScreen {
 			rowStops.add(addRenderableWidget(KeyStop.of(left() + PAD, bodyTop() + i * SETTING_ROW, panelWidth() - 2 * PAD, SETTING_ROW,
 					() -> m.shownSettings().get(firstRow + row), event -> KeyStop.change(m.shownSettings().get(firstRow + row), event))));
 		}
+		textBox = null;
+		for (Setting<?> s : m.settings()) if (s instanceof Setting.Text text) addTextBox(text);
 		placeRows();
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
@@ -363,7 +367,18 @@ public final class MenuScreen extends ClientScreen {
 			// Also what it shows of another feature.
 			m.shownSettings().forEach(Setting::reset);
 			Snapshot.reset(m);
+			if (textBox != null) m.settings().forEach(s -> {
+				if (s instanceof Setting.Text text) textBox.setValue(text.get());
+			});
 		})));
+	}
+
+	private void addTextBox(Setting.Text text) {
+		textBox = new SmoothBox(sliderLeft() + 4, 0, right() - PAD - 12 - sliderLeft(), 10, dots(), text.name);
+		textBox.setMaxLength(text.most);
+		textBox.setValue(text.get());
+		textBox.setResponder(text::set);
+		addRenderableWidget(textBox);
 	}
 
 	/** The key that belongs to a feature and that the player can pick in its settings, or null. */
@@ -389,7 +404,18 @@ public final class MenuScreen extends ClientScreen {
 	private void placeRows() {
 		int settings = open.shownSettings().size();
 		firstRow = Math.clamp(firstRow, 0, lastRow());
-		for (int i = 0; i < rowStops.size(); i++) rowStops.get(i).active = firstRow + i < settings;
+		for (int i = 0; i < rowStops.size(); i++) rowStops.get(i).active = firstRow + i < settings && !(open.shownSettings().get(firstRow + i) instanceof Setting.Text);
+		if (textBox == null) return;
+		int row = textRow();
+		textBox.setVisible(row >= 0 && row < settingRows());
+		textBox.setY(bodyTop() + row * SETTING_ROW + (SETTING_ROW - 10) / 2 + 1);
+	}
+
+	/** Which row on screen has the text box. */
+	private int textRow() {
+		List<Setting<?>> settings = open.shownSettings();
+		for (int i = 0; i < settings.size(); i++) if (settings.get(i) instanceof Setting.Text) return i - firstRow;
+		return -1;
 	}
 
 	/** The words are for the search, next to the label. */
@@ -559,6 +585,11 @@ public final class MenuScreen extends ClientScreen {
 		paint.done();
 		// These two are made of the game's own squares.
 		if (open == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
+		if (open == Modules.LOW_FIRE) {
+			int top = bodyTop() + open.shownSettings().size() * SETTING_ROW + 6, high = bodyTop() + body - top - 2, wide = Math.min(right() - left() - 2 * PAD, Math.round(high * FirePreview.SHAPE));
+			high = Math.round(wide / FirePreview.SHAPE);
+			FirePreview.draw(draw, (left() + right() - wide) / 2, top, wide, high, Modules.LOW_FIRE.drop.get().floatValue());
+		}
 		if (open == Modules.CAPES) for (Capes.Design design : Capes.Design.values()) {
 			Modules.CAPES.drawPreview(draw, design, (capeLeft(design.ordinal()) + capeLeft(design.ordinal() + 1) - GAP - 10 * capeCell()) / 2, capesTop() + 6, capeCell());
 		}
@@ -722,6 +753,10 @@ public final class MenuScreen extends ClientScreen {
 				}
 			}
 			case Setting.Choice<?> c -> Shapes.choice(paint, theme, c.display(), sliderLeft(), valueRight, middle, light, mouseX);
+			case Setting.Text t -> {
+				Shapes.field(paint, theme, sliderLeft() - 4, middle - 6.5F, valueRight - sliderLeft() + 4, 13, Math.max(light, textBox.isFocused() ? 1 : 0));
+				textBox.write(paint, theme);
+			}
 			case Setting.Num n -> {
 				String value = n.display();
 				paint.text(value, valueRight - paint.width(value, Shapes.TEXT, false), middle, Shapes.TEXT, false, theme.accent);
@@ -897,6 +932,7 @@ public final class MenuScreen extends ClientScreen {
 		if (row < 0 || row >= settingRows() || firstRow + row >= open.shownSettings().size()) return false;
 		switch (open.shownSettings().get(firstRow + row)) {
 			case Setting.Bool b -> b.toggle();
+			case Setting.Text t -> setFocused(textBox);
 			case Setting.Choice<?> c when c.get() instanceof Theme -> {
 				for (Theme t : Theme.values()) {
 					if (overSwatch(t, event.x())) Modules.LOOK.theme.set(t);
@@ -977,6 +1013,12 @@ public final class MenuScreen extends ClientScreen {
 			InputConstants.Key key = event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event);
 			if (waitingFor != null) bindOpen(key);
 			else bindZoom(key);
+			return true;
+		}
+		if (open != null && textBox != null && getFocused() == textBox && !event.isEscape() && !event.isCycleFocus()) {
+			// Shift is needed for big letters, also when it is the key that closes the menu.
+			if (event.isConfirmation()) setFocused(null);
+			else textBox.keyPressed(event);
 			return true;
 		}
 		boolean typing = open == null && getFocused() == search;
