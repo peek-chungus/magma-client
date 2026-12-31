@@ -19,7 +19,7 @@ public final class AppleSkinSwitch implements AppleSkinApi {
 	}
 
 	/** Baseline mode leaves other mods alone. */
-	private static boolean off() {
+	public static boolean off() {
 		return !PneumonoClient.BASELINE && !Modules.SATURATION.on();
 	}
 }

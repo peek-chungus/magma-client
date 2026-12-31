@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** The Saturation tile switches the mod AppleSkin while the game runs, and leaves its settings alone. Only runs next to that mod. */
 public final class AppleSkinTest implements FabricClientGameTest {
@@ -72,6 +73,9 @@ public final class AppleSkinTest implements FabricClientGameTest {
 			});
 			set(parts, true);
 			check(described(context) == 2, "AppleSkin adds " + (described(context) - 1) + " lines to the description of food");
+			context.runOnClient(mc -> F3.pin(mc, Set.of("food_stats")));
+			context.waitTicks(3);
+			check(inF3(context), "AppleSkin's numbers are not in F3 for a player who put them there");
 			context.takeScreenshot("appleskin-3-on");
 			click(context);
 			check(!Modules.SATURATION.on(), "the tile does not switch it off");
@@ -80,16 +84,24 @@ public final class AppleSkinTest implements FabricClientGameTest {
 				context.waitTicks(3);
 			}
 			check(described(context) == 1, "something of AppleSkin is left in the description of food after switching it off");
+			check(!inF3(context), "AppleSkin's numbers are left in F3 after switching it off");
 			click(context);
-			check(Modules.SATURATION.on() && described(context) == 2, "the tile does not switch it on again");
+			check(Modules.SATURATION.on() && described(context) == 2 && inF3(context), "the tile does not switch it on again");
 			check(Pictures.differences(without, bars(context, "appleskin-5-on-again")) > 0, "nothing shows after switching it on again");
 			parts.forEach((part, own) -> check(get(part), part.getName() + " of AppleSkin changed"));
 			check(settings.equals(settings()), "the switch changed AppleSkin's settings from " + settings + " to " + settings());
 		} finally {
 			parts.forEach(AppleSkinTest::set);
 			Modules.SATURATION.enabled.reset();
-			context.runOnClient(mc -> mc.options.vignette().set(edge));
+			context.runOnClient(mc -> {
+				mc.options.vignette().set(edge);
+				F3.reset(mc);
+			});
 		}
+	}
+
+	private static boolean inF3(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> F3.pieces(mc).stream().anyMatch(piece -> piece.toString().contains("3.5")));
 	}
 
 	/** Uses the real tile. */
