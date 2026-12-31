@@ -50,7 +50,11 @@ public final class ScreenshotScreen extends ClientScreen {
 	private final Motion[] tools = {new Motion(), new Motion(), new Motion()};
 	private Button all;
 	private Button favorites;
+	private final Map<Shot, String> dates = new HashMap<>();
 	private String count = "";
+	/** What it says while there are none. */
+	private String nothing = "";
+	private boolean found;
 
 	public ScreenshotScreen(Screen parent) {
 		super(Component.literal("Screenshots"), parent);
@@ -123,14 +127,17 @@ public final class ScreenshotScreen extends ClientScreen {
 	}
 
 	private void refresh() {
-		if (version == Shots.version()) return;
+		if (version == Shots.version() && found == Shots.found()) return;
+		found = Shots.found();
 		version = Shots.version();
 		Shot was = chosen >= 0 && chosen < shots.size() ? shots.get(chosen) : null;
 		shots = onlyFavorites ? Shots.all().stream().filter(Shots::favorite).toList() : Shots.all();
 		int same = ShotArt.find(shots, was);
 		chosen = same >= 0 ? same : Math.min(chosen, shots.size() - 1);
 		lights.keySet().retainAll(shots);
+		dates.keySet().retainAll(shots);
 		count = shots.isEmpty() ? "" : Integer.toString(shots.size());
+		nothing = onlyFavorites && !Shots.all().isEmpty() ? "No favorites yet. Click the star on a picture" : found ? "No screenshots yet. Take one with " + minecraft.options.keyScreenshot.getTranslatedKeyMessage().getString() : "";
 		scroll = Math.clamp(scroll, 0, most());
 	}
 
@@ -210,9 +217,8 @@ public final class ScreenshotScreen extends ClientScreen {
 		paint.text("Screenshots", left() + 16, middle, Shapes.HEADING, true, theme.text);
 		paint.text(count, left() + 84 + 38 + 56 + 8, middle, Shapes.TEXT, false, theme.dim);
 		if (shots.isEmpty()) {
-			String text = onlyFavorites && !Shots.all().isEmpty() ? "No favorites yet. Click the star on a picture" : Shots.found() ? "No screenshots yet. Take one with " + minecraft.options.keyScreenshot.getTranslatedKeyMessage().getString() : "";
 			paint.icon(onlyFavorites ? "favorites" : "screenshots", width / 2F - 12, height / 2F - 20, 24, Theme.alpha(theme.text, 70), Theme.alpha(theme.text, 70));
-			paint.centered(text, width / 2F, height / 2F + 16, Shapes.TEXT, false, theme.dim);
+			paint.centered(nothing, width / 2F, height / 2F + 16, Shapes.TEXT, false, theme.dim);
 		}
 		paint.done();
 		shownScroll = scrolling.follow(scroll);
@@ -259,7 +265,7 @@ public final class ScreenshotScreen extends ClientScreen {
 		for (ShotArt.Tool tool : ShotArt.TOOLS) {
 			ShotArt.tool(paint, theme, tool, shot, toolX(i, tool), y + 4, SIDE, over ? tools[tool.ordinal()].go(tool == on) : 0, tool == ShotArt.Tool.DELETE && shot.equals(sure));
 		}
-		String text = shot.equals(said) && System.nanoTime() < sayingUntil ? saying : on != null ? on.label(shot, shot.equals(sure)) : shot.equals(sure) ? "Press Delete again" : ShotArt.date(shot);
+		String text = shot.equals(said) && System.nanoTime() < sayingUntil ? saying : on != null ? on.label(shot, shot.equals(sure)) : shot.equals(sure) ? "Press Delete again" : dates.computeIfAbsent(shot, ShotArt::date);
 		paint.text(paint.fit(text, Shapes.TEXT, false, cell - 12), x + 6, y + high - 8, Shapes.TEXT, false, 0xFFFFFFFF);
 		paint.fade(1);
 	}

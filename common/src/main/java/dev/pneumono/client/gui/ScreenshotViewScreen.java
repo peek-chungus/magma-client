@@ -10,6 +10,7 @@ import dev.pneumono.client.shots.ShotCopy;
 import dev.pneumono.client.shots.ShotPictures;
 import dev.pneumono.client.shots.Shots;
 import dev.pneumono.core.Theme;
+import dev.pneumono.core.Wheel;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -31,6 +32,7 @@ public final class ScreenshotViewScreen extends ClientScreen {
 	private String said = "";
 	private long saidUntil;
 	private final Motion ready = new Motion();
+	private final Wheel wheel = new Wheel();
 
 	ScreenshotViewScreen(ScreenshotScreen list, Shot shot) {
 		super(Component.literal("Screenshot"), list);
@@ -94,6 +96,7 @@ public final class ScreenshotViewScreen extends ClientScreen {
 	}
 
 	private void go(int by) {
+		if (by == 0) return;
 		List<Shot> shots = list.shots();
 		int i = ShotArt.find(shots, shot) + by;
 		if (i < 0 || i >= shots.size()) return;
@@ -202,7 +205,7 @@ public final class ScreenshotViewScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		if (scrollY != 0) go(scrollY > 0 ? -1 : 1);
+		go(-wheel.turn(scrollY / minecraft.options.mouseWheelSensitivity().get()));
 		return true;
 	}
 
