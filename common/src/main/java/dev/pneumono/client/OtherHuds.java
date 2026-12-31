@@ -13,7 +13,11 @@ import java.util.TreeSet;
  */
 public final class OtherHuds {
 	/** These only change how the game's own HUD looks or is drawn. */
-	private static final String[] HARMLESS = {"net.minecraft.", "net.fabricmc.", "dev.pneumono.", "net.raphimc.immediatelyfast.", "net.caffeinemc.", "net.vulkanmod.", "net.irisshaders."};
+	private static final String[] HARMLESS = {"net.minecraft.", "net.fabricmc.", "dev.pneumono.", "net.raphimc.immediatelyfast.", "net.caffeinemc.", "net.vulkanmod.", "net.irisshaders.",
+			// Draws on the hunger bar and the hearts, and only with what changes once per tick.
+			"squeek.appleskin.",
+			// Draws slots like those of the hotbar. The little jumps of its warning come once per tick then.
+			"ru.berdinskiybear.armorhud."};
 	private static Boolean found;
 
 	private OtherHuds() {}

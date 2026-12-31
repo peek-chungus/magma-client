@@ -214,26 +214,30 @@ public final class MixinTest implements FabricClientGameTest {
 		context.setScreen(TitleScreen::new);
 	}
 
-	/** Our button goes above the one that leaves the world and is as wide, whatever small buttons are further down. */
+	/** Our button goes next to the options, and all of the game's buttons stay where they are without us, whatever small buttons are further down. */
 	private void pauseMenu(ClientGameTestContext context) {
 		OtherMod.smallButton = true;
 		context.setScreen(() -> new PauseScreen(true));
 		context.waitTicks(3);
+		context.takeScreenshot("mixin-pause-menu");
 		String where = context.computeOnClient(mc -> {
-			AbstractWidget ours = null, leave = null, small = null;
+			AbstractWidget ours = null, options = null, leave = null, small = null;
+			int lowest = 0;
 			for (GuiEventListener child : Game.screen().children()) {
 				if (!(child instanceof AbstractWidget w)) continue;
 				switch (w.getMessage().getString()) {
 					case "Client settings" -> ours = w;
+					case "Options..." -> options = w;
 					case "Save and Quit to Title" -> leave = w;
 					case "W" -> small = w;
-					default -> {}
+					default -> lowest = Math.max(lowest, w.getBottom());
 				}
 			}
-			if (ours == null || leave == null || small == null) return "is missing";
-			return ours.getWidth() == leave.getWidth() && ours.getX() == leave.getX() && ours.getBottom() + 4 == leave.getY() ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
+			if (ours == null || options == null || leave == null || small == null) return "is missing";
+			if (leave.getY() != Math.max(lowest, options.getBottom()) + 4) return "moved the one that leaves the world to " + leave.getY();
+			return ours.getY() == options.getY() && ours.getX() >= leave.getRight() && ours.getRight() <= Game.screen().width ? "" : "is at " + ours.getX() + "," + ours.getY() + " and " + ours.getWidth() + " wide";
 		});
-		check(where.isEmpty(), "another mod has a small button at the bottom of the pause menu, and our button there " + where);
+		check(where.isEmpty(), "our button in the pause menu " + where);
 		OtherMod.smallButton = false;
 		context.setScreen(() -> null);
 	}
@@ -303,6 +307,7 @@ public final class MixinTest implements FabricClientGameTest {
 	private void capeForOthers(ClientGameTestContext context) {
 		PlayerSkin own = context.computeOnClient(mc -> mc.player.getSkin());
 		Modules.CAPES.enabled.set(true);
+		Modules.CAPES.animated.set(false); // VisualTest looks at the moving ones
 		for (Capes.Design design : Capes.Design.values()) {
 			Modules.CAPES.design.set(design);
 			PlayerSkin worn = context.computeOnClient(mc -> mc.player.getSkin());
@@ -310,6 +315,7 @@ public final class MixinTest implements FabricClientGameTest {
 			check(cape.equals("pneumono:cape/" + design.name().toLowerCase()) && worn.body().equals(own.body()) && worn.model() == own.model(), "the cape " + design + " is " + cape + " for other mods");
 			check(context.computeOnClient(mc -> mc.player.getSkin() == worn && Modules.CAPES.dress(worn, true) == worn), "each question for the cape makes a new skin");
 		}
+		Modules.CAPES.animated.reset();
 		Modules.CAPES.enabled.set(false);
 		check(context.computeOnClient(mc -> mc.player.getSkin()).equals(own), "other mods still see a cape after Capes was switched off");
 	}

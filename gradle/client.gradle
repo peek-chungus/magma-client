@@ -7,6 +7,17 @@ version = "${rootProject.version}+mc${minecraft_version}"
 
 repositories {
 	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
 }
 
 sourceSets {
@@ -94,7 +105,11 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 	def folder = file('build/run/clientGameTest/shader-mod')
 	def making = file('build/run/clientGameTest/.pneumono/new-classes.txt')
 	def again = project.findProperty('startTest') == 'again'
+	// The library of uku's Armor HUD puts a button into the game's menus otherwise, which our packs switch off.
+	def packed = rootProject.file('pack/config/ukulib/ukulib.toml'), played = file('build/run/clientGameTest/config/ukulib.toml')
 	doFirst {
+		played.parentFile.mkdirs()
+		played.bytes = packed.bytes
 		folder.mkdirs()
 		new File(folder, 'waiting.jar').createNewFile()
 		// After the last game is gone, its class archive is still being made.

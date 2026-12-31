@@ -10,6 +10,7 @@ import dev.pneumono.client.platform.Game;
 import dev.pneumono.client.platform.TitleBase;
 import dev.pneumono.core.Theme;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.components.Tooltip;
@@ -94,25 +95,29 @@ public final class ClientTitleScreen extends TitleBase {
 	 */
 	public static void addSettingsButton(Screen screen) {
 		if (plain(screen)) Game.addWidget(screen, settingsButton(screen).bounds(4, 4, COLUMN, 20).build());
-		else if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) addAboveLast(pause);
+		else if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) addBesideOptions(pause);
 	}
 
-	/** Takes the place of the button that leaves the world and moves that one down, so it stays the last. */
-	private static void addAboveLast(PauseScreen screen) {
-		Button last = null;
-		for (GuiEventListener child : screen.children()) {
-			// Other mods put small buttons lower down, such as Essential under the player's picture.
-			if (child instanceof Button button && button.getWidth() >= COLUMN && (last == null || button.getY() > last.getY())) last = button;
+	/** To the right of the game's options. The game's own buttons stay where they are, because players press them without looking. */
+	private static void addBesideOptions(PauseScreen screen) {
+		Button options = null;
+		int x = 0;
+		for (GuiEventListener child : screen.children()) if (child instanceof Button button && key(button).equals(OPTIONS)) options = button;
+		// Behind the last one in that row, also if that belongs to another mod.
+		if (options != null) for (GuiEventListener child : screen.children()) {
+			if (child instanceof Button button && button.getY() < options.getBottom() && button.getBottom() > options.getY()) x = Math.max(x, button.getRight() + 8);
+			// The Tab key would get to those below before the new one.
+			if (child instanceof AbstractWidget widget && widget.getY() >= options.getBottom()) widget.setTabOrderGroup(1);
 		}
-		if (last == null || last.getBottom() + 4 + last.getHeight() > screen.height) return;
-		Button.Builder settings = settingsButton(screen).bounds(last.getX(), last.getY(), last.getWidth(), last.getHeight());
+		int width = Math.min(COLUMN, screen.width - x - 4);
+		boolean fits = options != null && width >= 40;
+		Button.Builder settings = settingsButton(screen);
+		if (fits) settings.bounds(x, options.getY(), width, options.getHeight());
+		else settings.bounds(screen.width - COLUMN - 4, 4, COLUMN, 20);
 		KeyMapping key = PneumonoClient.MENU_KEY, other = OwnKeys.takenBy(key);
 		if (other != null) settings.tooltip(Tooltip.create(Component.literal(OwnKeys.taken(key, other) + ". To open these with a key, pick another one in the game's Controls")));
 		else if (!key.isUnbound()) settings.tooltip(Tooltip.create(Component.empty().append(key.getTranslatedKeyMessage()).append(" opens them while you play")));
 		Game.addWidget(screen, settings.build());
-		last.setY(last.getBottom() + 4);
-		// The Tab key would still get there before the new one.
-		last.setTabOrderGroup(1);
 	}
 
 	private static Button.Builder settingsButton(Screen parent) {

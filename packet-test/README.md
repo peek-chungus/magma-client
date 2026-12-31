@@ -90,7 +90,7 @@ ours --out LAB/ours-3.jsonl --only idle --foe
 | Check | What would fail it |
 |---|---|
 | Joining | Different packets or contents while logging in, or while being moved to another server |
-| Custom payloads | A mod announcing itself or its channels |
+| Custom payloads | A mod announcing itself or its channels, except the three channels of AppleSkin (`ALLOWED_CHANNELS`) |
 | Packets per action | A missing or extra attack, click, sprint or movement packet |
 | Order | Packets in an order the normal game never uses, within an action or a tick |
 | Keys and sprinting | Other keys down than in the normal game, or a sprint that starts or stops at another point |

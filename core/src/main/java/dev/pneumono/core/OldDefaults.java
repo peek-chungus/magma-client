@@ -18,7 +18,6 @@ final class OldDefaults {
 			"coordinates.enabled", JsonParser.parseString("true"),
 			"effects.position", position("END", "CENTER", -4, 0),
 			"keystrokes.position", position("START", "END", 4, -60),
-			"armor.position", position("END", "END", -4, -24),
 			"background_fps.limit", JsonParser.parseString("15"));
 
 	private OldDefaults() {}

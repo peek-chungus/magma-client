@@ -15,8 +15,11 @@ claims here until they have been measured against normal Minecraft.
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
   client's settings from there too. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
-- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
+- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, potion timer, clock, item counter
+- Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Our menu switches it on and off
+- Armor next to the hotbar, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Our menu switches it on and off
+  and opens its settings
+- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
   from a player who stands still. Freecam also flies through blocks, if you like
@@ -27,7 +30,7 @@ claims here until they have been measured against normal Minecraft.
 - Anti-drop, off until you switch it on in the PvP tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
 - A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off
-- Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six capes that only you can see
+- Motion blur that lasts equally long at any FPS, no fog in the distance (and in the Nether, a setting if you use Sodium), a live fog editor, and six moving capes that only you can see
 - Less input delay: the mouse is read again right before each frame is drawn. On 1.21.11 without VulkanMod, fewer finished frames wait in line too
 - Smooth motion: movement is drawn at the exact time of each frame, not rounded to a millisecond
 - Fewer freezes: gets menus, blocks, mobs and shaders ready while you are on the title screen, not the moment you first need them.
@@ -52,9 +55,10 @@ claims here until they have been measured against normal Minecraft.
   only if you say yes. One button for a low-end mode, and one to undo. What it finds out about your PC stays on your PC
 - A built-in benchmark that saves its results, and a baseline mode (`-Dpneumono.baseline=true`) to compare against
 
-It has no combat or movement cheats, and it adds no network packets of its own. Some servers do not allow
+It has no combat or movement cheats, and it adds no network packets of its own. AppleSkin tells servers while joining that
+it is there, also while it is switched off. Some servers do not allow showing saturation,
 fullbright, Freelook, Freecam, seeing without fog or sprinting without a key, and many do not allow auto clickers. All but No fog
-are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
+and saturation are off by default. The client does not turn anything off by itself on a server, so read the rules of the one you play on: you can be
 banned for these. The auto clicker sends what a click of your own sends, once per game tick at most. It waits while a player is in front of you, and its random pauses are no protection from a ban.
 
 ## Install (Windows)
@@ -104,6 +108,7 @@ started and joined a server. With what the updater downloads, this is everything
 | `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
 
 The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
+The library of uku's Armor HUD (ukulib) can send a log to `api.mclo.gs`, but only if one of its settings files is broken and you press the button for it.
 Mods that you add yourself may connect to other places.
 
 ## Build

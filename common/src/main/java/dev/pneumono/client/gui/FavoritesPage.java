@@ -26,6 +26,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * What nearly everyone changes on a new install, on one page: Minecraft's own settings and the features of the client, with a
@@ -118,14 +119,14 @@ final class FavoritesPage {
 						new Choice("Particles", "How many particles Minecraft shows: all, decreased or minimal", () -> options.particles().get().ordinal(), amount -> options.particles().get().caption().getString(), by -> step(options.particles(), by)),
 						new Link("Key binds", "Opens Minecraft's own key binds", () -> new KeyBindsScreen(menu, options)),
 						new Link("Resource packs", "Opens Minecraft's own list of resource packs", this::packs)),
-				new Column("Client mods",
+				new Column("Client mods", Stream.of(
 						new Mod(Modules.FULLBRIGHT), new Mod(hud("fps")), new Mod(hud("ping")), new Mod(Modules.NO_FOG), new ZoomKey(),
-						new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(hud("effects")), new Mod(Modules.FOOD), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR),
-						new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE)));
+						new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(hud("effects")), new Mod(Modules.SATURATION), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR),
+						new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE)).filter(row -> !(row instanceof Mod mod) || mod.module.hasTile()).toArray(Row[]::new)));
 		rows = columns.stream().flatMap(column -> column.rows.stream()).toList();
 		for (Row row : rows) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);
 		// The features of the client have the same pictures here as on their tiles.
-		for (Row row : columns.get(1).rows) row.icon = settings(row).id;
+		for (Row row : columns.get(1).rows) row.icon = row instanceof Mod mod ? mod.module.id : Modules.ZOOM.id;
 		stops = rows.stream().map(row -> row.stop).toList();
 	}
 
@@ -242,7 +243,7 @@ final class FavoritesPage {
 	}
 
 	private static Module settings(Row row) {
-		return row instanceof Mod mod ? mod.module : row instanceof ZoomKey ? Modules.ZOOM : null;
+		return row instanceof Mod mod ? mod.dots ? mod.module : null : row instanceof ZoomKey ? Modules.ZOOM : null;
 	}
 
 	boolean dragged(double x) {
@@ -511,11 +512,14 @@ final class FavoritesPage {
 	/** A feature of the client, with the same dots and right click as on its tile. */
 	private final class Mod extends Row {
 		private final Module module;
+		/** Whether there are dots that open settings. */
+		private final boolean dots;
 		private final Motion on = new Motion();
 
 		Mod(Module module) {
 			super(Icons.label(module));
 			this.module = module;
+			dots = MenuScreen.hasSettings(module);
 		}
 
 		@Override String help() {
@@ -532,12 +536,13 @@ final class FavoritesPage {
 
 		@Override void draw(Paint paint, Theme theme, float middle, float light, int mouseX) {
 			Shapes.toggle(paint, theme, right - 4 - SWITCH, middle - Shapes.SWITCH_HEIGHT / 2F, on.at(module.on()));
+			if (!dots) return;
 			boolean over = light > 0 && mouseX >= dots() - 2 && mouseX < right - 4 - SWITCH - 2;
 			Shapes.dots(paint, dots() + 2, middle, over ? theme.accent : Paint.mix(Theme.alpha(theme.dim, 150), theme.text, light));
 		}
 
 		@Override void click(double x) {
-			if (x >= dots() - 2 && x < right - 4 - SWITCH - 2) menu.openSettings(module);
+			if (dots && x >= dots() - 2 && x < right - 4 - SWITCH - 2) menu.openSettings(module);
 			else menu.toggle(module);
 		}
 

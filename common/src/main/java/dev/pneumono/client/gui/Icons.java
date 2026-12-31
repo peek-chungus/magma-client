@@ -36,7 +36,7 @@ final class Icons {
 			Map.entry("anti_drop", "Anti-drop"),
 			Map.entry("sidebar_and_chat", "Sidebar, chat"),
 			Map.entry("items", "Item counter"),
-			Map.entry("food", "Saturation"),
+			Map.entry("saturation", "Saturation"),
 			Map.entry("fps", "FPS"),
 			Map.entry("cps", "CPS"),
 			Map.entry("coordinates", "Coords"),
@@ -52,7 +52,7 @@ final class Icons {
 			Map.entry("motion_blur", "smooth camera shader"),
 			Map.entry("fog", "mist haze render distance"),
 			Map.entry("no_fog", "mist haze remove clear nether render distance"),
-			Map.entry("capes", "cloak cosmetics skin"),
+			Map.entry("capes", "cloak cosmetics skin animated moving"),
 			Map.entry("shaders", "iris beryl pack graphics light sun shadow water"),
 			Map.entry("fast_world_load", "world load speed"),
 			Map.entry("quick_start", "startup launch boot loading screen"),
@@ -75,7 +75,7 @@ final class Icons {
 			Map.entry("anti_drop", "antidrop lock items throw keep sword"),
 			Map.entry("auto_clicker", "autoclicker click macro afk farm attack use"),
 			Map.entry("items", "items totem golden apple pearl arrow count inventory"),
-			Map.entry("food", "food hunger eat"),
+			Map.entry("saturation", "food hunger eat appleskin"),
 			Map.entry("fps", "frames performance counter framerate"),
 			Map.entry("cps", "clicks per second mouse"),
 			Map.entry("coordinates", "coords xyz position direction"),
@@ -83,7 +83,7 @@ final class Icons {
 			Map.entry("clock", "real time"),
 			Map.entry("effects", "potions potion effects status"),
 			Map.entry("keystrokes", "wasd keyboard mouse"),
-			Map.entry("armor", "armour durability gear"));
+			Map.entry("armor", "armour durability gear uku"));
 
 	private Icons() {}
 
