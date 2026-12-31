@@ -60,6 +60,11 @@ public final class Paint {
 	private float[] places = new float[1024];
 	private int[] colors = new int[256];
 	private int count;
+	/** What was shown last, to show it again. The boxes of the HUD are the same in nearly every frame. */
+	private Quads shown;
+	private PaintPage shownPage;
+	private float[] shownPlaces = {};
+	private int[] shownColors = {};
 	/** Texts in the game's own font. They are drawn after the shapes. */
 	private final List<Label> labels = new ArrayList<>();
 
@@ -120,7 +125,15 @@ public final class Paint {
 
 	/** Shows what was painted, below everything that is drawn later. */
 	public void done() {
-		if (count > 0) draw.quads(new Quads(page, Arrays.copyOf(places, count * 8), Arrays.copyOf(colors, count * 2)), 1 / dots);
+		if (count > 0) {
+			if (page != shownPage || !Arrays.equals(places, 0, count * 8, shownPlaces, 0, shownPlaces.length) || !Arrays.equals(colors, 0, count * 2, shownColors, 0, shownColors.length)) {
+				shownPage = page;
+				shownPlaces = Arrays.copyOf(places, count * 8);
+				shownColors = Arrays.copyOf(colors, count * 2);
+				shown = new Quads(page, shownPlaces, shownColors);
+			}
+			draw.quads(shown, 1 / dots);
+		}
 		count = 0;
 		for (Label label : labels) {
 			float scale = pixelScale(label.size, dots);
