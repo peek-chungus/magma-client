@@ -15,8 +15,7 @@ import java.util.List;
 
 /** What few players need from the pause menu. These are the buttons that the game made for that menu, so they do the same as there and lead back to it. */
 public final class MorePauseScreen extends Screen {
-	/** The game's own word for it, so that it is there in every language. */
-	private static final Component TITLE = Component.translatable("createWorld.tab.more.title");
+	private static final Component TITLE = Component.literal("Useless"), OPEN = Component.literal("Useless...");
 	/** As wide as the pause menu, and as wide as one of two buttons next to each other there. */
 	private static final int WIDE = 204, HALF = 98;
 
@@ -31,7 +30,7 @@ public final class MorePauseScreen extends Screen {
 
 	/** The button that opens it. */
 	public static Button button(Screen parent, List<AbstractWidget> buttons) {
-		return Button.builder(TITLE.copy().append("..."), b -> Game.setScreen(new MorePauseScreen(parent, buttons))).width(HALF).build();
+		return Button.builder(OPEN, b -> Game.setScreen(new MorePauseScreen(parent, buttons))).width(HALF).build();
 	}
 
 	/** Shows its name instead of its picture, as wide as one of two buttons next to each other. */
