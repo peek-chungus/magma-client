@@ -34,6 +34,7 @@ claims here until they have been measured against normal Minecraft.
 - Play while loading: when resource packs load in a world, the loading screen is see-through and you can go on walking, fighting and
   using your inventory behind it, and singleplayer does not pause. Servers hear that their pack is loaded no sooner than from normal Minecraft
 - Auto clicker for farms, off until you switch it on: left or right click, your own pauses with a random part if you like, and ways to stop by itself. A key starts and stops it (K). It does not aim, and many servers do not allow it
+- Screenshots: F2 plays a short sound and shows the picture in the corner instead of a line in chat. F9 opens a menu with all of them: look at them large, copy, favorite and delete
 - Anti-drop, off until you switch it on in the Mods tab: pick items with `/antidrop`, and they can't be dropped by accident. Hold Z to
   drop one anyway
 - A line in chat when you join Hypixel, MCC Island, DonutSMP or PikaNetwork with something on that their rules do not allow. It stays on until you turn it off

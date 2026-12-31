@@ -64,7 +64,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 		for (int key : new int[] {InputConstants.KEY_TAB, InputConstants.KEY_DOWN}) {
 			boolean tab = key == InputConstants.KEY_TAB;
 			menu(context, "Game");
-			Set<String> found = walk(context, key, 45);
+			Set<String> found = walk(context, key, 60);
 			context.takeScreenshot("keyboard-tiles-" + (tab ? "tab" : "down"));
 			for (Module m : Modules.TILES) {
 				if (m == Modules.ANTI_DROP || m instanceof OtherMod || m.category != Module.Category.VISUAL && m.category != Module.Category.GAMEPLAY) continue;
@@ -74,7 +74,7 @@ public final class KeyboardTest implements FabricClientGameTest {
 			if (!tab) check(lastRow(context).stream().anyMatch(found::contains), "the down key does not get to the last row, only to " + found);
 			// And back up again.
 			Set<String> back = new LinkedHashSet<>();
-			for (int i = 0; i < 45; i++) {
+			for (int i = 0; i < 60; i++) {
 				if (tab) context.runOnClient(mc -> Events.withShift(mc, key));
 				else context.getInput().pressKey(InputConstants.KEY_UP);
 				context.waitTick();
