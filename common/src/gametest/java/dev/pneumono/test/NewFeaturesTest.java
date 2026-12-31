@@ -221,7 +221,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		check(chatLines(context, 1) == 100, "turned off, chat should be back to 100 lines");
 	}
 
-	/** In a small window, a big box in the corner is over the lower rows of a long sidebar. */
+	/** In a low window, a big box in the corner was over the lower rows of a long sidebar. */
 	private static void besideTheSidebar(ClientGameTestContext context, TestSingleplayerContext world) {
 		run(world, "tp @a 0 120 0 0 0", "fill -4 118 -4 4 126 4 white_concrete hollow", "fill -3 119 -3 3 125 3 light", "gamemode spectator @a");
 		context.getInput().resizeWindow(854, 480);
@@ -237,7 +237,9 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a");
 		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
 		timers.enabled.set(true);
-		timers.scale.set(2.0);
+		timers.scale.set(1.8);
+		// Wide enough for this box beside the hotbar, and as low as before.
+		context.getInput().resizeWindow(1280, 480);
 		context.waitFor(mc -> !sidebarShown(), 2400);
 		int[] alone = timers(context);
 		run(world, "scoreboard objectives setdisplay sidebar kills");
@@ -253,6 +255,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		check(Arrays.equals(timers(context), alone), "the potion timers do not go back after the sidebar is gone");
 		timers.enabled.reset();
 		timers.scale.reset();
+		context.getInput().resizeWindow(854, 480);
 	}
 
 	/** Compares a picture with the sidebar and one without. How far it goes to the left depends on its texts. */
