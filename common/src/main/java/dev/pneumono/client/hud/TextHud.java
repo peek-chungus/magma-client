@@ -10,6 +10,8 @@ import java.util.function.Function;
 /** Lines of text, rebuilt ten times a second instead of every frame. */
 public class TextHud extends HudItem {
 	private static final long REFRESH = 100_000_000L;
+	/** From the edge of the box to its text. The last unit of a text is empty. */
+	private static final int SIDE = 4;
 	private final Function<Minecraft, List<String>> source;
 	private final List<String> sample;
 	private final String widest;
@@ -63,7 +65,7 @@ public class TextHud extends HudItem {
 	}
 
 	static int width(String line) {
-		return Draw.width(Minecraft.getInstance().font, line) + 6;
+		return Draw.width(Minecraft.getInstance().font, line) + 2 * SIDE - 1;
 	}
 
 	@Override
@@ -92,7 +94,7 @@ public class TextHud extends HudItem {
 
 	@Override
 	public void draw(Draw draw) {
-		for (int i = 0; i < lines.size(); i++) draw.text(lines.get(i), 3, 3 + i * 10, color());
+		for (int i = 0; i < lines.size(); i++) draw.text(lines.get(i), SIDE, 3 + i * 10, color());
 	}
 
 	int color() {

@@ -2,6 +2,7 @@ package dev.pneumono.client.hud;
 
 import com.mojang.blaze3d.platform.Window;
 import dev.pneumono.client.Modules;
+import dev.pneumono.client.gui.Paint;
 import dev.pneumono.client.platform.ClientScreen;
 import dev.pneumono.client.platform.Draw;
 import dev.pneumono.client.platform.Game;
@@ -15,8 +16,9 @@ import net.minecraft.world.entity.HumanoidArm;
 
 /** Draws the HUD boxes, each at the place that {@link HudLayout} finds for it. */
 public final class HudRenderer {
-	/** Behind a box whose background is on. */
-	private static final int BACKGROUND = 0x80000000;
+	/** Behind a box whose background is on. Light, and with round corners, so that it does not cut into the picture. */
+	private static final int BACKGROUND = 0x66000000;
+	private static final float CORNER = 4;
 
 	/** The player's own HUD, in the game and in the editor. */
 	public static final HudRenderer OWN = new HudRenderer();
@@ -70,13 +72,22 @@ public final class HudRenderer {
 		Modules.SIDEBAR_AND_CHAT.keepFree(layout, gameUnit);
 		keepSubtitlesFree(options.showSubtitles().get(), gameUnit);
 		layout.place(screenWidth, screenHeight, gameUnit, options.mainHand().get() == HumanoidArm.LEFT, options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR);
+		Paint paint = Paint.on(draw);
+		for (int i = 0; i < backgrounds.length; i++) {
+			HudLayout.Box box = layout.box(i);
+			if (!box.shown()) continue;
+			HudItem item = Modules.HUD.get(i);
+			item.placed((int) (box.room() / box.scale()), box.growsUp());
+			if (!backgrounds[i]) continue;
+			float scale = (float) box.scale(), width = item.width() * scale, height = item.height() * scale;
+			paint.round(box.x(), box.y(), width, height, Math.min(CORNER * scale, Math.min(width, height) / 2), BACKGROUND);
+		}
+		paint.done();
 		for (int i = 0; i < backgrounds.length; i++) {
 			HudItem item = Modules.HUD.get(i);
 			HudLayout.Box box = layout.box(i);
 			if (!box.shown()) continue;
-			item.placed((int) (box.room() / box.scale()), box.growsUp());
 			draw.push(box.x(), box.y(), (float) box.scale());
-			if (backgrounds[i]) draw.fill(0, 0, item.width(), item.height(), BACKGROUND);
 			item.draw(draw);
 			draw.pop();
 		}

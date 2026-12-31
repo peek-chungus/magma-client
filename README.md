@@ -15,8 +15,8 @@ claims here until they have been measured against normal Minecraft.
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
   client's settings from there too. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, saturation, item counter
-- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
+- HUD: FPS (with 1% low if you like), CPS, keystrokes (with or without the mouse buttons, their CPS and the space bar), coordinates, ping, armor, potion timer, clock, saturation, item counter
+- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
   from a player who stands still. Freecam also flies through blocks, if you like

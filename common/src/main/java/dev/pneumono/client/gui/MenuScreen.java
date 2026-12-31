@@ -262,7 +262,7 @@ public final class MenuScreen extends ClientScreen {
 
 	/** The buttons of the open tab, or while searching, of any tab where they match. */
 	private void tileFooter() {
-		Action move = new Action("Move things", "edit hud editor layout position drag", () -> Game.setScreen(new HudEditorScreen(this)));
+		Action move = new Action("Move things around", "edit hud editor layout position drag", () -> Game.setScreen(new HudEditorScreen(this)));
 		Action presets = new Action("Presets", "share friend code layout", () -> Game.setScreen(new HudPresetScreen(this)));
 		Action theme = new Action("Theme", "color colour dark light mode", () -> openSettings(Modules.LOOK));
 		Action tune = new Action("Auto-tune", "more fps boost low-end mode graphics", () -> Game.setScreen(new TuneScreen(this)));
@@ -289,11 +289,12 @@ public final class MenuScreen extends ClientScreen {
 			footer(found(List.of(move, presets, theme, tune, benchmark)), found(everything));
 			return;
 		}
+		// Moving things around is what players come back for, so it has the same place everywhere.
 		switch (tab) {
-			case FAVORITES -> footer(List.of(tune, move), List.of(new Action("Done", "", this::onClose)));
+			case FAVORITES -> footer(List.of(move, tune), List.of(new Action("Done", "", this::onClose)));
 			case HUD, PVP -> footer(List.of(move, presets), List.of());
-			case GAME -> footer(List.of(theme), everything);
-			case SPEED -> footer(List.of(tune, benchmark), List.of());
+			case GAME -> footer(List.of(move, theme), everything);
+			case SPEED -> footer(List.of(move, tune, benchmark), List.of());
 		}
 	}
 
@@ -337,7 +338,7 @@ public final class MenuScreen extends ClientScreen {
 		placeRows();
 		List<Action> actions = new ArrayList<>();
 		if (m == Modules.FOG && minecraft.level != null) actions.add(new Action("Edit in world", "", () -> Game.setScreen(new FogEditorScreen(this))));
-		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things", "", () -> Game.setScreen(new HudEditorScreen(this))));
+		if (m.category == Module.Category.HUD || m == Modules.SPRINT_TOGGLE) actions.add(new Action("Move things around", "", () -> Game.setScreen(new HudEditorScreen(this))));
 		if (m == Modules.ANTI_DROP && minecraft.player != null) actions.add(new Action("Pick items", "", () -> Game.setScreen(new AntiDropScreen(this))));
 		KeyMapping key = keyOf(m);
 		if (key != null) actions.add(new Action("Key: " + (key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString()), "", () -> {
@@ -615,7 +616,7 @@ public final class MenuScreen extends ClientScreen {
 				case "Auto-tune" -> {
 					return "Looks at this PC and suggests which video settings to turn down for more FPS.";
 				}
-				case "Move things" -> {
+				case "Move things around" -> {
 					return "Drag the boxes on your screen to where you want them.";
 				}
 				default -> {}

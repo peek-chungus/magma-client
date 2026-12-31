@@ -108,8 +108,8 @@ public final class Modules {
 	}
 
 	public static final class BlockOutline extends Module {
-		public final Setting.Num red = add(new Setting.Num("red", "Red", 80, 0, 255, 5));
-		public final Setting.Num green = add(new Setting.Num("green", "Green", 200, 0, 255, 5));
+		public final Setting.Num red = add(new Setting.Num("red", "Red", 255, 0, 255, 5));
+		public final Setting.Num green = add(new Setting.Num("green", "Green", 255, 0, 255, 5));
 		public final Setting.Num blue = add(new Setting.Num("blue", "Blue", 255, 0, 255, 5));
 		public final Setting.Num alpha = add(new Setting.Num("alpha", "Opacity", 200, 5, 255, 5));
 
