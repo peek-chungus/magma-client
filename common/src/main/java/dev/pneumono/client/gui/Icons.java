@@ -52,7 +52,7 @@ final class Icons {
 			Map.entry("motion_blur", "smooth camera shader"),
 			Map.entry("fog", "mist haze render distance"),
 			Map.entry("no_fog", "mist haze remove clear nether render distance"),
-			Map.entry("capes", "cloak cosmetics skin"),
+			Map.entry("capes", "cloak cosmetics skin animated moving"),
 			Map.entry("shaders", "iris beryl pack graphics light sun shadow water"),
 			Map.entry("fast_world_load", "world load speed"),
 			Map.entry("quick_start", "startup launch boot loading screen"),
