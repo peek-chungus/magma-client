@@ -8,8 +8,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
@@ -36,6 +42,7 @@ public final class ClearViewTest implements FabricClientGameTest {
 				shield(context, world);
 				totem(context, world);
 				sparks(context);
+				quiet(context);
 				explosions(context, world);
 				fire(context, world);
 			}
@@ -56,6 +63,8 @@ public final class ClearViewTest implements FabricClientGameTest {
 		// On the left, where the sword isn't.
 		int normal = differentLeft(without, pictures[0]), smaller = differentLeft(without, pictures[1]);
 		check(smaller > 500 && smaller < normal * 0.85, "the shield is not smaller: " + smaller + " dots, and " + normal + " without the feature");
+		int longSword = differentRight(without, pictures[0]), shortSword = differentRight(without, pictures[1]);
+		check(shortSword > 500 && shortSword < longSword * 0.85, "the sword is not smaller: " + shortSword + " dots, and " + longSword + " without the feature");
 		context.getInput().holdKey(o -> o.keyUse);
 		context.waitTicks(10);
 		offAndOn(context, "clear-view-shield-up", 0);
@@ -112,7 +121,7 @@ public final class ClearViewTest implements FabricClientGameTest {
 			run(world, "summon tnt 0.5 202 6 {fuse:1}");
 			for (int tick = 0; tick < 12; tick++) {
 				context.waitTick();
-				most[i] = Math.max(most[i], context.computeOnClient(mc -> Arrays.stream(mc.particleEngine.countParticles().split("\\D+")).filter(n -> !n.isEmpty()).mapToInt(Integer::parseInt).sum()));
+				most[i] = Math.max(most[i], particles(context));
 				if (tick == 5) Pictures.take(context, "clear-view-explosion-" + (i == 1));
 			}
 			check(world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(0, 201, 6)).isAir()), "nothing exploded");
@@ -167,6 +176,42 @@ public final class ClearViewTest implements FabricClientGameTest {
 		int count = 0;
 		for (int y = 0; y < a.getHeight(); y++) for (int x = 0; x < a.getWidth() * 0.4; x++) if (!Pictures.same(a.getRGB(x, y), b.getRGB(x, y))) count++;
 		return count;
+	}
+
+	private static int differentRight(BufferedImage a, BufferedImage b) {
+		int count = 0;
+		for (int y = 0; y < a.getHeight(); y++) for (int x = (int) (a.getWidth() * 0.75); x < a.getWidth(); x++) if (!Pictures.same(a.getRGB(x, y), b.getRGB(x, y))) count++;
+		return count;
+	}
+
+	/** Both are off at first, also when the tile goes on. */
+	private static void quiet(ClientGameTestContext context) {
+		check(!VIEW.noExplosionSounds.get() && !VIEW.noParticles.get(), "one click takes away sounds or all particles");
+		for (boolean on : new boolean[] {false, true}) {
+			VIEW.enabled.set(true);
+			VIEW.noExplosionSounds.set(on);
+			VIEW.noParticles.set(on);
+			context.runOnClient(mc -> {
+				for (SoundEvent sound : List.of(SoundEvents.GENERIC_EXPLODE.value(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundEvents.TOTEM_USE)) {
+					boolean played = mc.getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.BLOCKS, 1, 1, RandomSource.create(), 0, 200, 0)) == SoundEngine.PlayResult.STARTED;
+					check(played == (!on || sound == SoundEvents.TOTEM_USE), sound.location() + (played ? " plays" : " does not play") + " with the switch " + (on ? "on" : "off"));
+				}
+				mc.getSoundManager().stop();
+				mc.particleEngine.clearParticles();
+				for (int i = 0; i < 50; i++) mc.particleEngine.createParticle(ParticleTypes.CRIT, 0, 205, 4, 0, 0, 0);
+			});
+			context.waitTick();
+			int particles = particles(context);
+			check(on ? particles == 0 : particles > 0, particles + " particles with the switch " + (on ? "on" : "off"));
+		}
+		VIEW.enabled.set(false);
+		VIEW.noExplosionSounds.reset();
+		VIEW.noParticles.reset();
+		context.runOnClient(mc -> mc.particleEngine.clearParticles());
+	}
+
+	private static int particles(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> Arrays.stream(mc.particleEngine.countParticles().split("\\D+")).filter(n -> !n.isEmpty()).mapToInt(Integer::parseInt).sum());
 	}
 
 	private static void run(TestSingleplayerContext world, String... commands) {

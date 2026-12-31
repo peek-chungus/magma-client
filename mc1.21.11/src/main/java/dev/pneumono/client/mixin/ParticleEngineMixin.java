@@ -26,7 +26,12 @@ abstract class ParticleEngineMixin {
 			info.cancel();
 			return;
 		}
-		if (!Modules.PARTICLES.on() || particle instanceof NoRenderParticle || particle instanceof ItemPickupParticle) return;
+		if (particle instanceof NoRenderParticle || particle instanceof ItemPickupParticle) return;
+		if (Modules.CLEAR_VIEW.hidesParticles()) {
+			info.cancel();
+			return;
+		}
+		if (!Modules.PARTICLES.on()) return;
 		if (ThreadLocalRandom.current().nextInt(100) >= Modules.PARTICLES.amount.asInt()) info.cancel();
 	}
 }

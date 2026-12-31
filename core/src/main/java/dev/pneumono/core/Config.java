@@ -94,7 +94,7 @@ public final class Config {
 		if (!(root.remove("low_fire") instanceof JsonObject old) || root.has(CLEAR_VIEW)) return;
 		if (new JsonPrimitive(true).equals(old.get("enabled"))) {
 			old.addProperty("no_explosions", false);
-			for (String size : List.of("totem", "totem_particles", "shield")) old.addProperty(size, 100);
+			for (String size : List.of("totem", "totem_particles", "shield", "sword")) old.addProperty(size, 100);
 		}
 		root.add(CLEAR_VIEW, old);
 	}

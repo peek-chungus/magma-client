@@ -75,7 +75,7 @@ final class Icons {
 			Map.entry("particles", "more fps boost lag effects"),
 			Map.entry("zoom", "optifine spyglass"),
 			Map.entry("fullbright", "night vision brightness gamma dark light"),
-			Map.entry("clear_view", "low fire lowfire burning flames no explosion particles smaller small totem pop animation shield texture pack"),
+			Map.entry("clear_view", "low fire lowfire burning flames no explosion particles smaller small totem pop animation shield sword swords explosion sounds mute texture pack"),
 			Map.entry("block_outline", "overlay highlight selection colour xray x-ray hidden edges"),
 			Map.entry("title_screen", "theme color colour main menu background"),
 			Map.entry("sprint_toggle", "auto sprint toggle run running sneak crouch hold"),
