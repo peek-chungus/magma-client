@@ -6,6 +6,7 @@ import dev.pneumono.core.UiScale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -79,6 +80,11 @@ public final class Draw {
 
 	public void fill(int x1, int y1, int x2, int y2, int color) {
 		graphics.fill(x1, y1, x2, y2, color);
+	}
+
+	/** Turns the colors around that are behind it, as the game's own crosshair does. All of the way in white, and less in gray. */
+	public void invert(int x1, int y1, int x2, int y2, int color) {
+		graphics.fill(GuiPipeline.INVERT, x1, y1, x2, y2, color);
 	}
 
 	public void outline(int x, int y, int width, int height, int color) {

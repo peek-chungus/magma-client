@@ -26,6 +26,9 @@ public final class EmptyFrameTest implements FabricClientGameTest {
 			world.getServer().runCommand("time set noon");
 			// Tests start without clouds.
 			context.runOnClient(mc -> {
+				// What the mods AppleSkin and uku's Armor HUD show is there to be seen, and not work that the client could save.
+				Modules.SATURATION.enabled.set(false);
+				Modules.ARMOR.enabled.set(false);
 				mc.options.cloudStatus().set(CloudStatus.FANCY);
 				mc.player.setXRot(-90);
 			});

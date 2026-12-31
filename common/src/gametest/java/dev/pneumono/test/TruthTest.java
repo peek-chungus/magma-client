@@ -116,7 +116,7 @@ public final class TruthTest implements FabricClientGameTest {
 		bind(context, "key.mouse.left", "key.mouse.right");
 		hud("keystrokes").enabled.set(false);
 		check(same(normal, still), "the mouse boxes change by themselves, so this proves nothing");
-		check(!same(normal, swapped), "the mouse boxes still say L and R after swapping the buttons");
+		check(!same(normal, swapped), "the mouse boxes still say LMB and RMB after swapping the buttons");
 		check(!same(normal, keyboard) && !same(swapped, keyboard), "the first mouse box does not say that attack is on G");
 	}
 
@@ -125,7 +125,7 @@ public final class TruthTest implements FabricClientGameTest {
 		Rectangle at = context.computeOnClient(mc -> {
 			double pixel = Game.uiScale() * mc.getWindow().getGuiScale();
 			HudLayout.Box box = HudRenderer.OWN.box(hud("keystrokes"));
-			return new Rectangle((int) (box.x() * pixel), (int) ((box.y() + 44) * pixel), (int) (64 * pixel), (int) (20 * pixel));
+			return new Rectangle((int) (box.x() * pixel), (int) ((box.y() + 42) * pixel), (int) (62 * pixel), (int) (20 * pixel));
 		});
 		return image.getSubimage(at.x, at.y, at.width, at.height);
 	}

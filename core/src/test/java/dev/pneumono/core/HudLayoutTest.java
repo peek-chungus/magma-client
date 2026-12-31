@@ -22,7 +22,7 @@ class HudLayoutTest {
 			new Kind("ping", Anchor.START, Anchor.START, 4, 38, 34, 14, 40, 14),
 			new Kind("clock", Anchor.END, Anchor.END, -4, -4, 32, 14, 32, 14),
 			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 116, 44),
-			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 64, 78, 64, 78),
+			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 62, 72, 62, 72),
 			// None of ours any more, but the only one that starts out on the right of the hotbar.
 			new Kind("armor", Anchor.CENTER, Anchor.END, 168, -4, 50, 92, 50, 109),
 			new Kind("items", Anchor.CENTER, Anchor.END, -210, -4, 42, 20, 114, 20),

@@ -92,6 +92,10 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 			context.takeScreenshot("features-1-crosshair-" + shape.name().toLowerCase());
 		}
 		Modules.CROSSHAIR.shape.reset();
+		Modules.CROSSHAIR.dynamic.set(true);
+		context.waitTick();
+		context.takeScreenshot("features-1-crosshair-dynamic");
+		Modules.CROSSHAIR.dynamic.reset();
 		withoutGap(context);
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("Game");
@@ -117,6 +121,10 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 	/** Every pixel of the color must be there. The game sorts what it draws by whole GUI units, which depends on the window. */
 	private static void withoutGap(ClientGameTestContext context) {
 		Modules.CROSSHAIR.gap.set(0.0);
+		Modules.CROSSHAIR.size.set(8.0);
+		// A color that nothing else has.
+		Modules.CROSSHAIR.red.set(80.0);
+		Modules.CROSSHAIR.blue.set(120.0);
 		for (int[] size : new int[][] {{1280, 720}, {854, 480}, {1920, 1080}}) {
 			context.getInput().resizeWindow(size[0], size[1]);
 			context.waitTicks(3);
@@ -124,12 +132,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 				Modules.CROSSHAIR.thickness.set((double) thickness);
 				context.waitTick();
 				int found = count(context.takeScreenshot("features-1-crosshair-no-gap-" + size[0] + "-" + thickness), 0x50FF78);
-				int expected = CrosshairShape.CROSS.parts(8, thickness, 0, false, true).stream().filter(p -> !p.outline()).mapToInt(p -> (p.x2() - p.x1()) * (p.y2() - p.y1())).sum();
+				int expected = CrosshairShape.CROSS.parts(8, thickness, 0, false, 1).stream().filter(p -> !p.outline()).mapToInt(p -> (p.x2() - p.x1()) * (p.y2() - p.y1())).sum();
 				check(found == expected, "a crosshair without a gap, " + thickness + " thick, has " + found + " pixels of its color and not " + expected + " at " + size[0] + "x" + size[1]);
 			}
 		}
-		Modules.CROSSHAIR.gap.reset();
-		Modules.CROSSHAIR.thickness.reset();
+		Modules.CROSSHAIR.settings().forEach(Setting::reset);
 	}
 
 	private static int count(Path screenshot, int color) {

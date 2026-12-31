@@ -222,7 +222,7 @@ public final class MenuTest implements FabricClientGameTest {
 		finds(context, "low end", "Auto-tune");
 		finds(context, "potion effects", "Potion timer");
 		finds(context, "fps counter", "FPS");
-		finds(context, "edit hud", "Move things");
+		finds(context, "edit hud", "Move things around");
 		finds(context, "items", "Item counter");
 		finds(context, "friend", "Presets");
 		finds(context, "reset", "Reset all");
@@ -264,7 +264,7 @@ public final class MenuTest implements FabricClientGameTest {
 	}
 
 	private static void closing(ClientGameTestContext context) {
-		opens(context, "HUD", "Move things", HudEditorScreen.class);
+		opens(context, "HUD", "Move things around", HudEditorScreen.class);
 		opens(context, "HUD", "Presets", HudPresetScreen.class);
 		opens(context, "Boost", "Auto-tune", TuneScreen.class);
 		context.setScreen(() -> null);
@@ -335,7 +335,7 @@ public final class MenuTest implements FabricClientGameTest {
 	private static void enterAfterComingBack(ClientGameTestContext context) {
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("HUD");
-		context.runOnClient(mc -> Game.screen().setFocused(button("Move things")));
+		context.runOnClient(mc -> Game.screen().setFocused(button("Move things around")));
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.waitForScreen(HudEditorScreen.class);
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
