@@ -18,6 +18,7 @@ import dev.pneumono.core.Search;
 import dev.pneumono.core.Setting;
 import dev.pneumono.core.Snapshot;
 import dev.pneumono.core.Theme;
+import dev.pneumono.core.Wheel;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -129,6 +130,7 @@ public final class MenuScreen extends ClientScreen {
 	private Module open;
 	/** The first row of tiles or settings on screen. */
 	private int firstRow;
+	private final Wheel wheel = new Wheel();
 	/** Where the tiles were scrolled to before the settings opened. */
 	private int tilesRow;
 	private Setting.Num dragging;
@@ -841,6 +843,7 @@ public final class MenuScreen extends ClientScreen {
 	@Override
 	protected boolean clicked(MouseButtonEvent event, boolean doubleClick) {
 		message = "";
+		wheel.stop();
 		// The menu key can be a mouse button. The left and right ones are needed in here.
 		if (PneumonoClient.MENU_KEY.matchesMouse(event) && event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT) {
 			open = null;
@@ -937,7 +940,8 @@ public final class MenuScreen extends ClientScreen {
 
 	@Override
 	protected boolean scrolled(double x, double y, double scrollX, double scrollY) {
-		int next = Math.clamp(firstRow - (int) Math.signum(scrollY), 0, lastRow());
+		// The game has multiplied it with its own setting for lists that move smoothly.
+		int next = Math.clamp(firstRow - wheel.turn(scrollY / minecraft.options.mouseWheelSensitivity().get()), 0, lastRow());
 		if (next == firstRow) return true;
 		firstRow = next;
 		if (favorites()) placeFavorites();
