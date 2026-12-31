@@ -186,6 +186,7 @@
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
 		"TwoArgumentSimpleFunctionMixin",
+		"UkuArmorMixin",
 		"VertexMultiConsumerAccessor",
 		"VillageBiomesMixin",
 		"VulkanModClearMixin",

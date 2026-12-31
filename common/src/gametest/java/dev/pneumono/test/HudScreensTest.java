@@ -26,7 +26,7 @@ public final class HudScreensTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
 		HudPreset before = HudPreset.of(Modules.HUD);
-		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "armor", "keystrokes").apply(Modules.HUD));
+		context.runOnClient(mc -> HudPreset.defaults(Modules.HUD, "fps", "items", "keystrokes").apply(Modules.HUD));
 		context.setScreen(() -> new HudPresetScreen(null));
 		context.waitTicks(3);
 		context.takeScreenshot("hud-presets-before-any-world");

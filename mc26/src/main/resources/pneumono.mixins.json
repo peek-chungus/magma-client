@@ -169,6 +169,7 @@
 		"ThrottlingChunkTaskDispatcherMixin",
 		"TitleScreenMixin",
 		"TitleScreenSwapMixin",
+		"UkuArmorMixin",
 		"WallBlockMixin",
 		"WeightedVariantsAccessor",
 		"WirePowerMixin",

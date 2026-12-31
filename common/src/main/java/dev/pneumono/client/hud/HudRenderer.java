@@ -67,6 +67,7 @@ public final class HudRenderer {
 		float gameUnit = 1 / Game.uiScale();
 		OtherTexts.keepFree(layout, gameUnit);
 		Minimap.keepFree(layout, gameUnit);
+		Modules.ARMOR.keepFree(layout, gameUnit);
 		Modules.SIDEBAR_AND_CHAT.keepFree(layout, gameUnit);
 		keepSubtitlesFree(options.showSubtitles().get(), gameUnit);
 		layout.place(screenWidth, screenHeight, gameUnit, options.mainHand().get() == HumanoidArm.LEFT, options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR);

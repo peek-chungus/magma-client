@@ -83,7 +83,7 @@ final class Icons {
 			Map.entry("clock", "real time"),
 			Map.entry("effects", "potions potion effects status"),
 			Map.entry("keystrokes", "wasd keyboard mouse"),
-			Map.entry("armor", "armour durability gear"));
+			Map.entry("armor", "armour durability gear uku"));
 
 	private Icons() {}
 

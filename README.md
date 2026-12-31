@@ -15,8 +15,10 @@ claims here until they have been measured against normal Minecraft.
   recolor every menu. Minecraft's own menus outside of a world get the same rounded look and background, and the Right Shift key opens the
   client's settings from there too. All of it can be turned off, and so can the smooth font
 - HUD presets you can share as a line of text. A shared preset can only change which HUD boxes show, where, and how big
-- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, armor, potion timer, clock, item counter
+- HUD: FPS (with 1% low if you like), CPS, keystrokes, coordinates, ping, potion timer, clock, item counter
 - Saturation on the hunger bar, and what food gives, by the mod [AppleSkin](https://modrinth.com/mod/appleskin), which comes along. Our menu switches it on and off
+- Armor next to the hotbar, by the mod [uku's Armor HUD](https://modrinth.com/mod/ukus-armor-hud), which comes along too. Our menu switches it on and off
+  and opens its settings
 - Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair, sprint and sneak toggle, always sprint
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
@@ -106,6 +108,7 @@ started and joined a server. With what the updater downloads, this is everything
 | `api.modrinth.com` | At every start of the `1.21.11` pack | VulkanMod looks for a new version of itself. It sends your Minecraft version |
 
 The EntityCulling mod can send crash reports to its author (`ingest.de.sentry.io`), but only if you allow it. It is off in our packs.
+The library of uku's Armor HUD (ukulib) can send a log to `api.mclo.gs`, but only if one of its settings files is broken and you press the button for it.
 Mods that you add yourself may connect to other places.
 
 ## Build

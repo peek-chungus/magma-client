@@ -5,6 +5,7 @@ import dev.pneumono.client.Modules;
 import dev.pneumono.client.ToggleSprint;
 import dev.pneumono.client.gui.HudEditorScreen;
 import dev.pneumono.client.gui.MenuScreen;
+import dev.pneumono.client.hud.HudItem;
 import dev.pneumono.client.hud.HudRenderer;
 import dev.pneumono.client.platform.Game;
 import dev.pneumono.core.CrosshairShape;
@@ -44,7 +45,6 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(1920, 1080);
 		// Boxes with items must also open where no world has been loaded yet.
 		Modules.HUD.forEach(m -> m.enabled.set(true));
-		Modules.ARMOR.enabled.set(false);
 		context.setScreen(() -> new HudEditorScreen(null));
 		context.waitTicks(3);
 		context.takeScreenshot("features-0-editor-without-world");
@@ -221,7 +221,7 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		check(chatLines(context, 1) == 100, "turned off, chat should be back to 100 lines");
 	}
 
-	/** In a small window, the armor beside the hotbar was over the lower rows of a long sidebar. */
+	/** In a small window, a big box in the corner is over the lower rows of a long sidebar. */
 	private static void besideTheSidebar(ClientGameTestContext context, TestSingleplayerContext world) {
 		run(world, "tp @a 0 120 0 0 0", "fill -4 118 -4 4 126 4 white_concrete hollow", "fill -3 119 -3 3 125 3 light", "gamemode spectator @a");
 		context.getInput().resizeWindow(854, 480);
@@ -234,23 +234,25 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		sidebarIsThere(context, world, "smaller and moved");
 		Modules.SIDEBAR_AND_CHAT.enabled.set(false);
 
-		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a", "item replace entity @a armor.head with diamond_helmet",
-				"item replace entity @a armor.chest with diamond_chestplate", "item replace entity @a armor.legs with diamond_leggings",
-				"item replace entity @a armor.feet with diamond_boots", "item replace entity @a weapon.mainhand with diamond_sword");
-		Modules.ARMOR.enabled.set(true);
+		run(world, "scoreboard objectives setdisplay sidebar", "gamemode survival @a");
+		HudItem timers = Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow();
+		timers.enabled.set(true);
+		timers.scale.set(2.0);
 		context.waitFor(mc -> !sidebarShown(), 2400);
-		int[] alone = armor(context);
+		int[] alone = timers(context);
 		run(world, "scoreboard objectives setdisplay sidebar kills");
 		context.waitFor(mc -> sidebarShown(), 200);
-		int[] next = armor(context), sidebar = sidebar(context);
-		context.takeScreenshot("features-3-armor-and-sidebar");
-		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the armor at " + Arrays.toString(alone) + ", so this tests nothing");
-		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the armor at " + Arrays.toString(next) + " is over the sidebar at " + Arrays.toString(sidebar));
+		int[] next = timers(context), sidebar = sidebar(context);
+		context.takeScreenshot("features-3-timers-and-sidebar");
+		check(alone[2] > sidebar[0] && alone[1] < sidebar[3], "the sidebar at " + Arrays.toString(sidebar) + " is not in the way of the potion timers at " + Arrays.toString(alone) + ", so this tests nothing");
+		check(next[2] <= sidebar[0] || next[1] >= sidebar[3], "the potion timers at " + Arrays.toString(next) + " are over the sidebar at " + Arrays.toString(sidebar));
 		run(world, "scoreboard objectives setdisplay sidebar");
 		context.waitTicks(5);
-		check(Arrays.equals(armor(context), next), "the armor jumps while the server changes its sidebar");
+		check(Arrays.equals(timers(context), next), "the potion timers jump while the server changes its sidebar");
 		context.waitFor(mc -> !sidebarShown(), 2400);
-		check(Arrays.equals(armor(context), alone), "the armor does not go back after the sidebar is gone");
+		check(Arrays.equals(timers(context), alone), "the potion timers do not go back after the sidebar is gone");
+		timers.enabled.reset();
+		timers.scale.reset();
 	}
 
 	/** Compares a picture with the sidebar and one without. How far it goes to the left depends on its texts. */
@@ -286,11 +288,11 @@ public final class NewFeaturesTest implements FabricClientGameTest {
 		return Modules.SIDEBAR_AND_CHAT.covered()[2] > 0;
 	}
 
-	/** Left, top, right and bottom of the armor box, in units of the game's GUI. */
-	private static int[] armor(ClientGameTestContext context) {
+	/** Left, top, right and bottom of the potion timers, in units of the game's GUI. */
+	private static int[] timers(ClientGameTestContext context) {
 		context.waitTicks(3);
 		return context.computeOnClient(mc -> {
-			HudLayout.Box box = HudRenderer.OWN.box(Modules.ARMOR);
+			HudLayout.Box box = HudRenderer.OWN.box(Modules.HUD.stream().filter(m -> m.id.equals("effects")).findFirst().orElseThrow());
 			float unit = Game.uiScale();
 			return new int[] {Math.round(box.left() * unit), Math.round(box.top() * unit), Math.round((box.left() + box.fullWidth()) * unit), Math.round((box.top() + box.fullHeight()) * unit)};
 		});

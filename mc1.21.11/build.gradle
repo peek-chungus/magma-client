@@ -11,6 +11,8 @@ dependencies {
 	compileOnly 'org.lwjgl:lwjgl-vulkan:3.3.3'
 	compileOnly 'org.lwjgl:lwjgl-shaderc:3.3.3'
 	modCompileOnly 'maven.modrinth:appleskin:59ti1rvg'
+	modCompileOnly 'maven.modrinth:ukus-armor-hud:ZDZWmIsH'
+	modCompileOnly 'maven.modrinth:ukulib:t9ZJ7RPT'
 	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }

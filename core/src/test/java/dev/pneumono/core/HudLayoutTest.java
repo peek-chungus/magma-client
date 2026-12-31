@@ -23,6 +23,7 @@ class HudLayoutTest {
 			new Kind("clock", Anchor.END, Anchor.END, -4, -4, 32, 14, 32, 14),
 			new Kind("effects", Anchor.END, Anchor.END, -4, -22, 80, 24, 116, 44),
 			new Kind("keystrokes", Anchor.START, Anchor.START, 4, 84, 64, 78, 64, 78),
+			// None of ours any more, but the only one that starts out on the right of the hotbar.
 			new Kind("armor", Anchor.CENTER, Anchor.END, 168, -4, 50, 92, 50, 109),
 			new Kind("items", Anchor.CENTER, Anchor.END, -210, -4, 42, 20, 114, 20),
 			new Kind("sprint", Anchor.START, Anchor.END, 4, -4, 58, 14, 64, 14));
@@ -178,6 +179,21 @@ class HudLayoutTest {
 		place(bits("fps"), true);
 		assertEquals(4, box("fps").x());
 		assertEquals(4, box("fps").y());
+	}
+
+	/** Armor beside the hotbar, where uku's Armor HUD draws it at first, is right where the item counter would be. */
+	@Test void theItemCounterGoesAroundTheArmor() {
+		for (int[] size : WINDOWS) {
+			for (int gui = 0; gui <= 4; gui++) {
+				window(size, gui);
+				int[] armor = {gameWidth / 2 - 209, gameHeight - 22, gameWidth / 2 - 127, gameHeight};
+				layout.keepFree(HudLayout.ARMOR, unit, armor[0], armor[1], armor[2], armor[3]);
+				int on = bits("fps", "items", "sprint", "clock");
+				place(on, true);
+				assertEquals(List.of(), problems(), size[0] + "x" + size[1] + " with GUI scale " + gui);
+				assertEquals(List.of(), over(armor), "over the armor at " + size[0] + "x" + size[1] + " with GUI scale " + gui);
+			}
+		}
 	}
 
 	/** Pinned lines of the F3 screen on both sides, MiniHUD below ours or FPS Display in the corner, in the game's units. */
