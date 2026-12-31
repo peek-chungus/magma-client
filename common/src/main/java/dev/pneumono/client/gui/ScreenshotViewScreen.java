@@ -96,10 +96,9 @@ public final class ScreenshotViewScreen extends ClientScreen {
 	}
 
 	private void go(int by) {
-		if (by == 0) return;
 		List<Shot> shots = list.shots();
-		int i = ShotArt.find(shots, shot) + by;
-		if (i < 0 || i >= shots.size()) return;
+		int now = ShotArt.find(shots, shot), i = Math.clamp(now + by, 0, Math.max(0, shots.size() - 1));
+		if (by == 0 || i == now || shots.isEmpty()) return;
 		shot = shots.get(i);
 		sure = false;
 		said = "";
