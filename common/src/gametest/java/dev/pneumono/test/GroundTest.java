@@ -71,6 +71,7 @@ public final class GroundTest implements FabricClientGameTest {
 			world.getServer().runOnServer(server -> {
 				server.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS).listElements().forEach(settings -> compare(server, settings.key().identifier().getPath(), settings, CHUNKS, problems));
 				GroundMaker.strangeWorlds(server).forEach((name, settings) -> compare(server, name, Holder.direct(settings), CHUNKS / 2, problems));
+				problems.addAll(OreMaker.problems(server));
 			});
 		} finally {
 			Modules.FAST_WORLD_LOAD.enabled.reset();
