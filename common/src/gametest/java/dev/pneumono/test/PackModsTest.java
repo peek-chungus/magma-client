@@ -108,14 +108,15 @@ public final class PackModsTest implements FabricClientGameTest {
 			click(context, mod, InputConstants.MOUSE_BUTTON_LEFT);
 			check(!mod.on(), "the tile does not switch off " + mod.name);
 		}
-		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS)) {
+		for (OtherMod mod : List.of(PackMods.TOTEMS, PackMods.SHULKERS, PackMods.SKINS, PackMods.SHIELDS)) {
 			if (!mod.hasTile()) continue;
 			click(context, mod, InputConstants.MOUSE_BUTTON_RIGHT);
-			context.waitTicks(3);
+			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
 			check(context.computeOnClient(mc -> !(Game.screen() instanceof MenuScreen)), "the settings of " + mod.name + " do not open");
 			context.takeScreenshot("pack-mods-settings-" + mod.id);
 			context.runOnClient(mc -> Game.screen().onClose());
-			context.waitTicks(3);
+			// Walksy's page fades in and out.
+			context.waitTicks(mod == PackMods.SHIELDS ? 20 : 3);
 			check(context.computeOnClient(mc -> Game.screen() instanceof MenuScreen), "the settings of " + mod.name + " do not go back to our menu");
 		}
 		context.setScreen(() -> null);
