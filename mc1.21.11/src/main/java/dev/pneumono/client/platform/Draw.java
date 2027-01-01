@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -19,6 +20,7 @@ import org.joml.Matrix3x2f;
 /** The 2D drawing the client needs, in one shape for every Minecraft version. */
 public final class Draw {
 	private final GuiGraphics graphics;
+	private static final Identifier TOTEM = Identifier.withDefaultNamespace("item/totem_of_undying");
 	private final Font font = Minecraft.getInstance().font;
 
 	private final float scale;
@@ -111,6 +113,12 @@ public final class Draw {
 	public void fire(int x1, int y1, int x2, int y2, float from, float to) {
 		TextureAtlasSprite fire = Minecraft.getInstance().getAtlasManager().get(ModelBakery.FIRE_1);
 		graphics.blit(fire.atlasLocation(), x1, y1, x2, y2, fire.getU(from), fire.getU(to), fire.getV0(), fire.getV1());
+	}
+
+	/** The picture of a totem. Before the first world the game can't make items yet, so this doesn't ask for one. */
+	public void totem(int x, int y, int size) {
+		TextureAtlasSprite totem = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS).getSprite(TOTEM);
+		graphics.blit(totem.atlasLocation(), x, y, x + size, y + size, totem.getU0(), totem.getU1(), totem.getV0(), totem.getV1());
 	}
 
 	public void clip(int x1, int y1, int x2, int y2) {

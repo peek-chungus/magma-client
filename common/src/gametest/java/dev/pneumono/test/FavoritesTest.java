@@ -43,7 +43,7 @@ public final class FavoritesTest implements FabricClientGameTest {
 	/** Every row, in the order of the page. */
 	private static final List<String> ROWS = Stream.of("Max FPS", "FOV", "FOV effects", "Damage tilt", "Sensitivity", "Music", "VSync", "View bobbing", "Toggle sprint",
 			"GUI scale", "Particles", "Key binds", "Resource packs", "FPS", "Ping", "No fog", "Fullbright", "Zoom key", "Coords", "Armor", "Potion timer", "Saturation",
-			"Keystrokes", "CPS", "Crosshair", "Low fire", "Block outline").filter(name -> !name.equals("Saturation") || Modules.SATURATION.hasTile()).filter(name -> !name.equals("Armor") || Modules.ARMOR.hasTile()).filter(name -> !name.equals("Potion timer") || PackMods.EFFECTS.hasTile()).toList();
+			"Keystrokes", "CPS", "Crosshair", "Clear view", "Block outline").filter(name -> !name.equals("Saturation") || Modules.SATURATION.hasTile()).filter(name -> !name.equals("Armor") || Modules.ARMOR.hasTile()).filter(name -> !name.equals("Potion timer") || PackMods.EFFECTS.hasTile()).toList();
 	private static final List<String> TITLES = List.of("Minecraft", "Client mods");
 
 	@Override

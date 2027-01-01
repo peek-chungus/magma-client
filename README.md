@@ -1,4 +1,4 @@
-# Pneumonoultramicroscopicsilicovolcanoconiosis Client
+# Magma Client
 
 A Minecraft client for people who want high FPS and an honest answer about how high. It is a Fabric mod, so it runs
 next to your other Fabric mods.
@@ -26,7 +26,8 @@ claims here until they have been measured against normal Minecraft.
   - [Shield Fixes](https://modrinth.com/mod/complete-shield-fixes) (only 1.21.11) and [Shield Statuses](https://modrinth.com/mod/shield-statuses), which colors shields by whether they are up or broken
   - [Combat Hitboxes+](https://modrinth.com/mod/combat-hitboxes-plus), [Totem Counter](https://modrinth.com/mod/totemcounter), [Shulker Box Tooltip](https://modrinth.com/mod/shulkerboxtooltip),
     [Status Effect Timer](https://modrinth.com/mod/statuseffecttimer) and [3D Skin Layers](https://modrinth.com/mod/3dskinlayers)
-- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
+- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
+- Clear view, the small changes many people get from a texture pack, in one tile: low fire, no explosion particles, a smaller totem animation, smaller totem particles, and a smaller shield and sword in your hand. No explosion sounds and no particles at all are there too, off until you want them. Each can be picked on its own, and the rest of the game looks as always
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
   from a player who stands still. Freecam also flies through blocks, if you like
@@ -77,8 +78,8 @@ There is no public release yet. Once there is one, this is how to install it. Ma
 You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlauncher.org/download/).
 
 1. Open Prism and sign in with Microsoft, if you have not already.
-2. Go to the [latest release](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/latest)
-   and download `Pneumonoultramicroscopicsilicovolcanoconiosis-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
+2. Go to the [latest release](https://github.com/peek-chungus/magma-client/releases/latest)
+   and download `Magma-Client-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
    The `1.21.11` one uses Vulkan. If it crashes or looks wrong, get `1.21.11-sodium` instead.
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
@@ -103,7 +104,7 @@ cannot set Java options. For fewer stutters, add these in the app's Java argumen
 - Every download is checked against a fingerprint in this repository's `pack` branch, and a changed file is refused.
 - GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list. GitHub also signs which
   commit each file was made from. With [GitHub's command line tool](https://cli.github.com/) you can check a download yourself:
-  `gh attestation verify <file> --repo peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis`
+  `gh attestation verify <file> --repo peek-chungus/magma-client`
 
 ### What it connects to
 

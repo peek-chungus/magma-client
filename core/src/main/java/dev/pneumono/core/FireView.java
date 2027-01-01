@@ -8,6 +8,8 @@ public final class FireView {
 	/** How far up and to the side one can see at a distance of 1. The game shows this with a field of view of 70 degrees, whatever the player's own is. */
 	private static final double UP = Math.tan(Math.toRadians(35));
 	private static final double SIDE = 0.24, DOWN = 0.3, AWAY = 0.5, TURN = Math.toRadians(10);
+	/** How much of the height of the screen a totem takes that saves the player, when it is the closest: 0.8 blocks big, 1 block away. */
+	public static final double TOTEM = 0.8 / (2 * UP);
 
 	private FireView() {}
 

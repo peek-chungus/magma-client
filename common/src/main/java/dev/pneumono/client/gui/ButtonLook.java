@@ -148,7 +148,8 @@ public final class ButtonLook {
 			draw.sprite(button.isHovered() || button.isFocused() ? GAME_BUTTON_LIT : GAME_BUTTON, button.getX(), button.getY(), button.getWidth(), button.getHeight());
 			Paint paint = Paint.on(draw);
 			float size = button.getHeight() * kind.icon;
-			if (icon != null) size *= 0.72F;
+			// The logo fills its square, the other pictures have some room around them.
+			size *= icon == null ? 0.7F : 0.72F;
 			float left = button.getX() + (button.getWidth() - size) / 2, top = button.getY() + (button.getHeight() - size) / 2;
 			if (icon == null) Logo.draw(paint, left, top, size, false);
 			else paint.icon(icon, left, top, size, 0xFFFFFFFF, Theme.current().light() ? 0xFFFFFFFF : Theme.current().accent);

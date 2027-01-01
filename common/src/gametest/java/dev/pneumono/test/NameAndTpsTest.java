@@ -77,11 +77,11 @@ public final class NameAndTpsTest implements FabricClientGameTest {
 	private static void fire(ClientGameTestContext context) {
 		context.setScreen(() -> new MenuScreen(null));
 		context.clickScreenButton("Game");
-		MenuTest.pressTile(context, "Low fire settings");
+		MenuTest.pressTile(context, "Clear view settings");
 		MenuTest.settle(context);
 		int before = Integer.MAX_VALUE;
 		for (double drop : new double[] {0.05, 0.25, 0.5}) {
-			Modules.LOW_FIRE.drop.set(drop);
+			Modules.CLEAR_VIEW.drop.set(drop);
 			int burning = 0;
 			// The flames flicker, up to half as high as the picture.
 			for (int i = 0; i < 6; i++) {
@@ -91,7 +91,7 @@ public final class NameAndTpsTest implements FabricClientGameTest {
 			check(burning < before, "the fire in the menu is not lower at " + drop + ": " + burning + " dots, and " + before + " before");
 			before = burning;
 		}
-		Modules.LOW_FIRE.drop.reset();
+		Modules.CLEAR_VIEW.drop.reset();
 		context.setScreen(() -> null);
 	}
 
