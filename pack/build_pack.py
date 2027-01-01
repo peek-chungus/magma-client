@@ -20,10 +20,10 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = "peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis"
-NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis Client"
-# Prism names the installed game after the file, so the file gets the big word.
-SHORT_NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis"
+REPO = "peek-chungus/magma-client"
+NAME = "Magma Client"
+# Prism names the installed game after the file. GitHub allows no spaces in it.
+FILE_NAME = "Magma-Client"
 PACK_URL = f"https://raw.githubusercontent.com/{REPO}/pack"
 RELEASE_URL = f"https://github.com/{REPO}/releases/download"
 
@@ -156,7 +156,7 @@ def own_jar(minecraft, version, path, release_url):
         sys.exit(f"{path} is {meta['id']} for Minecraft {wants}, not pneumono for {minecraft}")
     if meta["version"].split("+")[0] != version:
         sys.exit(f"{path} is version {meta['version']}, not {version}")
-    filename = f"pneumono-{version}+mc{minecraft}.jar"
+    filename = f"magma-client-{version}+mc{minecraft}.jar"
     return data, {
         "name": NAME,
         "version": version,
@@ -282,7 +282,7 @@ def build(version, jars, out, pack_url, release_url, private):
             continue
         loader = entry["fabric_loader"]
         data, own = own_jar(minecraft, version, jars[minecraft], release_url)
-        prism = release / f"{SHORT_NAME}-{pack}.zip"
+        prism = release / f"{FILE_NAME}-{pack}.zip"
         feed = out / "feed" / pack
         if private:
             # Relative to the game folder, so it works wherever Prism keeps the game.
@@ -293,7 +293,7 @@ def build(version, jars, out, pack_url, release_url, private):
         mods = {"pneumono": own, **entry["mods"]}
         write_update_feed(feed, minecraft, version, loader, mods)
         write_prism(prism, pack, minecraft, loader, updater, f"{pack_url}/{pack}/pack.toml")
-        write_mrpack(release / f"{SHORT_NAME}-{pack}.mrpack", pack, minecraft, version, loader, mods)
+        write_mrpack(release / f"{FILE_NAME}-{pack}.mrpack", pack, minecraft, version, loader, mods)
     sums = "".join(f"{sha256(f.read_bytes())}  {f.name}\n" for f in sorted(release.iterdir()))
     (release / "SHA256SUMS.txt").write_text(sums)
     print(sums, end="")

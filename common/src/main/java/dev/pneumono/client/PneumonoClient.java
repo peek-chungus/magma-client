@@ -39,7 +39,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 
 public final class PneumonoClient implements ClientModInitializer {
-	public static final String NAME = "Pneumonoultramicroscopicsilicovolcanoconiosis Client";
+	public static final String NAME = "Magma Client";
 	public static final String MINECRAFT = "Minecraft " + version("minecraft");
 	public static final Logger LOGGER = LoggerFactory.getLogger("pneumono");
 	/** With -Dpneumono.baseline=true every feature is off and only the timers run, to measure the game without the client. */

@@ -107,6 +107,10 @@ That makes a GitHub release and updates the `pack` branch, which installed copie
 after that, so a player usually gets a new version the second time they click Launch.
 A version can only be published once.
 
+This only works while the repository is public. Installed copies download our jar from its releases and look for updates on its `pack`
+branch, without signing in. If it becomes private, those have to move to a public place first (`REPO` in `build_pack.py`). Packs made with
+`--private` download nothing from it.
+
 ## How updating works
 
 The Prism file has no mods in it. It has [packwiz-installer](https://github.com/packwiz/packwiz-installer) (MIT), which

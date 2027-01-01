@@ -33,15 +33,12 @@ import java.util.Locale;
  * game's GUI scale: everything is a number of units, and the window is 360 of them high.
  */
 public final class ClientTitleScreen extends TitleBase {
-	/** A part of the name. The bright ones say what this is in short. */
+	/** A part of the name, in the color of the theme if it is bright. */
 	private record Word(String text, boolean bright) {}
 
-	/** The name has 45 letters, so it is stacked by the word parts it is built from. */
-	private static final List<List<Word>> TALL = List.of(List.of(new Word("Pneumono", false)), List.of(new Word("ultra", false)), List.of(new Word("microscopic", false)),
-			List.of(new Word("silico", false)), List.of(new Word("volcano", true)), List.of(new Word("coniosis", false), new Word(" Client", true)));
+	private static final List<List<Word>> TALL = List.of(List.of(new Word("Magma", true)), List.of(new Word("Client", false)));
 	/** For windows without room for that. */
-	private static final List<List<Word>> LOW = List.of(List.of(new Word("Pneumonoultra", false)), List.of(new Word("microscopicsilico", false)),
-			List.of(new Word("volcano", true), new Word("coniosis", false), new Word(" Client", true)));
+	private static final List<List<Word>> LOW = List.of(List.of(new Word("Magma", true), new Word(" Client", false)));
 	private static final String REALMS = "menu.online", LANGUAGE = "options.language", ACCESSIBILITY = "options.accessibility";
 	/** Mojang's own word for the friends button of newer versions. */
 	private static final String FRIENDS = "gui.friends.open";
@@ -53,7 +50,7 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final int UNITS_HIGH = 360;
 	/** Smaller than this many dots of the monitor for a unit, and the small texts are hard to read. */
 	private static final float SMALLEST = 1.7F;
-	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 21, LOW_LETTERS = 16, LINE = 0.88F, UNDER_NAME = 16, TALL_LOGO = 56, LOW_LOGO = 40, BESIDE_LOGO = 9, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
+	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 37, LOW_LETTERS = 24, LINE = 1, UNDER_NAME = 16, TALL_LOGO = 64, LOW_LOGO = 32, BESIDE_LOGO = 9, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
 	private static final float FOOTER_TEXT = 6, SWATCH = 7;
 
 	private Button realms;

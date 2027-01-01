@@ -199,6 +199,7 @@
 		"WalksyUpdatesMixin",
 		"WalksyWarmupMixin",
 		"WeightedVariantsAccessor",
+		"WindowTitleMixin",
 		"WirePowerMixin",
 		"WireSidesMixin",
 		"WorldOpenFlowsMixin",
