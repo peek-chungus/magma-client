@@ -14,7 +14,7 @@ class OwnSwitchMod extends OtherMod {
 		Object find(Class<?> settings) throws ReflectiveOperationException;
 	}
 
-	private final String settings, name;
+	private final String settings, key;
 	private final Finder owner;
 	private Field field;
 	private Object object;
@@ -23,7 +23,7 @@ class OwnSwitchMod extends OtherMod {
 	OwnSwitchMod(String id, String name, String description, Category category, String mod, String settings, String field, Finder owner) {
 		super(id, name, description, category, mod);
 		this.settings = settings;
-		this.name = field;
+		this.key = field;
 		this.owner = owner;
 	}
 
@@ -43,7 +43,7 @@ class OwnSwitchMod extends OtherMod {
 		try {
 			if (first) {
 				Class<?> type = Class.forName(settings);
-				field = type.getField(name);
+				field = type.getField(key);
 				object = owner == null ? null : owner.find(type);
 			}
 			field.setBoolean(object, on());
