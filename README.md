@@ -26,7 +26,8 @@ claims here until they have been measured against normal Minecraft.
   - [Shield Fixes](https://modrinth.com/mod/complete-shield-fixes) (only 1.21.11) and [Shield Statuses](https://modrinth.com/mod/shield-statuses), which colors shields by whether they are up or broken
   - [Combat Hitboxes+](https://modrinth.com/mod/combat-hitboxes-plus), [Totem Counter](https://modrinth.com/mod/totemcounter), [Shulker Box Tooltip](https://modrinth.com/mod/shulkerboxtooltip),
     [Status Effect Timer](https://modrinth.com/mod/statuseffecttimer) and [3D Skin Layers](https://modrinth.com/mod/3dskinlayers)
-- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, low fire, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
+- Zoom (pick a key on the Favorites tab, scroll to change), fullbright, block outline color, your own crosshair (also in a color that changes with what is behind it, like Minecraft's), sprint and sneak toggle, always sprint
+- Clear view, the small changes many people get from a texture pack, in one tile: low fire, no explosion particles, a smaller totem animation, smaller totem particles, and a smaller shield and sword in your hand. No explosion sounds and no particles at all are there too, off until you want them. Each can be picked on its own, and the rest of the game looks as always
 - Freelook (Left Alt) to look around while your character keeps facing the same way, and Freecam (F6) to fly the camera away while
   your character stays where it is. Both are off until you turn them on. They only move your own view: the server gets what it gets
   from a player who stands still. Freecam also flies through blocks, if you like

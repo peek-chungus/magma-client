@@ -123,7 +123,7 @@ final class FavoritesPage {
 				new Column("Client mods", Stream.of(
 						new Mod(hud("fps")), new Mod(hud("ping")), new Mod(Modules.NO_FOG), new Mod(Modules.FULLBRIGHT), new ZoomKey(),
 						new Mod(hud("coordinates")), new Mod(Modules.ARMOR), new Mod(PackMods.EFFECTS), new Mod(Modules.SATURATION), new Mod(hud("keystrokes")), new Mod(hud("cps")), new Mod(Modules.CROSSHAIR),
-						new Mod(Modules.LOW_FIRE), new Mod(Modules.BLOCK_OUTLINE)).filter(row -> !(row instanceof Mod mod) || mod.module.hasTile()).toArray(Row[]::new)));
+						new Mod(Modules.CLEAR_VIEW), new Mod(Modules.BLOCK_OUTLINE)).filter(row -> !(row instanceof Mod mod) || mod.module.hasTile()).toArray(Row[]::new)));
 		rows = columns.stream().flatMap(column -> column.rows.stream()).toList();
 		for (Row row : rows) row.stop = new KeyStop(0, 0, 0, ROW, () -> row.name + ": " + row.value(), row::key);
 		// The features of the client have the same pictures here as on their tiles.

@@ -98,14 +98,6 @@ public final class Modules {
 		}
 	}
 
-	public static final class LowFire extends Module {
-		public final Setting.Num drop = add(new Setting.Num("drop", "How low", 0.25, 0.05, 0.5, 0.05));
-
-		LowFire() {
-			super("low_fire", "Low fire", "Moves the fire overlay down so you can see while burning", Category.VISUAL, false);
-		}
-	}
-
 	public static final class BlockOutline extends Module {
 		public final Setting.Num red = add(new Setting.Num("red", "Red", 255, 0, 255, 5));
 		public final Setting.Num green = add(new Setting.Num("green", "Green", 255, 0, 255, 5));
@@ -137,7 +129,7 @@ public final class Modules {
 	public static final Freelook FREELOOK = new Freelook();
 	public static final Freecam FREECAM = new Freecam();
 	public static final Fullbright FULLBRIGHT = new Fullbright();
-	public static final LowFire LOW_FIRE = new LowFire();
+	public static final ClearView CLEAR_VIEW = new ClearView();
 	public static final BlockOutline BLOCK_OUTLINE = new BlockOutline();
 	public static final Crosshair CROSSHAIR = new Crosshair();
 	public static final ToggleSprint SPRINT_TOGGLE = new ToggleSprint();
@@ -160,7 +152,7 @@ public final class Modules {
 	public static final List<HudItem> HUD = Stream.concat(TextHuds.create().stream(), Stream.of(new KeystrokesHud(), ITEMS, SPRINT_STATUS)).toList();
 
 	public static final List<Module> ALL = Stream.of(
-			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, LOW_FIRE, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
+			Stream.of(FAST_WORLD_LOAD, SMOOTH_MOTION, LOW_LATENCY, FEWER_FREEZES, QUICK_START, CROWDS, FAST_DRAWING, FAST_WORLDS, BACKGROUND_FPS, PARTICLES, ZOOM, FULLBRIGHT, CROSSHAIR, SPRINT_TOGGLE, CLEAR_VIEW, BLOCK_OUTLINE, MOTION_BLUR, NO_FOG, FOG, CAPES, SHADERS, SIDEBAR_AND_CHAT, SCREENSHOTS, KEEP_PLAYING, AUTO_CLICKER, NAME_CHANGER, ANTI_DROP, FREELOOK, FREECAM, SATURATION, ARMOR, LOOK),
 			PackMods.ALL.stream(),
 			HUD.stream().map(HudModule.class::cast)).flatMap(s -> s).map(Module.class::cast).toList();
 

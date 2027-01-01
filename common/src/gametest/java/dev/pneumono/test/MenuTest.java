@@ -109,15 +109,15 @@ public final class MenuTest implements FabricClientGameTest {
 
 	private static void switching(ClientGameTestContext context) {
 		context.clickScreenButton("Game");
-		boolean before = Modules.LOW_FIRE.on();
-		click(context, "Low fire", InputConstants.MOUSE_BUTTON_LEFT);
-		check(Modules.LOW_FIRE.on() != before, "clicking a tile did not switch it");
+		boolean before = Modules.CLEAR_VIEW.on();
+		click(context, "Clear view", InputConstants.MOUSE_BUTTON_LEFT);
+		check(Modules.CLEAR_VIEW.on() != before, "clicking a tile did not switch it");
 		context.takeScreenshot("menu-hover");
-		click(context, "Low fire", InputConstants.MOUSE_BUTTON_LEFT);
-		check(Modules.LOW_FIRE.on() == before, "clicking a tile again did not switch it back");
+		click(context, "Clear view", InputConstants.MOUSE_BUTTON_LEFT);
+		check(Modules.CLEAR_VIEW.on() == before, "clicking a tile again did not switch it back");
 		context.getInput().pressKey(InputConstants.KEY_SPACE);
 		context.waitTick();
-		check(Modules.LOW_FIRE.on() == before, "Space switched the tile that was clicked last");
+		check(Modules.CLEAR_VIEW.on() == before, "Space switched the tile that was clicked last");
 	}
 
 	/** A finger that clicks can turn the wheel a little, and touchpads send many small steps. The tiles must stay where they are then. */

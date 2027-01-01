@@ -334,7 +334,7 @@ public final class MenuScreen extends ClientScreen {
 	private void initSettings(Module m) {
 		if (search != null) Game.typing(search, false);
 		// No taller than its settings need, but it stays where it was. The capes need the room for their pictures.
-		body = m == Modules.CAPES || m == Modules.LOW_FIRE ? tilesBody : Math.min(tilesBody, Math.max(4, m.settings().size()) * SETTING_ROW + 4);
+		body = m == Modules.CAPES ? tilesBody : Math.min(tilesBody, Math.max(4, m.settings().size()) * SETTING_ROW + 4);
 		Button back = Button.builder(Component.literal("< Back"), b -> onClose()).bounds(left() + PAD, top() + 8, BACK, TAB_HEIGHT).build();
 		ButtonLook.set(back, new ButtonLook(ButtonLook.Kind.PLAIN, null, "Back"));
 		addRenderableWidget(back);
@@ -347,7 +347,7 @@ public final class MenuScreen extends ClientScreen {
 		for (int i = 0; i < settingRows(); i++) {
 			int row = i;
 			// Which setting this is changes while the player scrolls, and some settings only show while others are on.
-			rowStops.add(addRenderableWidget(KeyStop.of(left() + PAD, bodyTop() + i * SETTING_ROW, panelWidth() - 2 * PAD, SETTING_ROW,
+			rowStops.add(addRenderableWidget(KeyStop.of(left() + PAD, bodyTop() + i * SETTING_ROW, rowsRight() - left() - PAD, SETTING_ROW,
 					() -> m.shownSettings().get(firstRow + row), event -> KeyStop.change(m.shownSettings().get(firstRow + row), event))));
 		}
 		textBox = null;
@@ -585,10 +585,9 @@ public final class MenuScreen extends ClientScreen {
 		paint.done();
 		// These two are made of the game's own squares.
 		if (open == Modules.CROSSHAIR) Modules.CROSSHAIR.drawPreview(draw, switchLeft() - 30, top() + HEADER / 2);
-		if (open == Modules.LOW_FIRE) {
-			int top = bodyTop() + open.shownSettings().size() * SETTING_ROW + 6, high = bodyTop() + body - top - 2, wide = Math.min(right() - left() - 2 * PAD, Math.round(high * FirePreview.SHAPE));
-			high = Math.round(wide / FirePreview.SHAPE);
-			FirePreview.draw(draw, (left() + right() - wide) / 2, top, wide, high, Modules.LOW_FIRE.drop.get().floatValue());
+		if (open == Modules.CLEAR_VIEW) {
+			int wide = previewWidth(), high = Math.round(wide / ViewPreview.SHAPE);
+			ViewPreview.draw(draw, right() - PAD - wide, bodyTop() + 2, wide, high, Modules.CLEAR_VIEW);
 		}
 		if (open == Modules.CAPES) for (Capes.Design design : Capes.Design.values()) {
 			Modules.CAPES.drawPreview(draw, design, (capeLeft(design.ordinal()) + capeLeft(design.ordinal() + 1) - GAP - 10 * capeCell()) / 2, capesTop() + 6, capeCell());
@@ -720,7 +719,7 @@ public final class MenuScreen extends ClientScreen {
 		boolean byKeyboard = rowStops.stream().anyMatch(KeyStop::chosen);
 		for (int i = 0; i < Math.min(settingRows(), settings.size() - firstRow); i++) {
 			int y = bodyTop() + i * SETTING_ROW;
-			boolean hover = byKeyboard ? rowStops.get(i).chosen() : mouseX >= left() + PAD && mouseX < right() - PAD && mouseY >= y && mouseY < y + SETTING_ROW;
+			boolean hover = byKeyboard ? rowStops.get(i).chosen() : mouseX >= left() + PAD && mouseX < rowsRight() && mouseY >= y && mouseY < y + SETTING_ROW;
 			Setting<?> s = settings.get(firstRow + i);
 			drawSetting(paint, theme, s, y + sink, light(s, hover), mouseX);
 			if (!hover) continue;
@@ -736,12 +735,12 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private void drawSetting(Paint paint, Theme theme, Setting<?> s, float y, float light, int mouseX) {
-		Shapes.lit(paint, theme, left() + PAD, y, panelWidth() - 2 * PAD, SETTING_ROW, light);
+		Shapes.lit(paint, theme, left() + PAD, y, rowsRight() - left() - PAD, SETTING_ROW, light);
 		float middle = y + SETTING_ROW / 2F;
 		paint.text(paint.fit(s.name, Shapes.TEXT, false, nameWidth(s)), left() + PAD + 5, middle, Shapes.TEXT, false, theme.text);
-		int valueRight = right() - PAD - 4;
+		int valueRight = rowsRight() - 4;
 		switch (s) {
-			case Setting.Bool b -> Shapes.toggle(paint, theme, switchLeft(), middle - Shapes.SWITCH_HEIGHT / 2F, on(b, b.get()));
+			case Setting.Bool b -> Shapes.toggle(paint, theme, rowsRight() - 4 - Shapes.SWITCH_WIDTH, middle - Shapes.SWITCH_HEIGHT / 2F, on(b, b.get()));
 			case Setting.Choice<?> c when c.get() instanceof Theme chosen -> {
 				for (Theme t : Theme.values()) {
 					float x = swatchLeft(t.ordinal()), side = 13;
@@ -800,7 +799,7 @@ public final class MenuScreen extends ClientScreen {
 	}
 
 	private int nameWidth(Setting<?> s) {
-		return (s instanceof Setting.Bool ? switchLeft() : sliderLeft()) - left() - PAD - 10;
+		return (s instanceof Setting.Bool ? rowsRight() - 4 - Shapes.SWITCH_WIDTH : sliderLeft()) - left() - PAD - 10;
 	}
 
 	private boolean overSwatch(Theme t, double x) {
@@ -862,12 +861,22 @@ public final class MenuScreen extends ClientScreen {
 		return right() - PAD - 4 - Shapes.SWITCH_WIDTH;
 	}
 
+	/** Where the settings end. The picture of the clear view is next to them. */
+	private int rowsRight() {
+		return right() - PAD - (open == Modules.CLEAR_VIEW ? previewWidth() + 8 : 0);
+	}
+
+	/** Smaller in a small window, where the settings need the room. */
+	private int previewWidth() {
+		return Math.min(140, panelWidth() - 2 * PAD - 224);
+	}
+
 	private int sliderLeft() {
-		return right() - PAD - 130;
+		return rowsRight() - (open == Modules.CLEAR_VIEW ? 108 : 130);
 	}
 
 	private int sliderRight() {
-		return right() - PAD - 36;
+		return rowsRight() - 36;
 	}
 
 	private int swatchLeft(int i) {
@@ -929,7 +938,7 @@ public final class MenuScreen extends ClientScreen {
 			return true;
 		}
 		int row = (int) Math.floor((event.y() - bodyTop()) / SETTING_ROW);
-		if (row < 0 || row >= settingRows() || firstRow + row >= open.shownSettings().size()) return false;
+		if (row < 0 || row >= settingRows() || firstRow + row >= open.shownSettings().size() || event.x() >= rowsRight()) return false;
 		switch (open.shownSettings().get(firstRow + row)) {
 			case Setting.Bool b -> b.toggle();
 			case Setting.Text t -> setFocused(textBox);
