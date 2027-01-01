@@ -28,8 +28,13 @@ public final class ClearViewTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		if (WorldLoadTest.requested()) return;
-		check(!VIEW.on(), "the clear view is on for new players");
-		context.runOnClient(mc -> Modules.ALL.forEach(m -> m.enabled.set(false)));
+		check(!VIEW.enabled.defaultValue, "the clear view is on for new players");
+		// Another test may have switched everything on, and the next ones want that back.
+		List<Boolean> before = Modules.ALL.stream().map(m -> m.enabled.get()).toList();
+		context.runOnClient(mc -> Modules.ALL.forEach(m -> {
+			m.enabled.set(false);
+			m.settings().forEach(Setting::reset);
+		}));
 		context.getInput().resizeWindow(1280, 720);
 		try {
 			// Also in a game that had no world yet, where items don't work.
@@ -48,10 +53,10 @@ public final class ClearViewTest implements FabricClientGameTest {
 			}
 		} finally {
 			context.getInput().resizeWindow(854, 480);
-			context.runOnClient(mc -> Modules.ALL.forEach(m -> {
-				m.enabled.reset();
-				m.settings().forEach(Setting::reset);
-			}));
+			context.runOnClient(mc -> {
+				Modules.ALL.forEach(m -> m.settings().forEach(Setting::reset));
+				for (int i = 0; i < before.size(); i++) Modules.ALL.get(i).enabled.set(before.get(i));
+			});
 		}
 	}
 
