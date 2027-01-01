@@ -50,7 +50,7 @@ public final class ClientTitleScreen extends TitleBase {
 	private static final int UNITS_HIGH = 360;
 	/** Smaller than this many dots of the monitor for a unit, and the small texts are hard to read. */
 	private static final float SMALLEST = 1.7F;
-	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 37, LOW_LETTERS = 24, LINE = 1, UNDER_NAME = 16, TALL_LOGO = 64, LOW_LOGO = 32, BESIDE_LOGO = 9, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
+	private static final float SIDE = 38, WIDTH = 198, TALL_LETTERS = 37, LOW_LETTERS = 24, LINE = 1, UNDER_NAME = 16, TALL_LOGO = 64, LOW_LOGO = 32, BESIDE_LOGO = 6, BIG = 33, ROW = 23, LITTLE = 19, GAP = 5, BREAK = 8, FOOTER = 20;
 	private static final float FOOTER_TEXT = 6, SWATCH = 7;
 
 	private Button realms;
@@ -61,6 +61,8 @@ public final class ClientTitleScreen extends TitleBase {
 	private boolean tall;
 	/** How big the logo beside the name is, or 0 if there is no room for it. */
 	private float logo;
+	/** Whether it is the one of lava. */
+	private boolean lava;
 	private float bottom;
 	private float footer;
 	private float swatchLeft;
@@ -309,7 +311,7 @@ public final class ClientTitleScreen extends TitleBase {
 	protected void drawOver(Draw draw, int mouseX, int mouseY) {
 		Theme theme = Theme.current();
 		Paint paint = Paint.on(draw);
-		drawName(paint, theme);
+		drawName(draw, paint, theme);
 
 		float text = FOOTER_TEXT * unit;
 		if (fits(swatchLeft - 6 * unit)) paint.text(PneumonoClient.MINECRAFT, left, footer, text, false, Theme.mix(theme.dim, theme.text, 0.6));
@@ -332,11 +334,18 @@ public final class ClientTitleScreen extends TitleBase {
 		paint.done();
 	}
 
-	private void drawName(Paint paint, Theme theme) {
+	/** Whether the logo is there. For tests. */
+	public boolean logoReady() {
+		return logo == 0 || !lava || Logo.ready();
+	}
+
+	private void drawName(Draw draw, Paint paint, Theme theme) {
 		float size = (tall ? TALL_LETTERS : LOW_LETTERS) * unit, middle = nameTop + size * LINE / 2, start = left;
 		if (logo > 0) {
-			// Its foot starts where the buttons start.
-			Logo.draw(paint, left - logo * 0.05F, nameTop + ((tall ? TALL : LOW).size() * size * LINE - logo) / 2, logo, theme.light());
+			float center = nameTop + (tall ? TALL : LOW).size() * size * LINE / 2;
+			lava = tall && Logo.lava(draw, logo);
+			if (lava) Logo.drawLava(draw, left, center, logo);
+			else Logo.draw(paint, left, center - logo / 2, logo, theme.light());
 			start += logo + BESIDE_LOGO * unit;
 		}
 		for (List<Word> line : tall ? TALL : LOW) {

@@ -208,6 +208,8 @@ public final class NewLookTest implements FabricClientGameTest {
 	private static void ready(ClientGameTestContext context) {
 		context.waitFor(mc -> Scenery.SHARED.ready());
 		context.waitTicks(5);
+		context.waitFor(mc -> !(Game.screen() instanceof ClientTitleScreen title) || title.logoReady());
+		context.waitTicks(2);
 	}
 
 	private static AbstractWidget button(String key) {
