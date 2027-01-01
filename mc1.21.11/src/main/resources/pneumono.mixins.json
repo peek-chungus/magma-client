@@ -243,6 +243,7 @@
 		"WalksyWarmupMixin",
 		"WeightedVariantsAccessor",
 		"WindowSizeMixin",
+		"WindowTitleMixin",
 		"WirePowerMixin",
 		"WireSidesMixin",
 		"WorldOpenFlowsMixin",

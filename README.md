@@ -1,4 +1,4 @@
-# Pneumonoultramicroscopicsilicovolcanoconiosis Client
+# Magma Client
 
 A Minecraft client for people who want high FPS and an honest answer about how high. It is a Fabric mod, so it runs
 next to your other Fabric mods.
@@ -77,8 +77,8 @@ There is no public release yet. Once there is one, this is how to install it. Ma
 You need a Minecraft: Java Edition account and [Prism Launcher](https://prismlauncher.org/download/).
 
 1. Open Prism and sign in with Microsoft, if you have not already.
-2. Go to the [latest release](https://github.com/peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis/releases/latest)
-   and download `Pneumonoultramicroscopicsilicovolcanoconiosis-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
+2. Go to the [latest release](https://github.com/peek-chungus/magma-client/releases/latest)
+   and download `Magma-Client-26.4.1.zip`, or the `1.21.11` one. Do not unzip it.
    The `1.21.11` one uses Vulkan. If it crashes or looks wrong, get `1.21.11-sodium` instead.
 3. In Prism, click **Add Instance**, then **Import**. Choose the file, or paste the link. Click **OK**.
 4. Select it and click **Launch**. The first start takes a while because it downloads Minecraft.
@@ -103,7 +103,7 @@ cannot set Java options. For fewer stutters, add these in the app's Java argumen
 - Every download is checked against a fingerprint in this repository's `pack` branch, and a changed file is refused.
 - GitHub builds the files from the code you see here. [`pack/`](pack/) has the script and the full mod list. GitHub also signs which
   commit each file was made from. With [GitHub's command line tool](https://cli.github.com/) you can check a download yourself:
-  `gh attestation verify <file> --repo peek-chungus/pneumonoultramicroscopicsilicovolcanoconiosis`
+  `gh attestation verify <file> --repo peek-chungus/magma-client`
 
 ### What it connects to
 

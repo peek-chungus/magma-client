@@ -25,6 +25,7 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -170,11 +171,25 @@ public final class NewLookTest implements FabricClientGameTest {
 	private static void off(ClientGameTestContext context) {
 		context.setScreen(() -> new OptionsScreen(new TitleScreen(), Minecraft.getInstance().options));
 		check(paints(context), "the options were not drawn in the client's style");
+		check(windowTitle(context).startsWith("Magma Client - Minecraft"), "the window is called " + windowTitle(context));
 		context.runOnClient(mc -> Modules.LOOK.enabled.set(false));
 		context.waitTicks(20);
 		context.takeScreenshot("newlook-off");
 		check(!paints(context), "something of the client's is drawn in the options although the look is off");
+		check(windowTitle(context).startsWith("Minecraft"), "the look is off, and the window is called " + windowTitle(context));
 		context.runOnClient(mc -> Modules.LOOK.enabled.set(true));
+	}
+
+	private static String windowTitle(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> {
+			try {
+				Method title = Minecraft.class.getDeclaredMethod("createTitle");
+				title.setAccessible(true);
+				return (String) title.invoke(mc);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		});
 	}
 
 	private static boolean paints(ClientGameTestContext context) {
